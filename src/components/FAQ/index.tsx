@@ -22,7 +22,7 @@ const faqData = [
   },
   {
     question: "Metode pembayaran apa saja yang tersedia?",
-    answer: "Kami menerima transfer bank (BCA, BRI, BNI, Mandiri), e-wallet (GoPay, OVO, DANA, ShopeePay), kartu kredit/debit (Visa, Mastercard), dan COD untuk area tertentu."
+    answer: "Kami menerima pembayaran via transfer bank, COD, Invoice / Penagihan (B2B) Khusus instansi/koperasi sekolah. Wajib memiliki kerjasama MOU."
   },
   {
     question: "Apakah ada garansi untuk produk seragam?",
@@ -79,7 +79,7 @@ const FAQ = () => {
                       <span className="font-medium text-dark pr-4">{faq.question}</span>
                       <span className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${openIndex === index ? "bg-blue text-white rotate-180" : "bg-gray-2 text-dark-4"}`}>
                         <svg width="12" height="8" viewBox="0 0 12 8" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                          <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       </span>
                     </button>
