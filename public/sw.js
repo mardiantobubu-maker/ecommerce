@@ -27,6 +27,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Skip media/binary files that don't support cache operations
+  if (/\.(mp3|mp4|wav|ogg|webm|avi|mov|pdf|zip)(\?|$)/i.test(url)) {
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((response) => {
       if (response) {
