@@ -1077,7 +1077,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
       </section>
 
       {/* Tabs Section */}
-      <section className="bg-white pb-20 pt-10">
+      <section id="reviews-tabs" className="bg-white pb-20 pt-10">
         <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-3">
             <div className="flex items-center gap-8 sm:gap-10 border-b border-gray-3 px-4 sm:px-10 bg-gray-1 overflow-x-auto no-scrollbar whitespace-nowrap">
