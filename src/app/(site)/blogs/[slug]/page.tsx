@@ -23,12 +23,28 @@ async function findBlog(slug: string, columns: string): Promise<any | null> {
     .maybeSingle();
   if (fallback) return fallback;
 
-  // Fallback 2: fuzzy match using ilike (handles commas, special chars stripped from URL)
+  // Fallback 2: normalize slug (remove commas, collapse hyphens) then exact match
+  const normalized = decoded
+    .toLowerCase()
+    .replace(/[,\.]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (normalized !== slug) {
+    const { data: norm } = await supabase
+      .from('blogs')
+      .select(columns)
+      .eq('slug', normalized)
+      .maybeSingle();
+    if (norm) return norm;
+  }
+
+  // Fallback 3: fuzzy match using ilike (handles commas, special chars stripped from URL)
   const pattern = decoded.replace(/-/g, '%');
   const { data: fuzzy } = await supabase
     .from('blogs')
     .select(columns)
-    .ilike('slug', pattern)
+    .ilike('slug', `%${pattern}%`)
     .maybeSingle();
   return fuzzy;
 }

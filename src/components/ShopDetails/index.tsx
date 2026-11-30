@@ -812,15 +812,24 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                                     <p className="text-[14px] text-dark-4 leading-relaxed line-clamp-3 italic font-medium">"{rev.comment}"</p>
                                   </div>
                                 ))
-                              ) : (product?.reviews || 0) > 0 ? (
+                              ) : (
                                 <div className="py-5 px-2 text-center flex flex-col items-center gap-2.5">
-                                  <div className="w-10 h-10 rounded-full bg-[#FFF8EB] flex items-center justify-center text-[#FFA645] text-lg">★</div>
-                                  <p className="text-sm font-bold text-dark">
-                                    Peringkat {actualRating} / 5 ({product.reviews} ulasan)
-                                  </p>
-                                  <p className="text-xs text-dark-4 leading-relaxed">
-                                    Berdasarkan penilaian pembeli terverifikasi.
-                                  </p>
+                                  {(product?.reviews || 0) > 0 ? (
+                                    <>
+                                      <div className="w-10 h-10 rounded-full bg-[#FFF8EB] flex items-center justify-center text-[#FFA645] text-lg">★</div>
+                                      <p className="text-sm font-bold text-dark">
+                                        Peringkat {actualRating} / 5 ({product.reviews} ulasan)
+                                      </p>
+                                      <p className="text-xs text-dark-4 leading-relaxed">
+                                        Berdasarkan penilaian pembeli terverifikasi.
+                                      </p>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <div className="w-10 h-10 rounded-full bg-gray-2 flex items-center justify-center text-gray-4">★</div>
+                                      <p className="text-xs text-dark-4 font-medium">Belum ada ulasan.</p>
+                                    </>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -832,11 +841,6 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                                   >
                                     Tulis Ulasan
                                   </button>
-                                </div>
-                              ) : (
-                                <div className="py-8 text-center flex flex-col items-center gap-2">
-                                  <div className="w-10 h-10 rounded-full bg-gray-2 flex items-center justify-center text-gray-4">★</div>
-                                  <p className="text-xs text-dark-4 font-medium">Belum ada ulasan.</p>
                                 </div>
                               )}
                             </div>
