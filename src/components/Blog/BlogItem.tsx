@@ -18,6 +18,10 @@ const BlogItem = ({ blog, priority }: { blog: BlogItem; priority?: boolean }) =>
   const slug = blog.slug && !blog.slug.includes(" ") ? blog.slug : toSlug(blog.slug || blog.title || "");
 
   React.useEffect(() => {
+    setCurrentViews(blog.views || 0);
+  }, [blog.views]);
+
+  React.useEffect(() => {
     let isMounted = true;
     if (blog.id) {
       const channel = supabase

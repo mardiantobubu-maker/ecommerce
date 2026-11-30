@@ -17,23 +17,19 @@ const BlogDetails = ({ blog }: { blog: BlogItem }) => {
     setShareUrl(window.location.href);
 
     if (blog.id) {
-      // 1. Increment view count secara atomic via RPC
-      supabase.rpc('increment_blog_views', { blog_id: blog.id })
-        .then(({ data: newCount, error }) => {
-          if (error) {
-            // Fallback: jika RPC belum ada, gunakan update biasa
-            supabase.from('blogs')
-              .update({ views: (blog.views || 0) + 1 })
-              .eq('id', blog.id)
-              .select('views')
-              .single()
-              .then(({ data }) => {
-                if (data && isMounted) setCurrentViews(data.views);
-              });
-          } else if (isMounted && typeof newCount === 'number') {
-            setCurrentViews(newCount);
+      // 1. Increment view count via server API (bypasses RLS & works immediately)
+      fetch('/api/blogs/view', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ blogId: blog.id }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (isMounted && data && typeof data.views === 'number') {
+            setCurrentViews(data.views);
           }
-        });
+        })
+        .catch((err) => console.error("Error updating views:", err));
 
       // 2. Setup Realtime Channel untuk Views & Presence (Sedang Membaca)
       const channel = supabase.channel(`blog-${blog.id}-stats`, {
