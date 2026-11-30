@@ -4,14 +4,29 @@ import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { domain } from "@/lib/seo";
 
+async function findBlog(slug: string, columns: string): Promise<any | null> {
+  // Try exact match first
+  const { data } = await supabase
+    .from('blogs')
+    .select(columns)
+    .eq('slug', slug)
+    .maybeSingle();
+  if (data) return data;
+
+  // Fallback: try matching slug with spaces replaced by hyphens
+  const slugWithSpaces = decodeURIComponent(slug).replace(/-/g, ' ');
+  const { data: fallback } = await supabase
+    .from('blogs')
+    .select(columns)
+    .eq('slug', slugWithSpaces)
+    .maybeSingle();
+  return fallback;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   
-  const { data: blog } = await supabase
-    .from('blogs')
-    .select('title, img, content')
-    .eq('slug', slug)
-    .maybeSingle();
+  const blog = await findBlog(slug, 'title, img, content');
 
   if (!blog) return { title: "Blog Not Found" };
 
@@ -38,11 +53,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 const BlogDetailsPage = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const { slug } = await params;
 
-  const { data: blog } = await supabase
-    .from('blogs')
-    .select('*')
-    .eq('slug', slug)
-    .maybeSingle();
+  const blog = await findBlog(slug, '*');
 
   if (!blog) {
     notFound();

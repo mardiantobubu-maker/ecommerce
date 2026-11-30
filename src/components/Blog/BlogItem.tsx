@@ -5,8 +5,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
+const toSlug = (str: string) =>
+  str
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+
 const BlogItem = ({ blog, priority }: { blog: BlogItem; priority?: boolean }) => {
   const [currentViews, setCurrentViews] = React.useState(blog.views || 0);
+  const slug = blog.slug && !blog.slug.includes(" ") ? blog.slug : toSlug(blog.slug || blog.title || "");
 
   React.useEffect(() => {
     let isMounted = true;
@@ -39,7 +48,7 @@ const BlogItem = ({ blog, priority }: { blog: BlogItem; priority?: boolean }) =>
 
   return (
     <div className="shadow-1 bg-white rounded-xl px-4 sm:px-5 pt-5 pb-4 transition-all hover:shadow-lg group">
-      <Link href={`/blogs/${blog.slug}`} className="rounded-md overflow-hidden block relative aspect-[330/210] bg-gray-50">
+      <Link href={`/blogs/${slug}`} className="rounded-md overflow-hidden block relative aspect-[330/210] bg-gray-50">
         <Image
           src={blog.img || (blog as any).image_url || "/images/products/terbaru-seragam-sd.png"}
           alt="blog"
@@ -83,11 +92,11 @@ const BlogItem = ({ blog, priority }: { blog: BlogItem; priority?: boolean }) =>
         </span>
 
         <h2 className="font-medium text-dark text-base sm:text-xl ease-out duration-200 mb-4 hover:text-blue">
-          <Link href={`/blogs/${blog.slug}`}>{blog.title}</Link>
+          <Link href={`/blogs/${slug}`}>{blog.title}</Link>
         </h2>
 
         <Link
-          href={`/blogs/${blog.slug}`}
+          href={`/blogs/${slug}`}
           className="text-custom-sm inline-flex items-center gap-2 py-2 ease-out duration-200 hover:text-blue"
         >
           Baca Selengkapnya
