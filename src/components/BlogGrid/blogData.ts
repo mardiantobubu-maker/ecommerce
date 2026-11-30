@@ -3,7 +3,7 @@ import { BlogItem } from "@/types/blogItem";
 const blogData: BlogItem[] = [
   {
     date: "15 Apr, 2024",
-    views: 1200,
+    views: 0,
     title: "Cara Memilih Seragam Sekolah yang Nyaman dan Awet untuk Buah Hati",
     slug: "tips-memilih-seragam-sekolah",
     img: "/images/products/terbaru-seragam-sd.png",
@@ -30,7 +30,7 @@ const blogData: BlogItem[] = [
   },
   {
     date: "10 Apr, 2024",
-    views: 950,
+    views: 0,
     title: "Cara Merawat Seragam Sekolah Agar Warnanya Tidak Cepat Pudar",
     slug: "cara-merawat-seragam-sekolah",
     img: "/images/products/seragam-smp.png",
@@ -57,7 +57,7 @@ const blogData: BlogItem[] = [
   },
   {
     date: "05 Apr, 2024",
-    views: 1500,
+    views: 0,
     title: "Persiapan Tahun Ajaran Baru: Daftar Perlengkapan Sekolah Wajib",
     slug: "persiapan-tahun-ajaran-baru",
     img: "/images/products/seragam-sma.png",
@@ -65,7 +65,7 @@ const blogData: BlogItem[] = [
   },
   {
     date: "01 Apr, 2024",
-    views: 800,
+    views: 0,
     title: "Mengenal Jenis-Jenis Bahan Seragam Sekolah yang Adem",
     slug: "jenis-bahan-seragam-sekolah",
     img: "/images/products/seragam-pramuka.png",
@@ -73,7 +73,7 @@ const blogData: BlogItem[] = [
   },
   {
     date: "28 Mar, 2024",
-    views: 1100,
+    views: 0,
     title: "Mengapa Seragam Batik Sekolah Sangat Penting Bagi Siswa?",
     slug: "pentingnya-seragam-batik",
     img: "/images/products/seragam-batik.png",
@@ -81,7 +81,7 @@ const blogData: BlogItem[] = [
   },
   {
     date: "25 Mar, 2024",
-    views: 700,
+    views: 0,
     title: "Panduan Ukuran Seragam Sekolah yang Pas untuk Anak",
     slug: "panduan-ukuran-seragam-sekolah",
     img: "/images/products/terbaru-seragam-sd.png",
