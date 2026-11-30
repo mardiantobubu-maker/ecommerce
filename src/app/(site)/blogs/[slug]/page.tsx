@@ -13,14 +13,24 @@ async function findBlog(slug: string, columns: string): Promise<any | null> {
     .maybeSingle();
   if (data) return data;
 
-  // Fallback: try matching slug with spaces replaced by hyphens
-  const slugWithSpaces = decodeURIComponent(slug).replace(/-/g, ' ');
+  // Fallback: try matching slug with spaces (hyphens → spaces)
+  const decoded = decodeURIComponent(slug);
+  const slugWithSpaces = decoded.replace(/-/g, ' ');
   const { data: fallback } = await supabase
     .from('blogs')
     .select(columns)
     .eq('slug', slugWithSpaces)
     .maybeSingle();
-  return fallback;
+  if (fallback) return fallback;
+
+  // Fallback 2: fuzzy match using ilike (handles commas, special chars stripped from URL)
+  const pattern = decoded.replace(/-/g, '%');
+  const { data: fuzzy } = await supabase
+    .from('blogs')
+    .select(columns)
+    .ilike('slug', pattern)
+    .maybeSingle();
+  return fuzzy;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
