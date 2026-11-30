@@ -62,6 +62,12 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
   const [isReviewDropdownOpen, setIsReviewDropdownOpen] = useState(false);
   const reviewDropdownRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (typeof window !== "undefined" && (window.location.hash === "#reviews-tabs" || window.location.hash === "#reviews")) {
+      setActiveTab("tabThree");
+    }
+  }, []);
+
   // Close review dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -179,9 +185,17 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
 
       fetchReviewsSafe();
 
-      // Set up Realtime subscription
+      // Set up Realtime subscription (Broadcast + Postgres Changes fallback)
       channel = supabase
-        .channel(`testimonials-realtime-v2-${resolvedProductId}`)
+        .channel(`product-reviews-${resolvedProductId}`)
+        .on(
+          'broadcast',
+          { event: 'reviews-updated' },
+          () => {
+            if (!isMounted) return;
+            fetchReviewsSafe();
+          }
+        )
         .on(
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table: 'testimonials' },
@@ -313,19 +327,38 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
     }
 
     try {
-      const { error } = await supabase.from('testimonials').insert([{
-        product_id: product.id,
-        name,
-        role: "Pembeli Terverifikasi",
-        comment,
-        rating,
-        image_url: "/images/users/user-01.jpg"
-      }]);
+      const { data: insertedReview, error } = await supabase
+        .from('testimonials')
+        .insert([{
+          product_id: product.id,
+          name,
+          role: "Pembeli Terverifikasi",
+          comment,
+          rating,
+          image_url: "/images/users/user-01.jpg"
+        }])
+        .select()
+        .single();
 
       if (error) throw error;
 
-      // Note: We no longer manually update state 'setReviews' here.
-      // The Realtime subscription added above will catch the INSERT and update the state for us.
+      if (insertedReview) {
+        const formattedReview = {
+          id: insertedReview.id,
+          name: insertedReview.name,
+          role: insertedReview.role || "Pembeli Terverifikasi",
+          image: insertedReview.image_url || "/images/users/user-01.jpg",
+          rating: insertedReview.rating,
+          comment: insertedReview.comment
+        };
+        setReviews(prev => {
+          if (prev.some(r => r.id === formattedReview.id)) return prev;
+          return [formattedReview, ...prev];
+        });
+      }
+
+      // Sinkronkan rating produk di DB dan broadcast update real-time ke tab/browser lain
+      await syncProductReviewSummary();
       
       setRating(0);
       setComment("");

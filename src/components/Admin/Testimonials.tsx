@@ -6,6 +6,7 @@ import { translateError } from "@/lib/error-translator";
 
 const AdminTestimonials = () => {
   const [testimonials, setTestimonials] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
@@ -15,14 +16,18 @@ const AdminTestimonials = () => {
     role: "",
     comment: "",
     rating: "5",
-    image_url: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100"
+    image_url: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100",
+    product_id: ""
   });
 
-  const syncProductReviewSummary = async () => {
+  const syncProductReviewSummary = async (productId?: number | null) => {
+    if (!productId) return;
+
     const { data: ratingsData } = await adminDb({
       table: "testimonials",
       action: "select",
-      columns: "rating"
+      columns: "rating",
+      match: { column: "product_id", value: productId }
     });
     const totalReviews = ratingsData?.length || 0;
     const avgRating =
@@ -35,14 +40,14 @@ const AdminTestimonials = () => {
           )
         : 0;
 
-    await adminDb({
-      table: "products",
-      action: "update",
-      data: {
+    await fetch("/api/update-product-rating", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        productId,
         reviews: totalReviews,
         rating: avgRating
-      },
-      neqFilter: { column: "id", value: 0 }
+      })
     });
   };
 
@@ -59,19 +64,28 @@ const AdminTestimonials = () => {
 
   useEffect(() => {
     let isMounted = true;
-    const fetchTestimonialsSafe = async () => {
+    const fetchInitialData = async () => {
       setLoading(true);
-      const { data } = await adminDb({
-        table: 'testimonials',
-        action: 'select',
-        orderBy: { column: 'created_at', ascending: false }
-      });
+      const [{ data: testimonialsData }, { data: productsData }] = await Promise.all([
+        adminDb({
+          table: 'testimonials',
+          action: 'select',
+          orderBy: { column: 'created_at', ascending: false }
+        }),
+        adminDb({
+          table: 'products',
+          action: 'select',
+          columns: 'id,title',
+          orderBy: { column: 'title', ascending: true }
+        })
+      ]);
       if (isMounted) {
-        if (data) setTestimonials(data);
+        if (testimonialsData) setTestimonials(testimonialsData);
+        if (productsData) setProducts(productsData);
         setLoading(false);
       }
     };
-    fetchTestimonialsSafe();
+    fetchInitialData();
     return () => { isMounted = false; };
   }, []);
 
@@ -79,9 +93,14 @@ const AdminTestimonials = () => {
     e.preventDefault();
     setLoading(true);
 
+    const parsedProductId = formData.product_id ? parseInt(formData.product_id) : null;
     const submitData = {
-      ...formData,
-      rating: parseInt(formData.rating)
+      name: formData.name,
+      role: formData.role,
+      comment: formData.comment,
+      rating: parseInt(formData.rating),
+      image_url: formData.image_url,
+      product_id: parsedProductId
     };
 
     let error;
@@ -105,29 +124,43 @@ const AdminTestimonials = () => {
     if (error) {
       toast.error(translateError(error.message));
     } else {
-      await syncProductReviewSummary();
+      if (editingItem?.product_id && editingItem.product_id !== parsedProductId) {
+        await syncProductReviewSummary(editingItem.product_id);
+      }
+      if (parsedProductId) {
+        await syncProductReviewSummary(parsedProductId);
+      }
       toast.success(editingItem ? "Testimoni diperbarui!" : "Testimoni ditambahkan!");
       setShowForm(false);
       setEditingItem(null);
-      setFormData({ name: "", role: "", comment: "", rating: "5", image_url: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100" });
+      setFormData({
+        name: "",
+        role: "",
+        comment: "",
+        rating: "5",
+        image_url: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100",
+        product_id: ""
+      });
       fetchTestimonials();
     }
     setLoading(false);
   };
 
-  const handleDelete = async (id: any) => {
+  const handleDelete = async (item: any) => {
     if (!confirm("Apakah Anda yakin ingin menghapus testimoni ini?")) return;
     
     try {
       const { error } = await adminDb({
         table: 'testimonials',
         action: 'delete',
-        match: { column: 'id', value: id }
+        match: { column: 'id', value: item.id }
       });
 
       if (error) throw error;
       
-      await syncProductReviewSummary();
+      if (item.product_id) {
+        await syncProductReviewSummary(item.product_id);
+      }
       toast.success("Testimoni berhasil dihapus");
       fetchTestimonials();
     } catch (err: any) {
@@ -205,6 +238,21 @@ const AdminTestimonials = () => {
                 className="p-3 border border-gray-3 rounded-md outline-none focus:border-blue"
               />
             </div>
+            <div className="flex flex-col gap-2 md:col-span-2">
+              <label className="text-sm font-medium">Produk Terkait (Opsional)</label>
+              <select
+                value={formData.product_id}
+                onChange={(e) => setFormData({...formData, product_id: e.target.value})}
+                className="p-3 border border-gray-3 rounded-md outline-none focus:border-blue bg-white"
+              >
+                <option value="">-- Testimoni Umum (Semua Produk) --</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           <button
             type="submit"
@@ -233,6 +281,11 @@ const AdminTestimonials = () => {
                 <span key={i}>★</span>
               ))}
             </div>
+            {t.product_id && (
+              <span className="inline-block mb-2 px-2.5 py-0.5 rounded-full bg-blue/10 text-blue text-[11px] font-bold">
+                {products.find((p) => p.id === t.product_id)?.title || `Produk #${t.product_id}`}
+              </span>
+            )}
             <p className="text-sm text-dark-4 italic">"{t.comment}"</p>
             
             <div className="absolute top-4 right-4 flex gap-2 z-20">
@@ -243,11 +296,12 @@ const AdminTestimonials = () => {
                   role: t.role || "",
                   comment: t.comment,
                   rating: t.rating.toString(),
-                  image_url: t.image_url || ""
+                  image_url: t.image_url || "",
+                  product_id: t.product_id ? String(t.product_id) : ""
                 });
                 setShowForm(true);
               }} className="bg-blue/10 text-blue py-1 px-3 rounded text-xs font-bold hover:bg-blue hover:text-white transition-all">Edit</button>
-              <button onClick={() => handleDelete(t.id)} className="bg-red/10 text-red py-1 px-3 rounded text-xs font-bold hover:bg-red hover:text-white transition-all">Hapus</button>
+              <button onClick={() => handleDelete(t)} className="bg-red/10 text-red py-1 px-3 rounded text-xs font-bold hover:bg-red hover:text-white transition-all">Hapus</button>
             </div>
           </div>
         ))}

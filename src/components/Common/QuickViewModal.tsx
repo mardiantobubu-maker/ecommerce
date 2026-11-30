@@ -22,14 +22,14 @@ const QuickViewModal = () => {
   const [quantity, setQuantity] = useState(20);
   const [isReviewDropdownOpen, setIsReviewDropdownOpen] = useState(false);
   const [reviews, setReviews] = useState<any[]>([]);
-  const actualRating = reviews.length > 0 
-    ? Number((reviews.reduce((sum, rev) => sum + Number(rev.rating || 0), 0) / reviews.length).toFixed(1))
-    : 0;
 
   const dispatch = useDispatch<AppDispatch>();
 
   // get the product data
   const product = useAppSelector((state) => state.quickViewReducer.value);
+  const actualRating = reviews.length > 0 
+    ? Number((reviews.reduce((sum, rev) => sum + Number(rev.rating || 0), 0) / reviews.length).toFixed(1))
+    : Number(product?.rating || 0);
   const wishlistItems = useAppSelector((state) => state.wishlistReducer.items);
   const isWishlisted = product ? wishlistItems.some((item) => item.id === product.id) : false;
   const { syncItemToSupabase } = useWishlistSync();
@@ -92,14 +92,17 @@ const QuickViewModal = () => {
   };
 
   useEffect(() => {
+    let isMounted = true;
+    if (!isModalOpen || !product?.id) return;
+
     const fetchReviews = async () => {
-      if (!isModalOpen || !product?.id) return;
       const { data, error } = await supabase
         .from('testimonials')
         .select('id,name,role,comment,rating,image_url')
         .eq('product_id', product.id)
         .order('id', { ascending: false });
 
+      if (!isMounted) return;
       if (!error && data) {
         setReviews(data);
       } else {
@@ -107,6 +110,18 @@ const QuickViewModal = () => {
       }
     };
     fetchReviews();
+
+    const channel = supabase
+      .channel(`product-reviews-${product.id}`)
+      .on('broadcast', { event: 'reviews-updated' }, () => {
+        if (isMounted) fetchReviews();
+      })
+      .subscribe();
+
+    return () => {
+      isMounted = false;
+      supabase.removeChannel(channel);
+    };
   }, [isModalOpen, product?.id]);
 
   useEffect(() => {
@@ -250,7 +265,7 @@ const QuickViewModal = () => {
                           onClick={() => setIsReviewDropdownOpen((prev) => !prev)}
                           className="font-normal opacity-60 hover:text-blue transition-colors focus:outline-none"
                         >
-                          ({reviews.length || 0} ulasan)
+                          ({reviews.length > 0 ? reviews.length : (product?.reviews || 0)} ulasan)
                         </button>
                       </span>
 
@@ -282,9 +297,33 @@ const QuickViewModal = () => {
                               </div>
                             ))
                           ) : (
-                            <div className="py-8 text-center flex flex-col items-center gap-2">
-                              <div className="w-10 h-10 rounded-full bg-gray-2 flex items-center justify-center text-gray-4">★</div>
-                              <p className="text-xs text-dark-4 font-medium">Belum ada ulasan.</p>
+                            <div className="py-6 text-center flex flex-col items-center gap-2">
+                              {(product?.reviews || 0) > 0 ? (
+                                <>
+                                  <div className="w-10 h-10 rounded-full bg-[#FFA645]/10 flex items-center justify-center text-[#FFA645]">★</div>
+                                  <p className="text-sm font-bold text-dark">
+                                    Peringkat {actualRating} / 5 ({product.reviews} ulasan)
+                                  </p>
+                                  <p className="text-xs text-dark-4">
+                                    Berdasarkan penilaian pembeli terverifikasi.
+                                  </p>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="w-10 h-10 rounded-full bg-gray-2 flex items-center justify-center text-gray-4">★</div>
+                                  <p className="text-xs text-dark-4 font-medium">Belum ada ulasan.</p>
+                                </>
+                              )}
+                              <Link
+                                href={`/seragamsekolah-details?id=${product?.id}#reviews-tabs`}
+                                onClick={() => {
+                                  closeModal();
+                                  setIsReviewDropdownOpen(false);
+                                }}
+                                className="mt-1 text-[11px] font-black text-blue hover:text-blue-dark uppercase tracking-widest transition-colors"
+                              >
+                                Tulis Ulasan
+                              </Link>
                             </div>
                           )}
                         </div>
