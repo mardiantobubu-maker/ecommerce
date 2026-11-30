@@ -17,20 +17,21 @@ const BlogDetails = ({ blog }: { blog: BlogItem }) => {
     setShareUrl(window.location.href);
 
     if (blog.id) {
-      // 1. Increment total view count secara akurat
-      supabase.from('blogs')
-        .select('views')
-        .eq('id', blog.id)
-        .single()
-        .then(({ data }) => {
-          if (data && isMounted) {
-            const newViews = (data.views || 0) + 1;
+      // 1. Increment view count secara atomic via RPC
+      supabase.rpc('increment_blog_views', { blog_id: blog.id })
+        .then(({ data: newCount, error }) => {
+          if (error) {
+            // Fallback: jika RPC belum ada, gunakan update biasa
             supabase.from('blogs')
-              .update({ views: newViews })
+              .update({ views: (blog.views || 0) + 1 })
               .eq('id', blog.id)
-              .then(({ error }) => {
-                if (error) console.error("Error updating views:", error.message);
+              .select('views')
+              .single()
+              .then(({ data }) => {
+                if (data && isMounted) setCurrentViews(data.views);
               });
+          } else if (isMounted && typeof newCount === 'number') {
+            setCurrentViews(newCount);
           }
         });
 
