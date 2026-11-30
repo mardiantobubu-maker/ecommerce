@@ -154,37 +154,9 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
             });
           }
         } else {
-          // Jika di tabel products ada rating terdaftar (misal data bawaan), tapi testimonials kosong,
-          // otomatis buatkan 1 ulasan default agar tidak hilang dan data tetap sinkron.
-          if (dbReviews > 0) {
-            const defaultRating = dbRating || 4;
-            const { error: insertErr } = await supabase.from('testimonials').insert([{
-              product_id: resolvedProductId,
-              name: "Pembeli Terverifikasi",
-              role: "Pembeli Terverifikasi",
-              comment: "Kualitas bahan seragam sangat baik, jahitan rapi, dan nyaman dipakai.",
-              rating: defaultRating,
-              image_url: "/images/users/user-01.jpg"
-            }]);
-            if (!insertErr) {
-              // Panggil ulang fetch ulasan agar terupdate di UI
-              fetchReviewsSafe();
-              return;
-            }
-          }
-
+          // Jangan reset rating/reviews bawaan dari tabel products jika tabel testimonials kosong.
           if (isMounted) {
             setReviews([]);
-            setProduct((prev: any) =>
-              prev?.id ? { ...prev, reviews: 0, rating: 0 } : prev
-            );
-
-            // Sinkronisasi: reset rating via API (service role key, bypass RLS)
-            await fetch('/api/update-product-rating', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ productId: resolvedProductId, reviews: 0, rating: 0 })
-            });
           }
         }
       };
@@ -802,7 +774,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                             onClick={() => setIsReviewDropdownOpen((prev) => !prev)}
                             className="font-normal opacity-60 hover:text-blue transition-colors"
                           >
-                            ({reviews.length || 0} ulasan)
+                            ({reviews.length > 0 ? reviews.length : (product?.reviews || 0)} ulasan)
                           </button>
                         </span>
 
@@ -1054,7 +1026,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
             <div className="flex items-center gap-8 sm:gap-10 border-b border-gray-3 px-4 sm:px-10 bg-gray-1 overflow-x-auto no-scrollbar whitespace-nowrap">
               <button onClick={() => setActiveTab("tabOne")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabOne" ? "border-blue text-blue" : "border-transparent text-dark-4 hover:text-dark"}`}>Panduan Ukuran</button>
               <button onClick={() => setActiveTab("tabTwo")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabTwo" ? "border-blue text-blue" : "border-transparent text-dark-4 hover:text-dark"}`}>Informasi Bahan</button>
-              <button onClick={() => setActiveTab("tabThree")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabThree" ? "border-blue text-blue" : "border-transparent text-dark-4 hover:text-dark"}`}>Ulasan ({reviews.length})</button>
+              <button onClick={() => setActiveTab("tabThree")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabThree" ? "border-blue text-blue" : "border-transparent text-dark-4 hover:text-dark"}`}>Ulasan ({reviews.length > 0 ? reviews.length : (product?.reviews || 0)})</button>
             </div>
             <div className="px-0 py-6 sm:p-15">
               {activeTab === "tabOne" && (
