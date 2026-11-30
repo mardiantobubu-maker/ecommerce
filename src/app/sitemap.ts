@@ -29,6 +29,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = [
     { path: '', changeFrequency: 'daily' as const, priority: 1.0 },
     { path: '/seragamsekolah', changeFrequency: 'daily' as const, priority: 0.9 },
+    { path: '/seragam-sd', changeFrequency: 'daily' as const, priority: 0.9 },
+    { path: '/seragam-smp', changeFrequency: 'daily' as const, priority: 0.9 },
+    { path: '/seragam-sma', changeFrequency: 'daily' as const, priority: 0.9 },
+    { path: '/seragam-pramuka', changeFrequency: 'daily' as const, priority: 0.9 },
+    { path: '/seragam-batik', changeFrequency: 'daily' as const, priority: 0.9 },
     { path: '/blogs/seragamsekolah', changeFrequency: 'daily' as const, priority: 0.8 },
     { path: '/contact', changeFrequency: 'monthly' as const, priority: 0.6 },
     { path: '/faq', changeFrequency: 'monthly' as const, priority: 0.6 },

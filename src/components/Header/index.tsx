@@ -17,6 +17,7 @@ const LocationPermissionModal = dynamic(() => import("./LocationPermissionModal"
 import { supabase } from "@/lib/supabase";
 
 import { CATEGORIES } from "@/utils/constants";
+import { CATEGORY_NAME_TO_SLUG } from "@/lib/category-landing";
 const CATEGORY_ORDER = CATEGORIES;
 
 const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
@@ -290,8 +291,13 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
                             if (val === "0") {
                               router.push(`/seragamsekolah`);
                             } else {
-                              const formattedLabel = categoryOption.label.replace(/\s+/g, '-');
-                              router.push(`/seragamsekolah?search=${formattedLabel}`);
+                              const slugRoute = CATEGORY_NAME_TO_SLUG[categoryOption.label];
+                              if (slugRoute) {
+                                router.push(slugRoute);
+                              } else {
+                                const formattedLabel = categoryOption.label.replace(/\s+/g, '-');
+                                router.push(`/seragamsekolah?search=${formattedLabel}`);
+                              }
                             }
                           }
                         }}

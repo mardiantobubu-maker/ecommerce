@@ -16,9 +16,18 @@ import { supabase } from "@/lib/supabase";
 import { useSearchParams } from "next/navigation";
 
 import { CATEGORIES } from "@/utils/constants";
+import type { CategoryLandingConfig } from "@/lib/category-landing";
 const CATEGORY_ORDER = CATEGORIES;
 
-const ShopWithSidebar = ({ initialProducts }: { initialProducts?: any[] }) => {
+const ShopWithSidebar = ({
+  initialProducts,
+  initialCategory,
+  landingPage,
+}: {
+  initialProducts?: any[];
+  initialCategory?: string;
+  landingPage?: CategoryLandingConfig;
+}) => {
   const searchParams = useSearchParams();
   const query = searchParams.get("search");
 
@@ -34,7 +43,9 @@ const ShopWithSidebar = ({ initialProducts }: { initialProducts?: any[] }) => {
 
   const ITEMS_PER_PAGE = 9;
 
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(
+    initialCategory ? [initialCategory] : []
+  );
   const [selectedGenders, setSelectedGenders] = useState<string[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
@@ -239,7 +250,7 @@ const ShopWithSidebar = ({ initialProducts }: { initialProducts?: any[] }) => {
   };
 
   const handleClearAll = () => {
-    setSelectedCategories([]);
+    setSelectedCategories(initialCategory ? [initialCategory] : []);
     setSelectedGenders([]);
     setSelectedSizes([]);
     setSelectedColors([]);
@@ -386,11 +397,25 @@ const ShopWithSidebar = ({ initialProducts }: { initialProducts?: any[] }) => {
   return (
     <>
       <Breadcrumb
-        title={"Jelajahi Semua Produk"}
-        pages={["toko", "/", "toko dengan sidebar"]}
+        title={landingPage ? landingPage.categoryName : "Jelajahi Semua Produk"}
+        pages={landingPage ? ["toko", "/", landingPage.categoryName] : ["toko", "/", "toko dengan sidebar"]}
+        headingAs={landingPage ? "p" : "h1"}
       />
-      <section className="overflow-hidden relative mt-0 pt-[10px] pb-10 lg:pt-20 xl:pt-28 bg-white">
+      <section className={`overflow-hidden relative mt-0 pt-[10px] pb-10 ${landingPage ? "lg:pt-10 xl:pt-12" : "lg:pt-20 xl:pt-28"} bg-white`}>
         <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
+          {landingPage && (
+            <div className="mb-6 lg:mb-10 rounded-xl bg-gradient-to-r from-[#F4F6FF] to-[#EEF2FF] border border-blue/15 p-5 sm:p-7">
+              <span className="inline-block text-xs font-semibold uppercase tracking-wider text-blue bg-white px-3 py-1 rounded-full mb-3 border border-blue/15">
+                {landingPage.categoryName} • Harga Grosir Kodian
+              </span>
+              <h1 className="font-bold text-dark text-xl sm:text-2xl xl:text-[32px] xl:leading-[40px] mb-2.5">
+                {landingPage.h1}
+              </h1>
+              <p className="text-dark-4 text-sm sm:text-base max-w-3xl leading-relaxed">
+                {landingPage.subtitle}
+              </p>
+            </div>
+          )}
           <div className="flex gap-7.5">
             {/* <!-- Sidebar Start --> */}
             <div
@@ -623,6 +648,29 @@ const ShopWithSidebar = ({ initialProducts }: { initialProducts?: any[] }) => {
             </div>
             {/* // <!-- Content End --> */}
           </div>
+
+          {landingPage && (
+            <div className="mt-12 lg:mt-16 rounded-xl border border-gray-3 bg-gray-1/60 p-6 sm:p-8">
+              <h2 className="font-bold text-dark text-lg sm:text-xl mb-4">
+                {landingPage.seoTitle}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                {landingPage.highlights.map((item, idx) => (
+                  <div key={idx} className="flex items-start gap-2.5 text-sm text-dark-3">
+                    <span className="mt-0.5 flex-shrink-0 w-5 h-5 rounded-full bg-blue/10 text-blue flex items-center justify-center text-xs font-bold">
+                      ✓
+                    </span>
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-3 text-sm sm:text-base text-dark-4 leading-relaxed">
+                {landingPage.seoParagraphs.map((paragraph, idx) => (
+                  <p key={idx}>{paragraph}</p>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </>
