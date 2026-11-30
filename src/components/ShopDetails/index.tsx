@@ -1204,7 +1204,8 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
               {activeTab === "tabThree" && (
                 <div className="animate-fadeIn px-4 sm:px-0">
                   <div className="flex flex-col gap-8 mb-12">
-                    {reviews.map((rev) => (
+                    {reviews.length > 0 ? (
+                      reviews.map((rev) => (
                       <div key={rev.id} className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
                         <div className="flex items-center gap-4 sm:block">
                           <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-blue/5 flex items-center justify-center text-blue font-black text-lg sm:text-xl flex-shrink-0 shadow-sm border border-blue/10">
@@ -1255,7 +1256,25 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                           </div>
                         </div>
                       </div>
-                    ))}
+                    ))
+                    ) : (
+                      <div className="p-6 rounded-2xl bg-gray-1 border border-gray-3 text-center">
+                        {(product?.reviews || 0) > 0 ? (
+                          <div className="flex flex-col items-center gap-1.5">
+                            <p className="text-base font-bold text-dark">
+                              Peringkat {actualRating} / 5 ({product.reviews} ulasan)
+                            </p>
+                            <p className="text-sm text-dark-4">
+                              Berdasarkan penilaian pembeli terverifikasi. Tulis ulasan baru di bawah ini.
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-dark-4 font-medium">
+                            Belum ada ulasan untuk produk ini. Jadilah yang pertama memberikan ulasan di bawah ini!
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="pt-10 border-t border-gray-3">
                     <h4 className="font-black text-xl sm:text-2xl text-dark mb-8 uppercase tracking-tight">Bagikan Pengalaman Anda</h4>
