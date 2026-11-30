@@ -60,6 +60,22 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
   const [variantBreakdown, setVariantBreakdown] = useState<{ [key: string]: number }>({});
   const [activeTab, setActiveTab] = useState("tabTwo");
   const [isReviewDropdownOpen, setIsReviewDropdownOpen] = useState(false);
+  const reviewDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close review dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (reviewDropdownRef.current && !reviewDropdownRef.current.contains(event.target as Node)) {
+        setIsReviewDropdownOpen(false);
+      }
+    };
+    if (isReviewDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isReviewDropdownOpen]);
 
   // Review states
   const [reviews, setReviews] = useState<any[]>([]);
@@ -738,7 +754,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
 
             {/* Right: Info Section */}
             <div className="w-full lg:w-1/2 lg:flex lg:flex-col">
-              <div className="bg-white p-6 sm:p-10 lg:pb-0 rounded-2xl shadow-xl border border-gray-3 space-y-8 lg:flex-1 animate-fadeIn overflow-hidden flex flex-col justify-between">
+              <div className="bg-white p-6 sm:p-10 lg:pb-0 rounded-2xl shadow-xl border border-gray-3 space-y-8 lg:flex-1 animate-fadeIn overflow-visible flex flex-col justify-between">
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <div className="inline-flex items-center px-3 py-1.5 bg-green text-white text-[10px] font-black uppercase tracking-widest rounded-md shadow-sm">
@@ -749,7 +765,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                   <div className="space-y-2">
                     <h1 className="font-bold text-2xl lg:text-4xl text-[#212121] leading-tight">{product.title}</h1>
                     <div className="flex flex-wrap items-center gap-4">
-                      <div className="relative flex items-center gap-2">
+                      <div ref={reviewDropdownRef} className="relative flex items-center gap-2">
                         <div className="flex items-center gap-1">
                           {[...Array(5)].map((_, i) => (
                             <svg
@@ -779,7 +795,10 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                         </span>
 
                         {isReviewDropdownOpen && (
-                          <div className="absolute top-full left-0 mt-2 w-[320px] rounded-2xl border border-gray-3 bg-white p-4 shadow-2xl z-20 animate-fadeIn">
+                          <div
+                            className="absolute top-full left-0 mt-2 w-[320px] rounded-2xl border border-gray-3 bg-white p-4 shadow-2xl z-50 animate-fadeIn"
+                            onMouseDown={(e) => e.stopPropagation()}
+                          >
                             <div className="max-h-60 overflow-y-auto space-y-3 no-scrollbar">
                               {reviews.length > 0 ? (
                                 reviews.slice(0, 5).map((rev) => (
@@ -832,12 +851,18 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                                   )}
                                   <button
                                     type="button"
+                                    onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                    }}
                                     onClick={() => {
                                       setActiveTab("tabThree");
                                       setIsReviewDropdownOpen(false);
-                                      document.getElementById('reviews-tabs')?.scrollIntoView({ behavior: 'smooth' });
+                                      setTimeout(() => {
+                                        document.getElementById('reviews-tabs')?.scrollIntoView({ behavior: 'smooth' });
+                                      }, 100);
                                     }}
-                                    className="mt-1 text-[11px] font-black text-blue hover:text-blue-dark uppercase tracking-widest transition-colors"
+                                    className="mt-1 text-[11px] font-black text-blue hover:text-blue-dark uppercase tracking-widest transition-colors cursor-pointer"
                                   >
                                     Tulis Ulasan
                                   </button>
@@ -846,13 +871,20 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                             </div>
                             {reviews.length > 0 && (
                               <div className="mt-3 pt-3 border-t border-gray-2 text-center">
-                                <button 
+                                <button
+                                  type="button"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }}
                                   onClick={() => {
                                     setActiveTab("tabThree");
                                     setIsReviewDropdownOpen(false);
-                                    document.getElementById('reviews-tabs')?.scrollIntoView({ behavior: 'smooth' });
-                                  }} 
-                                  className="text-[11px] font-black text-blue hover:text-blue-dark uppercase tracking-widest transition-colors"
+                                    setTimeout(() => {
+                                      document.getElementById('reviews-tabs')?.scrollIntoView({ behavior: 'smooth' });
+                                    }, 100);
+                                  }}
+                                  className="text-[11px] font-black text-blue hover:text-blue-dark uppercase tracking-widest transition-colors cursor-pointer"
                                 >
                                   Lihat Semua Ulasan
                                 </button>
