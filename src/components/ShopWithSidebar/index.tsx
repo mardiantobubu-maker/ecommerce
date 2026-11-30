@@ -404,11 +404,11 @@ const ShopWithSidebar = ({
       <section className={`overflow-hidden relative mt-0 pt-[10px] pb-10 ${landingPage ? "lg:pt-10 xl:pt-12" : "lg:pt-20 xl:pt-28"} bg-white`}>
         <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
           {landingPage && (
-            <div className="mb-6 lg:mb-10 rounded-xl bg-gradient-to-r from-[#F4F6FF] to-[#EEF2FF] border border-blue/15 p-5 sm:p-7">
-              <span className="inline-block text-xs font-semibold uppercase tracking-wider text-blue bg-white px-3 py-1 rounded-full mb-3 border border-blue/15">
+            <div className="mb-6 lg:mb-8 rounded-xl bg-white border border-gray-3 shadow-1 p-5 sm:p-7">
+              <span className="inline-block text-xs font-semibold uppercase tracking-wider text-blue bg-[#EEF2FF] px-3 py-1 rounded-full mb-3">
                 {landingPage.categoryName} • Harga Grosir Kodian
               </span>
-              <h1 className="font-bold text-dark text-xl sm:text-2xl xl:text-[32px] xl:leading-[40px] mb-2.5">
+              <h1 className="font-bold text-dark text-xl sm:text-2xl xl:text-[30px] xl:leading-[38px] mb-2.5">
                 {landingPage.h1}
               </h1>
               <p className="text-dark-4 text-sm sm:text-base max-w-3xl leading-relaxed">
