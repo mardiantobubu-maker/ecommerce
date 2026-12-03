@@ -97,6 +97,19 @@ export default async function RootLayout({
       </head>
 
       <body suppressHydrationWarning={true} className="font-euclid-circular-a w-full">
+        <Script id="gtag-init" strategy="beforeInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('consent', 'default', {
+              'ad_storage': 'denied',
+              'ad_user_data': 'denied',
+              'ad_personalization': 'denied',
+              'analytics_storage': 'denied'
+            });
+            gtag('js', new Date());
+          `}
+        </Script>
         <Script
           async
           src="https://www.googletagmanager.com/gtm.js?id=GTM-MVXKGZ6D"
@@ -107,13 +120,6 @@ export default async function RootLayout({
           src="https://www.googletagmanager.com/gtm.js?id=GTM-WQXZKNMG"
           strategy="afterInteractive"
         />
-        <Script id="gtag-init" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-          `}
-        </Script>
         <ClientLayoutWrapper initialCategories={categories || []}>{children}</ClientLayoutWrapper>
         <SpeedInsights />
       </body>
