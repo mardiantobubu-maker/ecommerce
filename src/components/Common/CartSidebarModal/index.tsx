@@ -12,8 +12,12 @@ import { useSelector, useDispatch } from "react-redux";
 import SingleItem from "./SingleItem";
 import Link from "next/link";
 import EmptyCart from "./EmptyCart";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import toast from "react-hot-toast";
 
 const CartSidebarModal = () => {
+  const router = useRouter();
   const { isCartModalOpen, closeCartModal } = useCartModalContext();
   const cartItems = useAppSelector((state) => state.cartReducer.items);
   const dispatch = useDispatch();
@@ -127,14 +131,23 @@ const CartSidebarModal = () => {
                 Lihat Detail Keranjang
               </Link>
 
-              <Link
-                onClick={() => closeCartModal()}
-                href="/checkout"
+              <button
+                type="button"
+                onClick={async () => {
+                  closeCartModal();
+                  const { data: { session } } = await supabase.auth.getSession();
+                  if (!session?.user) {
+                    toast.success("Silakan masuk atau daftar sekarang terlebih dahulu untuk melanjutkan pembelian.");
+                    router.push("/signin");
+                    return;
+                  }
+                  router.push("/checkout");
+                }}
                 className="w-full flex justify-center items-center h-14 font-black text-white bg-blue rounded-2xl ease-out duration-300 hover:bg-blue-dark hover:shadow-xl hover:-translate-y-0.5 shadow-md uppercase tracking-widest text-sm"
               >
                 Lanjutkan Pembayaran
                 <svg className="ml-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-              </Link>
+              </button>
             </div>
           </div>
         </div>

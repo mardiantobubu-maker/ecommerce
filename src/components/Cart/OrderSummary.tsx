@@ -1,11 +1,14 @@
 "use client";
 import { selectTotalKodi, selectTotalPrice } from "@/redux/features/cart-slice";
 import { formatRupiah, getKodiDiscount } from "@/utils/kodiPricing";
-import Link from "next/link";
 import React from "react";
 import { useAppSelector } from "@/redux/store";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import toast from "react-hot-toast";
 
 const OrderSummary = ({ appliedCoupon, appliedCode }: any) => {
+  const router = useRouter();
   const totalPrice = useAppSelector(selectTotalPrice);
   const totalKodi = useAppSelector(selectTotalKodi);
   
@@ -56,12 +59,21 @@ const OrderSummary = ({ appliedCoupon, appliedCode }: any) => {
           <span className="text-2xl font-bold text-blue">{formatRupiah(totalPrice)}</span>
         </div>
 
-        <Link
-          href="/checkout"
+        <button
+          type="button"
+          onClick={async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.user) {
+              toast.success("Silakan masuk atau daftar sekarang terlebih dahulu untuk melanjutkan pembelian.");
+              router.push("/signin");
+              return;
+            }
+            router.push("/checkout");
+          }}
           className="w-full flex justify-center font-bold text-white bg-blue py-4 rounded-md hover:bg-blue-dark shadow-md transition-all uppercase tracking-wide"
         >
           Lanjut ke Pembayaran
-        </Link>
+        </button>
         
 
       </div>
