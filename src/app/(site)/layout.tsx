@@ -1,5 +1,6 @@
 import { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import "../css/style.css";
 import ClientLayoutWrapper from "@/components/Common/ClientLayoutWrapper";
 import { domain } from "@/lib/seo";
@@ -96,6 +97,18 @@ export default async function RootLayout({
       </head>
 
       <body suppressHydrationWarning={true} className="font-euclid-circular-a w-full">
+        <Script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-MVXKGZ6D"
+          strategy="afterInteractive"
+        />
+        <Script id="gtag-init" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          `}
+        </Script>
         <ClientLayoutWrapper initialCategories={categories || []}>{children}</ClientLayoutWrapper>
         <SpeedInsights />
       </body>
