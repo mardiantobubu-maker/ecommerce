@@ -471,7 +471,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
 
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) {
-      toast("Silakan masuk terlebih dahulu untuk melanjutkan pembelian.");
+      toast.success("Silakan masuk atau daftar sekarang terlebih dahulu untuk melanjutkan pembelian.");
       router.push("/signin");
       return;
     }
