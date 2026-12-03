@@ -469,6 +469,8 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
   const handleBuyNow = async () => {
     if (!isKodiValid) return;
 
+    const { data: { session } } = await supabase.auth.getSession();
+
     // Calculate total value based on the specific price of each variant in the breakdown
     const totalVal = Object.entries(variantBreakdown).reduce((total, [key, val]) => {
       const [size, ...colorParts] = key.split("-");
@@ -514,6 +516,12 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
       discountedPrice: averageUnitPrice
     };
     dispatch(addItemToCart(cartItem));
+
+    if (!session?.user) {
+      toast("Silakan masuk terlebih dahulu untuk melanjutkan pembelian.");
+      router.push("/signin?redirect=/checkout");
+      return;
+    }
     
     // Sync total state to Supabase
     await syncCartItemToSupabase({

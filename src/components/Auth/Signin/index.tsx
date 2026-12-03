@@ -74,9 +74,13 @@ const Signin = () => {
       }
       toast.success("Berhasil masuk!");
       
-      // Teruskan parameter verified agar modal sukses muncul di home
+      // Teruskan parameter redirect atau verified
+      const redirectParam = searchParams.get("redirect");
+      const safeRedirect = redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")
+        ? redirectParam
+        : null;
       const isVerified = window.location.search.includes("verified=true");
-      router.push(isVerified ? "/?verified=true" : "/");
+      router.push(safeRedirect || (isVerified ? "/?verified=true" : "/"));
     }
   };
 
