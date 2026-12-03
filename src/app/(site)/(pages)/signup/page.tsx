@@ -5,7 +5,6 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Daftar Akun Mitra",
   description: "Daftar sebagai mitra Seragam Grosir untuk harga pabrik langsung dari konveksi.",
-  robots: { index: false, follow: false },
 };
 
 const SignupPage = () => {
