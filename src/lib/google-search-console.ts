@@ -35,6 +35,23 @@ function normalizePrivateKey(raw: string): string {
   return `-----BEGIN ${label}-----\n${chunked}\n-----END ${label}-----\n`;
 }
 
+function getKeyDiagnostics(raw: string) {
+  const cleaned = cleanEnvValue(raw);
+  const body = cleaned
+    .replace(/\\\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/-----BEGIN [A-Z0-9 ]+-----/g, "")
+    .replace(/-----END [A-Z0-9 ]+-----/g, "")
+    .replace(/[^A-Za-z0-9+/=]/g, "");
+  return {
+    hasBeginHeader: cleaned.includes("BEGIN") && cleaned.includes("PRIVATE KEY"),
+    hasEndFooter: cleaned.includes("END") && cleaned.includes("PRIVATE KEY"),
+    rawLength: raw.length,
+    bodyLength: body.length,
+    mod4: body.length % 4,
+  };
+}
+
 export function getSearchConsoleCredentials(): ServiceAccountCredentials | null {
   const siteUrl = cleanEnvValue(process.env.GOOGLE_SEARCH_CONSOLE_SITE_URL) || DEFAULT_SITE_URL;
 
@@ -106,9 +123,19 @@ async function getGoogleAccessToken(scopes: string[]): Promise<{
     })
   ).toString("base64url");
 
-  const sign = crypto.createSign("RSA-SHA256");
-  sign.update(`${header}.${claim}`);
-  const signature = sign.sign(creds.privateKey, "base64url");
+  let signature: string;
+  try {
+    const sign = crypto.createSign("RSA-SHA256");
+    sign.update(`${header}.${claim}`);
+    signature = sign.sign(creds.privateKey, "base64url");
+  } catch (err: any) {
+    const diag = getKeyDiagnostics(
+      process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || ""
+    );
+    throw new Error(
+      `Format GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY tidak valid (${err?.message}). Detail: header=${diag.hasBeginHeader}, footer=${diag.hasEndFooter}, bodyLen=${diag.bodyLength}, mod4=${diag.mod4}`
+    );
+  }
   const assertion = `${header}.${claim}.${signature}`;
 
   const res = await fetch("https://oauth2.googleapis.com/token", {
