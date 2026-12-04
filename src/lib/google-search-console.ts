@@ -10,8 +10,33 @@ interface ServiceAccountCredentials {
   siteUrl: string;
 }
 
+function cleanEnvValue(value?: string): string {
+  if (!value) return "";
+  return value.trim().replace(/^["']+|["']+$/g, "").trim();
+}
+
+function normalizePrivateKey(raw: string): string {
+  let key = cleanEnvValue(raw)
+    .replace(/\\\\n/g, "\n")
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/\r\n/g, "\n");
+
+  const headerMatch = key.match(/-----BEGIN ([A-Z0-9 ]+)-----/);
+  const footerMatch = key.match(/-----END ([A-Z0-9 ]+)-----/);
+  const label = headerMatch?.[1] || footerMatch?.[1] || "PRIVATE KEY";
+
+  const body = key
+    .replace(/-----BEGIN [A-Z0-9 ]+-----/g, "")
+    .replace(/-----END [A-Z0-9 ]+-----/g, "")
+    .replace(/[^A-Za-z0-9+/=]/g, "");
+
+  const chunked = body.match(/.{1,64}/g)?.join("\n") || body;
+  return `-----BEGIN ${label}-----\n${chunked}\n-----END ${label}-----\n`;
+}
+
 export function getSearchConsoleCredentials(): ServiceAccountCredentials | null {
-  const siteUrl = process.env.GOOGLE_SEARCH_CONSOLE_SITE_URL?.trim() || DEFAULT_SITE_URL;
+  const siteUrl = cleanEnvValue(process.env.GOOGLE_SEARCH_CONSOLE_SITE_URL) || DEFAULT_SITE_URL;
 
   const rawJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON?.trim();
   if (rawJson) {
@@ -19,8 +44,8 @@ export function getSearchConsoleCredentials(): ServiceAccountCredentials | null 
       const parsed = JSON.parse(rawJson);
       if (parsed.client_email && parsed.private_key) {
         return {
-          clientEmail: parsed.client_email,
-          privateKey: String(parsed.private_key).replace(/\\n/g, "\n"),
+          clientEmail: cleanEnvValue(parsed.client_email),
+          privateKey: normalizePrivateKey(String(parsed.private_key)),
           siteUrl,
         };
       }
@@ -29,16 +54,16 @@ export function getSearchConsoleCredentials(): ServiceAccountCredentials | null 
     }
   }
 
-  const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim();
-  const privateKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY?.trim();
+  const clientEmail = cleanEnvValue(process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL);
+  const rawPrivateKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY;
 
-  if (!clientEmail || !privateKey) {
+  if (!clientEmail || !rawPrivateKey) {
     return null;
   }
 
   return {
     clientEmail,
-    privateKey: privateKey.replace(/\\n/g, "\n"),
+    privateKey: normalizePrivateKey(rawPrivateKey),
     siteUrl,
   };
 }
