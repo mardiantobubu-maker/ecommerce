@@ -103,21 +103,31 @@ const AdminSearchConsole = () => {
     }
   };
 
+  const formatShortPath = (urlStr?: string) => {
+    if (!urlStr) return "-";
+    try {
+      const u = new URL(urlStr);
+      return `${u.pathname}${u.search}` || "/";
+    } catch {
+      return urlStr;
+    }
+  };
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-8 pb-20 md:pb-0">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-dark">Google Search Console</h2>
-          <p className="text-sm text-dark-4 mt-1">
+          <h2 className="text-xl sm:text-2xl font-bold text-dark">Google Search Console</h2>
+          <p className="text-xs sm:text-sm text-dark-4 mt-1 break-all">
             Properti aktif: <span className="font-semibold text-dark">{siteUrl}</span>
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={fetchData}
             disabled={loading}
-            className="px-4 py-2.5 rounded-lg border border-gray-3 bg-gray-1 text-dark font-semibold text-xs uppercase tracking-wider hover:bg-gray-2 transition-all disabled:opacity-50"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-gray-3 bg-gray-1 text-dark font-semibold text-xs uppercase tracking-wider hover:bg-gray-2 transition-all disabled:opacity-50"
           >
             Muat Ulang
           </button>
@@ -125,7 +135,7 @@ const AdminSearchConsole = () => {
             type="button"
             onClick={handleSubmitSitemap}
             disabled={submittingSitemap || !configured}
-            className="px-5 py-2.5 rounded-lg bg-blue text-white font-bold text-xs uppercase tracking-wider hover:bg-blue-dark transition-all shadow-sm disabled:opacity-50"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-blue text-white font-bold text-xs uppercase tracking-wider hover:bg-blue-dark transition-all shadow-sm disabled:opacity-50"
           >
             {submittingSitemap ? "Mengirim..." : "Submit Sitemap Utama"}
           </button>
@@ -133,12 +143,12 @@ const AdminSearchConsole = () => {
       </div>
 
       {!configured && (
-        <div className="p-5 rounded-xl border border-orange/30 bg-orange/5 text-sm text-dark space-y-2">
+        <div className="p-4 sm:p-5 rounded-xl border border-orange/30 bg-orange/5 text-sm text-dark space-y-2">
           <p className="font-bold text-orange">Kredensial Google Search Console belum aktif di server ini.</p>
-          <p className="text-dark-4">
+          <p className="text-dark-4 text-xs sm:text-sm">
             Tambahkan environment variable berikut di <code className="bg-white px-1.5 py-0.5 rounded border border-gray-3">.env</code> atau Vercel Environment Variables:
           </p>
-          <ul className="list-disc pl-5 text-xs text-dark-4 space-y-1">
+          <ul className="list-disc pl-5 text-xs text-dark-4 space-y-1 break-all">
             <li><code>GOOGLE_SERVICE_ACCOUNT_EMAIL</code></li>
             <li><code>GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY</code></li>
             <li><code>GOOGLE_SEARCH_CONSOLE_SITE_URL</code> (default: <code>sc-domain:seragamgrosir.com</code>)</li>
@@ -147,15 +157,15 @@ const AdminSearchConsole = () => {
       )}
 
       {errorMsg && (
-        <div className="p-4 rounded-xl border border-red/20 bg-red/5 text-sm text-red">
+        <div className="p-4 rounded-xl border border-red/20 bg-red/5 text-xs sm:text-sm text-red break-words">
           {errorMsg}
         </div>
       )}
 
       {/* Sitemaps Section */}
-      <div className="p-6 rounded-xl border border-gray-3 bg-gray-1/50 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-lg text-dark">Status Sitemap</h3>
+      <div className="p-4 sm:p-6 rounded-xl border border-gray-3 bg-gray-1/50 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold text-base sm:text-lg text-dark">Status Sitemap</h3>
           <a
             href="https://seragamgrosir.com/sitemap.xml"
             target="_blank"
@@ -169,56 +179,118 @@ const AdminSearchConsole = () => {
         {loading ? (
           <p className="text-sm text-dark-4">Memuat data sitemap...</p>
         ) : sitemaps.length > 0 ? (
-          <div className="overflow-x-auto bg-white rounded-lg border border-gray-3">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-1 text-xs uppercase text-dark-4 border-b border-gray-3">
-                <tr>
-                  <th className="p-3.5">URL Sitemap</th>
-                  <th className="p-3.5">Terakhir Dikirim</th>
-                  <th className="p-3.5">Terakhir Dibaca Google</th>
-                  <th className="p-3.5 text-center">URL Ditemukan</th>
-                  <th className="p-3.5 text-center">Terindeks</th>
-                  <th className="p-3.5 text-center">Error</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-2">
-                {sitemaps.map((sm, idx) => {
-                  const webContent = sm.contents?.find((c: any) => c.type === "web") || sm.contents?.[0];
-                  return (
-                    <tr key={idx} className="hover:bg-gray-1/40">
-                      <td className="p-3.5 font-medium text-blue break-all">{sm.path}</td>
-                      <td className="p-3.5 text-dark-4 whitespace-nowrap">{formatDateTime(sm.lastSubmitted)}</td>
-                      <td className="p-3.5 text-dark-4 whitespace-nowrap">{formatDateTime(sm.lastDownloaded)}</td>
-                      <td className="p-3.5 text-center font-bold text-dark">{webContent?.submitted ?? "-"}</td>
-                      <td className="p-3.5 text-center font-bold text-green">{webContent?.indexed ?? "-"}</td>
-                      <td className="p-3.5 text-center font-bold text-red">{sm.errors ?? "0"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden space-y-3">
+              {sitemaps.map((sm, idx) => {
+                const webContent = sm.contents?.find((c: any) => c.type === "web") || sm.contents?.[0];
+                const hasErrors = Number(sm.errors || 0) > 0;
+                return (
+                  <div key={idx} className="p-3.5 rounded-lg border border-gray-3 bg-white space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <a
+                        href={sm.path}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-blue break-all leading-relaxed hover:underline"
+                      >
+                        {sm.path}
+                      </a>
+                      <span
+                        className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          hasErrors
+                            ? "bg-red/10 text-red"
+                            : sm.isPending
+                              ? "bg-orange/10 text-orange"
+                              : "bg-green/10 text-green"
+                        }`}
+                      >
+                        {hasErrors ? "Error" : sm.isPending ? "Pending" : "Sukses"}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-center bg-gray-1/70 rounded-lg p-2.5">
+                      <div>
+                        <p className="text-[10px] uppercase text-dark-4 font-semibold">Ditemukan</p>
+                        <p className="text-sm font-black text-dark mt-0.5">{webContent?.submitted ?? "-"}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase text-dark-4 font-semibold">Terindeks</p>
+                        <p className="text-sm font-black text-green mt-0.5">{webContent?.indexed ?? "-"}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase text-dark-4 font-semibold">Error</p>
+                        <p className="text-sm font-black text-red mt-0.5">{sm.errors ?? "0"}</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-2 text-[11px] text-dark-4">
+                      <div>
+                        <span className="block text-[10px] uppercase opacity-75">Terakhir Dikirim</span>
+                        <span className="font-medium text-dark">{formatDateTime(sm.lastSubmitted)}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] uppercase opacity-75">Dibaca Google</span>
+                        <span className="font-medium text-dark">{formatDateTime(sm.lastDownloaded)}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto bg-white rounded-lg border border-gray-3">
+              <table className="w-full min-w-[700px] text-left text-sm">
+                <thead className="bg-gray-1 text-xs uppercase text-dark-4 border-b border-gray-3">
+                  <tr>
+                    <th className="p-3.5">URL Sitemap</th>
+                    <th className="p-3.5">Terakhir Dikirim</th>
+                    <th className="p-3.5">Terakhir Dibaca Google</th>
+                    <th className="p-3.5 text-center">URL Ditemukan</th>
+                    <th className="p-3.5 text-center">Terindeks</th>
+                    <th className="p-3.5 text-center">Error</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-2">
+                  {sitemaps.map((sm, idx) => {
+                    const webContent = sm.contents?.find((c: any) => c.type === "web") || sm.contents?.[0];
+                    return (
+                      <tr key={idx} className="hover:bg-gray-1/40">
+                        <td className="p-3.5 font-medium text-blue break-all">{sm.path}</td>
+                        <td className="p-3.5 text-dark-4 whitespace-nowrap">{formatDateTime(sm.lastSubmitted)}</td>
+                        <td className="p-3.5 text-dark-4 whitespace-nowrap">{formatDateTime(sm.lastDownloaded)}</td>
+                        <td className="p-3.5 text-center font-bold text-dark">{webContent?.submitted ?? "-"}</td>
+                        <td className="p-3.5 text-center font-bold text-green">{webContent?.indexed ?? "-"}</td>
+                        <td className="p-3.5 text-center font-bold text-red">{sm.errors ?? "0"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
           <p className="text-sm text-dark-4">Belum ada sitemap yang terdaftar. Klik tombol &quot;Submit Sitemap Utama&quot; di atas.</p>
         )}
       </div>
 
       {/* URL Inspection Section */}
-      <div className="p-6 rounded-xl border border-gray-3 bg-white space-y-4">
-        <h3 className="font-bold text-lg text-dark">Inspeksi Status Indeks URL</h3>
-        <div className="flex flex-col sm:flex-row gap-3">
+      <div className="p-4 sm:p-6 rounded-xl border border-gray-3 bg-white space-y-4">
+        <h3 className="font-bold text-base sm:text-lg text-dark">Inspeksi Status Indeks URL</h3>
+        <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
           <input
             type="text"
             value={inspectUrl}
             onChange={(e) => setInspectUrl(e.target.value)}
             placeholder="https://seragamgrosir.com/blogs/..."
-            className="flex-1 p-3 border border-gray-3 rounded-lg outline-none focus:border-blue text-sm"
+            className="w-full sm:flex-1 p-3 border border-gray-3 rounded-lg outline-none focus:border-blue text-xs sm:text-sm"
           />
           <button
             type="button"
             onClick={() => handleInspectUrl()}
             disabled={inspecting || !configured}
-            className="px-6 py-3 rounded-lg bg-dark text-white font-bold text-xs uppercase tracking-wider hover:bg-blue transition-all disabled:opacity-50"
+            className="w-full sm:w-auto px-6 py-3 rounded-lg bg-dark text-white font-bold text-xs uppercase tracking-wider hover:bg-blue transition-all disabled:opacity-50 shrink-0"
           >
             {inspecting ? "Memeriksa..." : "Periksa URL"}
           </button>
@@ -238,7 +310,7 @@ const AdminSearchConsole = () => {
                 setInspectUrl(preset.url);
                 handleInspectUrl(preset.url);
               }}
-              className="px-3 py-1 rounded-full bg-gray-1 hover:bg-blue/10 hover:text-blue text-xs font-medium text-dark-4 transition-all"
+              className="px-3 py-1.5 rounded-full bg-gray-1 hover:bg-blue/10 hover:text-blue text-xs font-medium text-dark-4 transition-all"
             >
               {preset.label}
             </button>
@@ -246,11 +318,11 @@ const AdminSearchConsole = () => {
         </div>
 
         {inspectResult?.indexStatusResult && (
-          <div className="mt-4 p-4 rounded-xl border border-gray-3 bg-gray-1/40 space-y-2 text-sm">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="font-bold text-dark break-all">{inspectResult.url}</span>
+          <div className="mt-4 p-3.5 sm:p-4 rounded-xl border border-gray-3 bg-gray-1/40 space-y-2.5 text-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span className="font-bold text-xs sm:text-sm text-dark break-all">{inspectResult.url}</span>
               <span
-                className={`px-3 py-1 rounded-full text-xs font-bold ${
+                className={`self-start sm:self-auto px-3 py-1 rounded-full text-[11px] font-bold ${
                   inspectResult.indexStatusResult.verdict === "PASS"
                     ? "bg-green/10 text-green"
                     : "bg-orange/10 text-orange"
@@ -272,27 +344,29 @@ const AdminSearchConsole = () => {
 
       {/* Analytics Section */}
       {analytics && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-5 rounded-xl border border-gray-3 bg-white">
-              <p className="text-xs uppercase font-bold text-dark-4">Total Klik Pencarian (28 Hari)</p>
-              <p className="text-3xl font-black text-blue mt-1">{analytics.totals?.clicks ?? 0}</p>
+        <div className="space-y-5 sm:space-y-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="p-4 sm:p-5 rounded-xl border border-gray-3 bg-white">
+              <p className="text-[11px] sm:text-xs uppercase font-bold text-dark-4 leading-snug">Total Klik (28 Hari)</p>
+              <p className="text-2xl sm:text-3xl font-black text-blue mt-1">{analytics.totals?.clicks ?? 0}</p>
             </div>
-            <div className="p-5 rounded-xl border border-gray-3 bg-white">
-              <p className="text-xs uppercase font-bold text-dark-4">Total Tayangan / Impressions (28 Hari)</p>
-              <p className="text-3xl font-black text-dark mt-1">{analytics.totals?.impressions ?? 0}</p>
+            <div className="p-4 sm:p-5 rounded-xl border border-gray-3 bg-white">
+              <p className="text-[11px] sm:text-xs uppercase font-bold text-dark-4 leading-snug">Total Tayangan (28 Hari)</p>
+              <p className="text-2xl sm:text-3xl font-black text-dark mt-1">{analytics.totals?.impressions ?? 0}</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="p-5 rounded-xl border border-gray-3 bg-white space-y-3">
-              <h4 className="font-bold text-dark">Halaman Teratas</h4>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <div className="p-4 sm:p-5 rounded-xl border border-gray-3 bg-white space-y-3">
+              <h4 className="font-bold text-dark text-base">Halaman Teratas</h4>
               {analytics.pages?.length > 0 ? (
-                <div className="space-y-2 max-h-72 overflow-y-auto">
+                <div className="divide-y divide-gray-2 max-h-80 overflow-y-auto">
                   {analytics.pages.map((row: any, idx: number) => (
-                    <div key={idx} className="flex items-center justify-between gap-3 py-2 border-b border-gray-2 last:border-0 text-xs">
-                      <span className="text-dark truncate flex-1">{row.keys?.[0]}</span>
-                      <span className="text-dark-4 whitespace-nowrap">
+                    <div key={idx} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 py-2.5 text-xs">
+                      <span title={row.keys?.[0]} className="font-medium text-dark break-all sm:truncate sm:flex-1">
+                        {formatShortPath(row.keys?.[0])}
+                      </span>
+                      <span className="text-[11px] text-dark-4 whitespace-nowrap">
                         <strong className="text-blue">{row.clicks}</strong> klik · {row.impressions} tayangan · pos {Number(row.position).toFixed(1)}
                       </span>
                     </div>
@@ -303,14 +377,14 @@ const AdminSearchConsole = () => {
               )}
             </div>
 
-            <div className="p-5 rounded-xl border border-gray-3 bg-white space-y-3">
-              <h4 className="font-bold text-dark">Kata Kunci (Queries) Teratas</h4>
+            <div className="p-4 sm:p-5 rounded-xl border border-gray-3 bg-white space-y-3">
+              <h4 className="font-bold text-dark text-base">Kata Kunci (Queries) Teratas</h4>
               {analytics.queries?.length > 0 ? (
-                <div className="space-y-2 max-h-72 overflow-y-auto">
+                <div className="divide-y divide-gray-2 max-h-80 overflow-y-auto">
                   {analytics.queries.map((row: any, idx: number) => (
-                    <div key={idx} className="flex items-center justify-between gap-3 py-2 border-b border-gray-2 last:border-0 text-xs">
-                      <span className="font-medium text-dark truncate flex-1">{row.keys?.[0]}</span>
-                      <span className="text-dark-4 whitespace-nowrap">
+                    <div key={idx} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 py-2.5 text-xs">
+                      <span className="font-medium text-dark break-words sm:truncate sm:flex-1">{row.keys?.[0]}</span>
+                      <span className="text-[11px] text-dark-4 whitespace-nowrap">
                         <strong className="text-blue">{row.clicks}</strong> klik · {row.impressions} tayangan · pos {Number(row.position).toFixed(1)}
                       </span>
                     </div>
