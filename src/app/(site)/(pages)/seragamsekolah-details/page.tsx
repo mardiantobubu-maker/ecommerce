@@ -82,9 +82,9 @@ const SeragamSekolahDetailsPage = async ({ searchParams }: Props) => {
       productSchema = generateProductSchema({
         id: product.id,
         name: product.title,
-        description: product.description?.replace(/<[^>]*>/g, '') || "",
+        description: product.description?.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() || "",
         image: product.image_url,
-        price: product.price || product.price_panjang || 0,
+        price: initialProduct.discountedPrice || initialProduct.price || 0,
         sku: `SRG-${product.id}`,
         inStock: (product.stock || 0) > 0,
         ratingValue,

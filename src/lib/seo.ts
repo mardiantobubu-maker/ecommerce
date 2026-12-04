@@ -56,12 +56,20 @@ export function generateProductSchema(product: {
     ? product.image
     : `${domain}${product.image?.startsWith("/") ? "" : "/"}${product.image || ""}`;
 
+  const cleanDescription = (product.description || "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const finalDescription =
+    cleanDescription ||
+    `Grosir ${product.name} kualitas premium langsung dari konveksi tangan pertama. Bahan kuat, nyaman dipakai, dan harga pabrik untuk sekolah maupun distributor di seluruh Indonesia.`;
+
   const schema: Record<string, any> = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
     image: imageUrl,
-    description: product.description,
+    description: finalDescription,
     sku: product.sku,
     mpn: product.sku,
     brand: {
