@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { pingSitemapIfConfigured } from "@/lib/google-search-console";
 
 export const dynamic = "force-dynamic";
 
@@ -126,6 +127,10 @@ export async function POST(request: Request) {
         { error: "Data tidak ditemukan atau tidak ada perubahan yang tersimpan" },
         { status: 404 }
       );
+    }
+
+    if ((table === "blogs" || table === "products") && action !== "select") {
+      await pingSitemapIfConfigured();
     }
 
     return NextResponse.json({ data: resData });

@@ -16,6 +16,7 @@ const AdminCountdown = dynamic(() => import("../../../components/Admin/Countdown
 const AdminBlogs = dynamic(() => import("../../../components/Admin/Blogs"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 const AdminCustomers = dynamic(() => import("../../../components/Admin/Customers"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 const AdminPromoBanners = dynamic(() => import("../../../components/Admin/PromoBanners"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
+const AdminSearchConsole = dynamic(() => import("../../../components/Admin/SearchConsole"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 
 const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState("products");
@@ -138,6 +139,13 @@ const AdminDashboard = () => {
                 >
                   Pelanggan
                 </button>
+                <button
+                  onClick={() => setActiveTab("search_console")}
+                  className={`flex items-center rounded-md gap-3.5 py-2.5 xl:py-3 px-5 font-medium whitespace-nowrap transition-all ${activeTab === "search_console" ? "bg-blue text-white shadow-md" : "bg-gray-1 text-dark hover:bg-gray-3"
+                    }`}
+                >
+                  Search Console
+                </button>
 
                 <div className="xl:mt-8 xl:pt-4 xl:border-t xl:border-gray-3 flex items-center">
                   <button
@@ -163,6 +171,7 @@ const AdminDashboard = () => {
               {activeTab === "coupons" && <AdminCoupons />}
               {activeTab === "messages" && <AdminMessages />}
               {activeTab === "customers" && <AdminCustomers />}
+              {activeTab === "search_console" && <AdminSearchConsole />}
 
             </div>
           </div>

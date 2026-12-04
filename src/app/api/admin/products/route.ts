@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { pingSitemapIfConfigured } from "@/lib/google-search-console";
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    await pingSitemapIfConfigured();
 
     return NextResponse.json({ data });
   } catch (err: any) {
@@ -53,6 +56,8 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Produk tidak ditemukan atau gagal diperbarui" }, { status: 404 });
     }
 
+    await pingSitemapIfConfigured();
+
     return NextResponse.json({ data: data[0] });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
@@ -79,6 +84,8 @@ export async function DELETE(request: Request) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    await pingSitemapIfConfigured();
 
     return NextResponse.json({ success: true });
   } catch (err: any) {
