@@ -126,6 +126,21 @@ export default async function RootLayout({
         <Script id="tawk-to" strategy="afterInteractive">
           {`
             var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+            var hasBottomNav = typeof window !== 'undefined' && window.innerWidth < 1280;
+            Tawk_API.customStyle = {
+              visibility: {
+                desktop: {
+                  position: 'br',
+                  xOffset: 20,
+                  yOffset: hasBottomNav ? 90 : 20
+                },
+                mobile: {
+                  position: 'br',
+                  xOffset: 12,
+                  yOffset: 90
+                }
+              }
+            };
             (function(){
               var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
               s1.async=true;
