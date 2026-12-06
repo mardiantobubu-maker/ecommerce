@@ -164,8 +164,9 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
       ? [...categoriesFromDB]
         .filter(cat => !cat.name.startsWith("Rok") && !cat.name.startsWith("Celana"))
         .sort((a, b) => {
-          const indexA = CATEGORY_ORDER.indexOf(a.name);
-          const indexB = CATEGORY_ORDER.indexOf(b.name);
+          const norm = (n: string) => (n.trim().toLowerCase() === "aksesoris" ? "Aksesori" : n.trim());
+          const indexA = CATEGORY_ORDER.indexOf(norm(a.name));
+          const indexB = CATEGORY_ORDER.indexOf(norm(b.name));
           if (indexA === -1 && indexB === -1) return a.name.localeCompare(b.name);
           if (indexA === -1) return 1;
           if (indexB === -1) return -1;

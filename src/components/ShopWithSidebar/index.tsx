@@ -156,21 +156,53 @@ const ShopWithSidebar = ({
     return () => { isMounted = false; };
   }, []);
 
+  const getCategoryName = (c: any) => (typeof c === 'object' ? c?.name : c) || "";
+
+  const isAccessoryProduct = (item: any) => {
+    const itemCat = getCategoryName(item.category).toLowerCase().trim();
+    const itemTitle = (item.title || "").toLowerCase();
+    return itemCat.includes("aksesori") || itemTitle.includes("aksesori");
+  };
+
+  const matchesCategoryName = (item: any, categoryName: string) => {
+    const itemCat = getCategoryName(item.category).toLowerCase().trim();
+    const itemTitle = (item.title || "").toLowerCase();
+    const targetCat = categoryName.trim().toLowerCase();
+    const isAksesori = isAccessoryProduct(item);
+
+    if (targetCat === "seragam sd") return (itemCat.includes("sd") || itemTitle.includes("sd")) && !isAksesori;
+    if (targetCat === "seragam smp") return (itemCat.includes("smp") || itemTitle.includes("smp")) && !isAksesori;
+    if (targetCat === "seragam sma") return (itemCat.includes("sma") || itemTitle.includes("sma")) && !isAksesori;
+    if (
+      targetCat === "aksesoris" ||
+      targetCat === "aksesori" ||
+      targetCat === "aksesori sekolah" ||
+      targetCat === "aksesoris sekolah"
+    ) {
+      return isAksesori;
+    }
+
+    return itemCat === targetCat;
+  };
+
   const checkMatchesSearch = (item: any, q: string) => {
     if (!q) return true;
     const lowQ = q.toLowerCase().trim();
     const itemTitle = (item.title || "").toLowerCase();
-    const getCatName = (c: any) => (typeof c === 'object' ? c?.name : c) || "";
-    const itemCat = getCatName(item.category).toLowerCase().trim();
+    const itemCat = getCategoryName(item.category).toLowerCase().trim();
+    const isAksesori = isAccessoryProduct(item);
 
-    const isAksesori = itemCat.includes("aksesori") || itemTitle.includes("aksesori");
-    const isSD = itemCat.includes("sd") || itemTitle.includes("sd");
-    const isSMP = itemCat.includes("smp") || itemTitle.includes("smp");
-    const isSMA = itemCat.includes("sma") || itemTitle.includes("sma");
-
-    if (lowQ === "seragam sd") return isSD && !isAksesori;
-    if (lowQ === "seragam smp") return isSMP && !isAksesori;
-    if (lowQ === "seragam sma") return isSMA && !isAksesori;
+    if (lowQ === "seragam sd") return (itemCat.includes("sd") || itemTitle.includes("sd")) && !isAksesori;
+    if (lowQ === "seragam smp") return (itemCat.includes("smp") || itemTitle.includes("smp")) && !isAksesori;
+    if (lowQ === "seragam sma") return (itemCat.includes("sma") || itemTitle.includes("sma")) && !isAksesori;
+    if (
+      lowQ === "aksesoris" ||
+      lowQ === "aksesori" ||
+      lowQ === "aksesori sekolah" ||
+      lowQ === "aksesoris sekolah"
+    ) {
+      return isAksesori;
+    }
 
     return itemTitle.includes(lowQ) || itemCat.includes(lowQ);
   };
@@ -182,20 +214,7 @@ const ShopWithSidebar = ({
     const matchesSearch = checkMatchesSearch(item, normalizedQuery);
 
     const matchesCategory = selectedCategories.length === 0 ||
-      selectedCategories.some(selectedCat => {
-        const getCatName = (c: any) => (typeof c === 'object' ? c?.name : c) || "";
-        const itemCat = getCatName(item.category).toLowerCase().trim();
-        const itemTitle = (item.title || "").toLowerCase();
-        const targetCat = selectedCat.trim().toLowerCase();
-        const isAksesori = itemCat.includes("aksesori") || itemTitle.includes("aksesori");
-
-        if (targetCat === "seragam sd") return (itemCat.includes("sd") || itemTitle.includes("sd")) && !isAksesori;
-        if (targetCat === "seragam smp") return (itemCat.includes("smp") || itemTitle.includes("smp")) && !isAksesori;
-        if (targetCat === "seragam sma") return (itemCat.includes("sma") || itemTitle.includes("sma")) && !isAksesori;
-        if (targetCat === "aksesoris" || targetCat === "aksesori") return isAksesori;
-
-        return itemCat === targetCat;
-      });
+      selectedCategories.some(selectedCat => matchesCategoryName(item, selectedCat));
 
     const matchesGender = selectedGenders.length === 0 ||
       selectedGenders.some(gen => (item.gender || "").trim().toLowerCase() === gen.trim().toLowerCase());
@@ -287,25 +306,7 @@ const ShopWithSidebar = ({
       const pricePerKodi = (item.discountedPrice || item.price) * 20;
       const matchesPrice = pricePerKodi >= priceRange.from && pricePerKodi <= priceRange.to;
 
-      const getCatName = (c: any) => (typeof c === 'object' ? c?.name : c) || "";
-      const itemCat = getCatName(item.category).toLowerCase().trim();
-      const targetCat = categoryName.trim().toLowerCase();
-      const itemTitle = (item.title || "").toLowerCase();
-
-      let matchesThisCategory = false;
-      if (targetCat === "seragam sd") {
-        matchesThisCategory = itemCat.includes("sd") || itemTitle.includes("sd");
-      } else if (targetCat === "seragam smp") {
-        matchesThisCategory = itemCat.includes("smp") || itemTitle.includes("smp");
-      } else if (targetCat === "seragam sma") {
-        matchesThisCategory = itemCat.includes("sma") || itemTitle.includes("sma");
-      } else if (targetCat === "aksesori" || targetCat === "aksesoris") {
-        matchesThisCategory = itemCat.includes("aksesori") || itemTitle.includes("aksesori");
-      } else {
-        matchesThisCategory = itemCat === targetCat || itemCat.includes(targetCat);
-      }
-
-      return matchesThisCategory && matchesSearch && matchesGender && matchesPrice;
+      return matchesCategoryName(item, categoryName) && matchesSearch && matchesGender && matchesPrice;
     }).length;
   };
 
@@ -314,17 +315,7 @@ const ShopWithSidebar = ({
     return products.filter(item => {
       const matchesSearch = checkMatchesSearch(item, normalizedQuery);
       const matchesCategory = selectedCategories.length === 0 ||
-        selectedCategories.some(selectedCat => {
-          const getCatName = (c: any) => (typeof c === 'object' ? c?.name : c) || "";
-          const itemCat = getCatName(item.category).toLowerCase().trim();
-          const targetCat = selectedCat.trim().toLowerCase();
-          const isAksesori = itemCat.includes("aksesori");
-          if (targetCat === "seragam sd") return itemCat.includes("sd") && !isAksesori;
-          if (targetCat === "seragam smp") return itemCat.includes("smp") && !isAksesori;
-          if (targetCat === "seragam sma") return itemCat.includes("sma") && !isAksesori;
-          if (targetCat === "aksesoris" || targetCat === "aksesori") return isAksesori;
-          return itemCat === targetCat;
-        });
+        selectedCategories.some(selectedCat => matchesCategoryName(item, selectedCat));
       const pricePerKodi = (item.discountedPrice || item.price) * 20;
       const matchesPrice = pricePerKodi >= priceRange.from && pricePerKodi <= priceRange.to;
 
@@ -337,12 +328,17 @@ const ShopWithSidebar = ({
     }).length;
   };
 
+  const getOrderIndex = (name: string) => {
+    const normalized = name.trim().toLowerCase() === "aksesoris" ? "Aksesori" : name.trim();
+    return CATEGORY_ORDER.indexOf(normalized);
+  };
+
   const categories = categoriesFromDB.length > 0
     ? [...categoriesFromDB]
       .filter(cat => !cat.name.toLowerCase().startsWith("rok") && !cat.name.toLowerCase().startsWith("celana"))
       .sort((a, b) => {
-        const indexA = CATEGORY_ORDER.indexOf(a.name);
-        const indexB = CATEGORY_ORDER.indexOf(b.name);
+        const indexA = getOrderIndex(a.name);
+        const indexB = getOrderIndex(b.name);
         if (indexA === -1 && indexB === -1) return a.name.localeCompare(b.name);
         if (indexA === -1) return 1;
         if (indexB === -1) return -1;

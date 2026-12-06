@@ -122,6 +122,28 @@ export const CATEGORY_LANDING_MAP: Record<string, CategoryLandingConfig> = {
       "Selain pesanan custom, kami juga menyediakan stok seragam batik sekolah motif umum/nasional dengan harga grosir kodian yang siap langsung dikirim. Konsultasikan kebutuhan jumlah, ukuran, dan bahan seragam batik sekolah Anda bersama tim kami.",
     ],
   },
+  aksesoris: {
+    slug: "aksesoris",
+    categoryName: "Aksesoris",
+    keyword: "Grosir Aksesoris Seragam Sekolah Topi Dasi Gesper SD SMP SMA",
+    title: "Grosir Aksesoris Seragam Sekolah Topi Dasi Gesper | SeragamGrosir",
+    description:
+      "Grosir aksesoris seragam sekolah SD, SMP, SMA lengkap: topi sekolah bordir Tut Wuri Handayani, dasi sekolah, dan gesper ikat pinggang harga kodian langsung konveksi.",
+    h1: "Grosir Aksesoris Seragam Sekolah SD, SMP & SMA",
+    subtitle:
+      "Pusat grosir perlengkapan aksesoris sekolah harga kodian langsung dari konveksi: tersedia topi sekolah, dasi sekolah, dan gesper untuk jenjang SD, SMP, dan SMA.",
+    highlights: [
+      "Lengkap untuk jenjang SD (merah), SMP (biru dongker), dan SMA (abu-abu)",
+      "Topi & dasi dengan bordir logo Tut Wuri Handayani yang rapi",
+      "Gesper kuat dengan kepala logam & tali nilon tahan lama",
+      "Harga grosir kodian langsung pabrik untuk toko seragam & koperasi",
+    ],
+    seoTitle: "Pusat Grosir Aksesoris Perlengkapan Seragam Sekolah Lengkap",
+    seoParagraphs: [
+      "SeragamGrosir menyediakan perlengkapan dan aksesoris seragam sekolah SD, SMP, dan SMA lengkap dalam pembelian grosir kodian. Mulai dari topi sekolah, dasi sekolah dengan perekat/karet praktis, hingga gesper ikat pinggang berlogo resmi.",
+      "Semua produk aksesoris dikerjakan dengan standar bahan yang awet, jahitan rapi, dan harga tangan pertama sehingga sangat menguntungkan untuk stok toko seragam maupun pengadaan koperasi sekolah.",
+    ],
+  },
 };
 
 export const CATEGORY_NAME_TO_SLUG: Record<string, string> = {
@@ -130,4 +152,7 @@ export const CATEGORY_NAME_TO_SLUG: Record<string, string> = {
   "Seragam SMA": "/seragam-sma",
   "Seragam Pramuka": "/seragam-pramuka",
   "Seragam Batik": "/seragam-batik",
+  "Aksesoris": "/aksesoris",
+  "Aksesori": "/aksesoris",
+  "Aksesori Sekolah": "/aksesoris",
 };

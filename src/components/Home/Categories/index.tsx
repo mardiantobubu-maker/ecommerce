@@ -22,15 +22,18 @@ const Categories = ({ initialCategories }: { initialCategories?: any[] }) => {
 
       if (dbData) {
         // Map and filter based on our valid CATEGORIES list
-        const validNames = CATEGORIES.map(c => c.toLowerCase());
+        const validNames = [...CATEGORIES.map(c => c.toLowerCase()), "aksesoris"];
           
         const filteredData = dbData.filter(cat => validNames.includes(cat.name.trim().toLowerCase()));
         
+        const normalizeSortName = (name: string) =>
+          name.trim().toLowerCase() === "aksesoris" ? "Aksesori" : name.trim();
+
         const mappedData = filteredData.map(cat => ({
           id: cat.id,
           title: cat.name.trim(),
           img: (cat.image_url && cat.image_url.trim() !== "") ? cat.image_url : `https://placehold.co/200x200/3C50E0/FFF?text=${encodeURIComponent(cat.name)}`
-        })).sort((a, b) => CATEGORIES.indexOf(a.title) - CATEGORIES.indexOf(b.title));
+        })).sort((a, b) => CATEGORIES.indexOf(normalizeSortName(a.title)) - CATEGORIES.indexOf(normalizeSortName(b.title)));
         
         setCategories(mappedData);
       }
