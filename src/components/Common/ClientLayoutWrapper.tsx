@@ -15,6 +15,7 @@ import { PreviewSliderProvider } from "@/app/context/PreviewSliderContext";
 
 
 const ScrollToTop = dynamic(() => import("@/components/Common/ScrollToTop"), { ssr: false });
+const TawkWidget = dynamic(() => import("@/components/Common/TawkWidget"), { ssr: false });
 const Footer = dynamic(() => import("@/components/Footer"), { ssr: true });
 const BottomNav = dynamic(() => import("@/components/Common/BottomNav"), { ssr: false });
 
@@ -69,6 +70,7 @@ export default function ClientLayoutWrapper({
           </CartModalProvider>
           <BottomNav />
           <ScrollToTop />
+          <TawkWidget />
           <div className="hidden xl:block">
             <Footer />
           </div>
