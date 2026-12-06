@@ -125,19 +125,32 @@ export default async function RootLayout({
         />
         <Script id="tawk-to" strategy="afterInteractive">
           {`
-            var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
-            var hasBottomNav = typeof window !== 'undefined' && window.innerWidth < 1280;
-            Tawk_API.customStyle = {
+            window.Tawk_API = window.Tawk_API || {};
+            window.Tawk_LoadStart = new Date();
+            var isCompactViewport = typeof window !== 'undefined' && window.innerWidth < 1280;
+            var safeBottom = 0;
+            try {
+              if (document.body) {
+                var probe = document.createElement('div');
+                probe.style.cssText = 'position:fixed;bottom:0;left:0;width:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none;';
+                document.body.appendChild(probe);
+                safeBottom = Math.round(parseFloat(window.getComputedStyle(probe).paddingBottom) || 0);
+                document.body.removeChild(probe);
+              }
+            } catch (e) {}
+            var mobileYOffset = 148 + safeBottom;
+            window.Tawk_API.customStyle = {
+              zIndex: 10000,
               visibility: {
                 desktop: {
                   position: 'br',
-                  xOffset: 20,
-                  yOffset: hasBottomNav ? 90 : 20
+                  xOffset: isCompactViewport ? 14 : 20,
+                  yOffset: isCompactViewport ? mobileYOffset : 80
                 },
                 mobile: {
                   position: 'br',
-                  xOffset: 12,
-                  yOffset: 90
+                  xOffset: 14,
+                  yOffset: mobileYOffset
                 }
               }
             };

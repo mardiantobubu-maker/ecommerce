@@ -248,3 +248,15 @@ input[type='search']::-webkit-search-results-decoration {
 .animate-ping-custom {
   animation: ping-custom 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
+
+.scroll-to-top-btn {
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  right: 24px;
+}
+
+@media (min-width: 1280px) {
+  .scroll-to-top-btn {
+    bottom: 24px;
+    right: 30px;
+  }
+}
