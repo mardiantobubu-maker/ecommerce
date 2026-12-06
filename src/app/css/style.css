@@ -250,7 +250,7 @@ input[type='search']::-webkit-search-results-decoration {
 }
 
 .scroll-to-top-btn {
-  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(90px + env(safe-area-inset-bottom, 0px));
   right: 24px;
 }
 

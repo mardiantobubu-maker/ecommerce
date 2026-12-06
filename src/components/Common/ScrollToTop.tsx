@@ -28,6 +28,10 @@ export default function ScrollToTop() {
     return () => window.removeEventListener("scroll", toggleVisibility);
   }, []);
 
+  useEffect(() => {
+    window.dispatchEvent(new Event("scrolltotop-visibility"));
+  }, [isVisible]);
+
   return (
     <>
       {isVisible && (
