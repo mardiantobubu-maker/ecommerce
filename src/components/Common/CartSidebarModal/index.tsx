@@ -112,7 +112,7 @@ const CartSidebarModal = () => {
                     {cartItems.reduce((acc, curr) => acc + (curr.quantity || 0), 0).toLocaleString("id-ID")} Unit
                   </p>
                   <p className="text-xs font-bold text-blue uppercase tracking-tighter">
-                    ({Math.floor(cartItems.reduce((acc, curr) => acc + (curr.quantity || 0), 0) / 20).toLocaleString("id-ID")} Kodi)
+                    ({(cartItems.reduce((acc, curr) => acc + (curr.quantity || 0), 0) / 20).toLocaleString("id-ID")} Kodi)
                   </p>
                 </div>
               </div>

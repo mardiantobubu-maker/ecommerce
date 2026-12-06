@@ -1,4 +1,5 @@
 export const KODI_SIZE = 20;
+export const MIN_ORDER_PCS = 5;
 
 // Tiered discount tiers
 const TIERED_DISCOUNTS = [
@@ -33,10 +34,10 @@ export function getDiscountTiers() {
 }
 
 /**
- * Check if a total quantity is valid for B2B (Min 20, Multiple of 5)
+ * Check if a total quantity is valid for B2B (Min 5, Multiple of 5)
  */
 export function isValidKodiQuantity(totalPcs: number): boolean {
-  return totalPcs >= 20 && totalPcs % 5 === 0;
+  return totalPcs >= MIN_ORDER_PCS && totalPcs % 5 === 0;
 }
 
 /**
@@ -61,17 +62,20 @@ export function pcsToNextKodi(totalPcs: number): number {
  */
 export function formatKodiSummary(breakdown: { [key: string]: number }): string {
   const totalPcs = Object.values(breakdown).reduce((sum, v) => sum + v, 0);
-  const kodi = pcsToKodi(totalPcs);
   
   const details = Array.from(new Set(Object.entries(breakdown)
     .filter(([_, qty]) => qty > 0)
-    .map(([key, qty]) => {
+    .map(([key]) => {
       const parts = key.split("-");
       return parts[0]; // Only size
     })))
     .join(", ");
-  
-  return `${kodi} Kodi ${totalPcs} pcs: ${details}`;
+
+  if (totalPcs >= KODI_SIZE) {
+    const kodi = (totalPcs / KODI_SIZE).toLocaleString("id-ID");
+    return `${kodi} Kodi (${totalPcs} pcs): ${details}`;
+  }
+  return `${totalPcs} pcs: ${details}`;
 }
 
 /**

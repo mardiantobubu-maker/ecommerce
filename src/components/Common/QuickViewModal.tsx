@@ -11,7 +11,7 @@ import Link from "next/link";
 import { usePreviewSlider } from "@/app/context/PreviewSliderContext";
 import { resetQuickView } from "@/redux/features/quickView-slice";
 import { updateproductDetails } from "@/redux/features/product-details";
-import { calculateKodiPrice, formatRupiah } from "@/utils/kodiPricing";
+import { calculateKodiPrice, formatRupiah, MIN_ORDER_PCS } from "@/utils/kodiPricing";
 import { addItemToWishlist, removeItemFromWishlist } from "@/redux/features/wishlist-slice";
 import { useWishlistSync } from "@/hooks/useWishlistSync";
 import { useCartSync } from "@/hooks/useCartSync";
@@ -19,7 +19,7 @@ import { useCartSync } from "@/hooks/useCartSync";
 const QuickViewModal = () => {
   const { isModalOpen, closeModal } = useModalContext();
   const { openPreviewModal } = usePreviewSlider();
-  const [quantity, setQuantity] = useState(20);
+  const [quantity, setQuantity] = useState(MIN_ORDER_PCS);
   const [isReviewDropdownOpen, setIsReviewDropdownOpen] = useState(false);
   const [reviews, setReviews] = useState<any[]>([]);
 
@@ -140,7 +140,7 @@ const QuickViewModal = () => {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
 
-      setQuantity(20);
+      setQuantity(MIN_ORDER_PCS);
       setIsReviewDropdownOpen(false);
     };
   }, [isModalOpen, closeModal]);
@@ -451,10 +451,10 @@ const QuickViewModal = () => {
 
                   <div className="flex items-center gap-3">
                     <button
-                      onClick={() => quantity > 20 && setQuantity(quantity - 20)}
+                      onClick={() => quantity > MIN_ORDER_PCS && setQuantity(quantity - MIN_ORDER_PCS)}
                       aria-label="button for remove product"
                       className="flex items-center justify-center w-10 h-10 rounded-[5px] bg-gray-2 text-dark ease-out duration-200 hover:text-blue disabled:opacity-50"
-                      disabled={quantity <= 20}
+                      disabled={quantity <= MIN_ORDER_PCS}
                     >
                       <svg
                         className="fill-current"
@@ -478,12 +478,12 @@ const QuickViewModal = () => {
                         {quantity}
                       </span>
                       <span className="text-[10px] font-bold text-blue mt-1 uppercase tracking-tighter">
-                        {quantity / 20} Kodi
+                        {(quantity / 20).toLocaleString("id-ID")} Kodi
                       </span>
                     </div>
 
                     <button
-                      onClick={() => setQuantity(quantity + 20)}
+                      onClick={() => setQuantity(quantity + MIN_ORDER_PCS)}
                       aria-label="button for add product"
                       className="flex items-center justify-center w-10 h-10 rounded-[5px] bg-gray-2 text-dark ease-out duration-200 hover:text-blue"
                     >

@@ -1,6 +1,6 @@
 import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { RootState } from "../store";
-import { KODI_SIZE, getKodiDiscount, calculateKodiPrice } from "@/utils/kodiPricing";
+import { KODI_SIZE, MIN_ORDER_PCS, getKodiDiscount, calculateKodiPrice } from "@/utils/kodiPricing";
 
 type InitialState = {
   items: CartItem[];
@@ -67,8 +67,8 @@ export const cart = createSlice({
           (item.fit || '') === (fit || '')
       );
 
-      // Enforce B2B minimum of 20 units
-      const finalQuantity = Math.max(quantity, 20);
+      // Enforce B2B minimum of 5 units
+      const finalQuantity = Math.max(quantity, MIN_ORDER_PCS);
 
       if (existingItem) {
         existingItem.quantity += finalQuantity;
@@ -77,10 +77,10 @@ export const cart = createSlice({
             existingItem.variantBreakdown![key] = (existingItem.variantBreakdown![key] || 0) + qty;
           });
         }
-        existingItem.totalKodi = Math.floor(existingItem.quantity / KODI_SIZE);
+        existingItem.totalKodi = Number((existingItem.quantity / KODI_SIZE).toFixed(2));
       } else {
         const newItem = { ...action.payload, quantity: finalQuantity };
-        newItem.totalKodi = Math.floor(newItem.quantity / KODI_SIZE);
+        newItem.totalKodi = Number((newItem.quantity / KODI_SIZE).toFixed(2));
         state.items.push(newItem);
       }
       saveCartToStorage(state.items);
@@ -115,7 +115,7 @@ export const cart = createSlice({
         if (variantBreakdown) {
           existingItem.variantBreakdown = variantBreakdown;
         }
-        existingItem.totalKodi = Math.floor(existingItem.quantity / KODI_SIZE);
+        existingItem.totalKodi = Number((existingItem.quantity / KODI_SIZE).toFixed(2));
       }
       saveCartToStorage(state.items);
     },
@@ -128,13 +128,13 @@ export const cart = createSlice({
       const items = loadCartFromStorage();
       state.items = items.map(item => ({
         ...item,
-        totalKodi: item.totalKodi || Math.floor((item.quantity || 0) / KODI_SIZE)
+        totalKodi: Number(((item.quantity || 0) / KODI_SIZE).toFixed(2))
       }));
     },
     setCartItems: (state, action: PayloadAction<CartItem[]>) => {
       state.items = action.payload.map(item => ({
         ...item,
-        totalKodi: item.totalKodi || Math.floor((item.quantity || 0) / KODI_SIZE)
+        totalKodi: Number(((item.quantity || 0) / KODI_SIZE).toFixed(2))
       }));
       saveCartToStorage(state.items);
     }

@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useCartSync } from "@/hooks/useCartSync";
 import Image from "next/image";
-import { formatKodiSummary, calculateKodiPrice, formatRupiah, KODI_SIZE } from "@/utils/kodiPricing";
+import { formatKodiSummary, calculateKodiPrice, formatRupiah, KODI_SIZE, MIN_ORDER_PCS } from "@/utils/kodiPricing";
 
 const SingleItem = ({ item }: { item: any }) => {
   const [showDetails, setShowDetails] = useState(false);
@@ -24,14 +24,13 @@ const SingleItem = ({ item }: { item: any }) => {
   };
 
   const handleUpdateQuantity = async (newTotalPcs: number) => {
-    // Force minimum 1 Kodi (20 pcs)
-    const validTotalPcs = Math.max(KODI_SIZE, newTotalPcs);
+    // Force minimum 5 units
+    const validTotalPcs = Math.max(MIN_ORDER_PCS, newTotalPcs);
     
     // Maintain variant distribution when scaling quantity
-    const ratio = validTotalPcs / (item.quantity || KODI_SIZE);
+    const ratio = validTotalPcs / (item.quantity || MIN_ORDER_PCS);
     const newBreakdown = { ...(item.variantBreakdown || {}) };
     
-    // If breakdown is empty, initialize it? (Usually handled in PDP)
     Object.keys(newBreakdown).forEach(key => {
       newBreakdown[key] = Math.round(newBreakdown[key] * ratio);
     });
@@ -50,7 +49,9 @@ const SingleItem = ({ item }: { item: any }) => {
   };
 
   const kodiPrice = calculateKodiPrice(item.discountedPrice);
-  const totalKodi = Math.max(1, Math.floor((item.quantity || 0) / KODI_SIZE));
+  const totalQty = item.quantity || MIN_ORDER_PCS;
+  const totalKodiDisplay = (totalQty / KODI_SIZE).toLocaleString("id-ID");
+  const itemSubtotal = (item.discountedPrice || 0) * totalQty;
 
   // Correct image logic for specific products
   const displayImage = item.title.includes("SMP") 
@@ -130,14 +131,14 @@ const SingleItem = ({ item }: { item: any }) => {
             <span className="text-[10px] font-black text-dark-4 uppercase tracking-widest opacity-60">Jumlah Pesanan</span>
             <div className="flex flex-col items-end">
               <div className="flex items-center bg-white border border-gray-3 rounded-full overflow-hidden shadow-sm h-9">
-                <button onClick={() => handleUpdateQuantity(item.quantity - KODI_SIZE)} className={`px-3 text-lg ${totalKodi <= 1 ? 'text-gray-3' : 'text-dark font-black'}`} disabled={totalKodi <= 1}>-</button>
+                <button onClick={() => handleUpdateQuantity(totalQty - MIN_ORDER_PCS)} className={`px-3 text-lg ${totalQty <= MIN_ORDER_PCS ? 'text-gray-3' : 'text-dark font-black'}`} disabled={totalQty <= MIN_ORDER_PCS}>-</button>
                 <div className="px-2 text-center border-x border-gray-2 min-w-[50px] flex flex-col justify-center">
-                  <span className="text-dark font-black text-sm">{totalKodi}</span>
-                  <span className="text-[7px] font-black text-dark-4 uppercase tracking-tighter">Kodi</span>
+                  <span className="text-dark font-black text-sm">{totalQty}</span>
+                  <span className="text-[7px] font-black text-dark-4 uppercase tracking-tighter">Unit</span>
                 </div>
-                <button onClick={() => handleUpdateQuantity(item.quantity + KODI_SIZE)} className="px-3 text-dark font-black text-lg">+</button>
+                <button onClick={() => handleUpdateQuantity(totalQty + MIN_ORDER_PCS)} className="px-3 text-dark font-black text-lg">+</button>
               </div>
-              <p className="text-[8px] font-bold text-dark-4 mt-1 uppercase tracking-tighter">Total {totalKodi} Kodi</p>
+              <p className="text-[8px] font-bold text-dark-4 mt-1 uppercase tracking-tighter">Total {totalKodiDisplay} Kodi</p>
             </div>
           </div>
         </div>
@@ -145,7 +146,7 @@ const SingleItem = ({ item }: { item: any }) => {
         {/* Subtotal Footer */}
         <div className="mt-4 pt-3 border-t border-dashed border-gray-3 flex items-center justify-between">
           <span className="text-[10px] font-black text-blue uppercase tracking-widest opacity-70">Subtotal</span>
-          <p className="text-blue font-black text-lg">{formatRupiah(kodiPrice * totalKodi)}</p>
+          <p className="text-blue font-black text-lg">{formatRupiah(itemSubtotal)}</p>
         </div>
       </div>
 
@@ -212,19 +213,19 @@ const SingleItem = ({ item }: { item: any }) => {
         {/* Kuantitas Column */}
         <div className="text-left">
           <div className="flex items-center border-2 border-gray-3 rounded-xl overflow-hidden h-11 w-fit bg-white">
-            <button onClick={() => handleUpdateQuantity(item.quantity - KODI_SIZE)} className={`px-4 text-lg ${totalKodi <= 1 ? 'text-gray-3 cursor-not-allowed' : 'text-dark font-black hover:bg-gray-2'}`} disabled={totalKodi <= 1}>-</button>
+            <button onClick={() => handleUpdateQuantity(totalQty - MIN_ORDER_PCS)} className={`px-4 text-lg ${totalQty <= MIN_ORDER_PCS ? 'text-gray-3 cursor-not-allowed' : 'text-dark font-black hover:bg-gray-2'}`} disabled={totalQty <= MIN_ORDER_PCS}>-</button>
             <div className="px-5 text-center border-x-2 border-gray-3 min-w-[70px] bg-gray-50 flex flex-col justify-center">
-              <p className="text-dark font-black text-base leading-none">{totalKodi}</p>
-              <p className="text-[8px] font-black uppercase tracking-tighter mt-0.5">Kodi</p>
+              <p className="text-dark font-black text-base leading-none">{totalQty}</p>
+              <p className="text-[8px] font-black uppercase tracking-tighter mt-0.5">Unit</p>
             </div>
-            <button onClick={() => handleUpdateQuantity(item.quantity + KODI_SIZE)} className="px-4 text-lg font-black hover:bg-gray-2 text-dark">+</button>
+            <button onClick={() => handleUpdateQuantity(totalQty + MIN_ORDER_PCS)} className="px-4 text-lg font-black hover:bg-gray-2 text-dark">+</button>
           </div>
-          <p className="text-[10px] font-bold text-dark-4 mt-2 ml-1 uppercase tracking-wide">Total {totalKodi} Kodi</p>
+          <p className="text-[10px] font-bold text-dark-4 mt-2 ml-1 uppercase tracking-wide">Total {totalKodiDisplay} Kodi</p>
         </div>
 
         {/* Subtotal Column */}
         <div className="text-left">
-          <p className="text-blue font-black text-lg leading-tight">{formatRupiah(kodiPrice * totalKodi)}</p>
+          <p className="text-blue font-black text-lg leading-tight">{formatRupiah(itemSubtotal)}</p>
           <span className="text-[10px] font-bold text-blue uppercase tracking-widest opacity-60">Subtotal</span>
         </div>
 

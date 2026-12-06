@@ -56,19 +56,19 @@ const SingleItem = ({ item, removeItemFromCart }) => {
           
           <div className="flex items-baseline gap-1.5 mb-2">
             <p className="text-blue font-black text-base">
-              {isWholesale && item.quantity >= 20
+              {item.quantity >= 20 && item.quantity % 20 === 0
                 ? `${formatRupiah(item.discountedPrice * 20)} / Kodi` 
-                : formatRupiah(item.discountedPrice)}
+                : `${formatRupiah(item.discountedPrice * item.quantity)} (${item.quantity} Unit)`}
             </p>
           </div>
 
           {/* <!-- B2B Quantity & Variant Badges --> */}
           <div className="flex flex-col gap-2">
             <div className="flex flex-row items-center gap-1.5 flex-wrap">
-              <div className={`inline-flex items-center px-2 py-1 rounded-md w-fit ${item.quantity >= 20 ? 'bg-blue/5 border border-blue/10' : 'bg-orange/5 border border-orange/10'}`}>
-                <span className={`text-xs font-black uppercase tracking-wider ${item.quantity >= 20 ? 'text-blue' : 'text-orange'}`}>
-                  {item.quantity >= 20 
-                    ? `${Math.floor(item.quantity / 20)} KODI` 
+              <div className="inline-flex items-center px-2 py-1 rounded-md w-fit bg-blue/5 border border-blue/10">
+                <span className="text-xs font-black uppercase tracking-wider text-blue">
+                  {item.quantity >= 20 && item.quantity % 20 === 0
+                    ? `${item.quantity / 20} KODI` 
                     : `${item.quantity} UNIT`}
                 </span>
               </div>
