@@ -16,7 +16,7 @@ import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import KodiSizeMatrix, { ColorVariant } from "./KodiSizeMatrix";
-import { calculateKodiPrice, isValidKodiQuantity, formatRupiah, getDiscountTiers, KODI_SIZE, getKodiDiscount, pcsToKodi } from "@/utils/kodiPricing";
+import { calculateKodiPrice, isValidKodiQuantity, formatRupiah, getDiscountTiers, KODI_SIZE, MIN_ORDER_PCS, getKodiDiscount, pcsToKodi } from "@/utils/kodiPricing";
 import { buildProductSeoDetails } from "@/lib/product-seo";
 
 
@@ -960,6 +960,19 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                         </span>
                       )}
                     </div>
+                    <p className="text-sm font-medium text-dark-4">
+                      Harga satuan:{" "}
+                      <span className="font-bold text-[#212121]">
+                        {formatRupiah(currentUnitPrice)}
+                      </span>{" "}
+                      / unit
+                      {currentNormalUnitPrice > currentUnitPrice && (
+                        <span className="ml-2 line-through text-dark-4/70">
+                          {formatRupiah(currentNormalUnitPrice)}
+                        </span>
+                      )}
+                      {" "}• Minimal pembelian {MIN_ORDER_PCS} unit
+                    </p>
                     {product.gender && (
                       <div className="flex flex-col gap-1.5 mb-4">
                         <span className="text-[12px] font-black uppercase tracking-widest text-[#212121]">GENDER:</span>
