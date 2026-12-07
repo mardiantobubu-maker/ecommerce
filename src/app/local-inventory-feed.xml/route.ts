@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { domain } from "@/lib/seo";
 import { normalizeProduct } from "@/lib/product-format";
 import { escapeXml } from "@/lib/merchant-xml";
+import { KODI_SIZE, calculateKodiPrice } from "@/utils/kodiPricing";
 
 export const dynamic = "force-dynamic";
 
@@ -28,12 +29,15 @@ export async function GET(request: NextRequest) {
       const product = normalizeProduct(raw);
       if (!product || !product.id || !product.title) return "";
 
-      const effectivePrice = Number(product.discountedPrice || product.price || 0);
-      const normalPrice = Number(product.price || effectivePrice || 0);
-      if (effectivePrice <= 0 || normalPrice <= 0) return "";
+      const effectiveUnitPrice = Number(product.discountedPrice || product.price || 0);
+      const normalUnitPrice = Number(product.price || effectiveUnitPrice || 0);
+      if (effectiveUnitPrice <= 0 || normalUnitPrice <= 0) return "";
 
-      const quantity = Math.max(0, Number(product.stock || 0));
-      const availability = quantity > 0 ? "in_stock" : "out_of_stock";
+      const effectivePrice = calculateKodiPrice(effectiveUnitPrice);
+      const normalPrice = calculateKodiPrice(normalUnitPrice);
+      const unitStock = Math.max(0, Number(product.stock || 0));
+      const quantity = unitStock >= KODI_SIZE ? Math.floor(unitStock / KODI_SIZE) : (unitStock > 0 ? 1 : 0);
+      const availability = unitStock > 0 ? "in_stock" : "out_of_stock";
       const hasSale = effectivePrice < normalPrice;
 
       return [

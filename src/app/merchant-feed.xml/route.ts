@@ -4,6 +4,7 @@ import { domain } from "@/lib/seo";
 import { normalizeProduct } from "@/lib/product-format";
 import { buildProductSeoDetails } from "@/lib/product-seo";
 import { escapeXml, toAbsoluteSiteUrl as toAbsoluteUrl } from "@/lib/merchant-xml";
+import { KODI_SIZE, calculateKodiPrice } from "@/utils/kodiPricing";
 
 export const dynamic = "force-dynamic";
 
@@ -62,10 +63,12 @@ export async function GET() {
       if (!imageLink) return "";
 
       const seoDetails = buildProductSeoDetails(product);
-      const effectivePrice = Number(product.discountedPrice || product.price || 0);
-      const normalPrice = Number(product.price || effectivePrice || 0);
-      if (effectivePrice <= 0 || normalPrice <= 0) return "";
+      const effectiveUnitPrice = Number(product.discountedPrice || product.price || 0);
+      const normalUnitPrice = Number(product.price || effectiveUnitPrice || 0);
+      if (effectiveUnitPrice <= 0 || normalUnitPrice <= 0) return "";
 
+      const effectivePrice = calculateKodiPrice(effectiveUnitPrice);
+      const normalPrice = calculateKodiPrice(normalUnitPrice);
       const hasSale = effectivePrice < normalPrice;
       const productUrl = `${domain}/seragamsekolah-details?id=${product.id}`;
       const availability = (Number(product.stock) || 0) > 0 ? "in_stock" : "out_of_stock";
@@ -102,6 +105,7 @@ export async function GET() {
         ...(hasSale ? [`      <g:sale_price>${effectivePrice} IDR</g:sale_price>`] : []),
         "      <g:brand>Seragam Grosir</g:brand>",
         `      <g:mpn>SRG-${escapeXml(product.id)}</g:mpn>`,
+        `      <g:multipack>${KODI_SIZE}</g:multipack>`,
         "      <g:condition>new</g:condition>",
         "      <g:identifier_exists>no</g:identifier_exists>",
         `      <g:google_product_category>${escapeXml(

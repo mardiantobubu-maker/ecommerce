@@ -6,6 +6,7 @@ import { domain, generateProductSchema } from "@/lib/seo";
 import { supabase } from "@/lib/supabase";
 import { normalizeProduct } from "@/lib/product-format";
 import { buildProductSeoDetails } from "@/lib/product-seo";
+import { calculateKodiPrice } from "@/utils/kodiPricing";
 
 export const dynamic = 'force-dynamic';
 
@@ -95,7 +96,7 @@ const SeragamSekolahDetailsPage = async ({ searchParams }: Props) => {
         name: product.title,
         description: seoDetails.schemaDescription,
         image: product.image_url,
-        price: initialProduct.discountedPrice || initialProduct.price || 0,
+        price: calculateKodiPrice(initialProduct.discountedPrice || initialProduct.price || 0),
         sku: `SRG-${product.id}`,
         inStock: (product.stock || 0) > 0,
         ratingValue,
