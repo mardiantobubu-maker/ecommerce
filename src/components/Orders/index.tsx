@@ -2,9 +2,10 @@ import React, { useEffect, useState } from "react";
 import SingleOrder from "./SingleOrder";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import PreLoader from "../Common/PreLoader";
 import Skeleton from "../Common/Skeleton";
+import GoogleCustomerReviewsOptIn from "../Common/GoogleCustomerReviewsOptIn";
 const StatusDropdown = ({ value, onChange }: { value: string; onChange: (val: string) => void }) => {
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -70,6 +71,9 @@ const StatusDropdown = ({ value, onChange }: { value: string; onChange: (val: st
 
 const Orders = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const orderIdFromUrl = searchParams.get("id");
+  const isConfirmedOrder = searchParams.get("confirmed") === "1";
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
@@ -220,8 +224,28 @@ const Orders = () => {
     };
   }, [statusFilter]);
 
+  const matchingUrlOrder =
+    orderIdFromUrl && user?.email
+      ? orders.find((o) => String(o.id) === String(orderIdFromUrl)) || null
+      : null;
+
+  const isRecentOrder = Boolean(
+    matchingUrlOrder?.created_at &&
+      Date.now() - new Date(matchingUrlOrder.created_at).getTime() <=
+        30 * 60 * 1000
+  );
+
+  const gcrOrder =
+    matchingUrlOrder && (isConfirmedOrder || isRecentOrder)
+      ? matchingUrlOrder
+      : null;
+
   return (
     <>
+      <GoogleCustomerReviewsOptIn
+        order={gcrOrder}
+        customerEmail={user?.email}
+      />
       {/* Filter UI - Only show if there are orders or active filters */}
       {user && (orders.length > 0 || statusFilter !== "all") && (
         <div className="p-0 mb-6 px-1">

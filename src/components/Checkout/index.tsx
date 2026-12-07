@@ -366,7 +366,7 @@ const Checkout = () => {
       // This prevents the background SyncInitializer from restoring items from the DB
       await clearAllCartSupabase();
       dispatch(removeAllItemsFromCart());
-      router.push(`/transactions?id=${orderData?.id}`); // Redirect to transactions with auto-open modal
+      router.push(`/transactions?id=${orderData?.id}&confirmed=1`); // Redirect to transactions with auto-open modal & GCR opt-in
     } catch (error: any) {
       toast.error(error.message || "Gagal membuat pesanan");
     } finally {
