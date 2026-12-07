@@ -1138,30 +1138,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
 
       {/* Tabs Section */}
       <section id="reviews-tabs" className="bg-white pb-20 pt-10">
-        <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0 space-y-8">
-          <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-3 p-6 sm:p-10">
-            <h2 className="font-black text-lg sm:text-xl text-dark uppercase tracking-tight mb-4">
-              Deskripsi &amp; Spesifikasi {product.title}
-            </h2>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-7 space-y-3 text-sm sm:text-base text-dark-4 leading-relaxed">
-                {seoDetails.paragraphs.map((paragraph, idx) => (
-                  <p key={idx}>{paragraph}</p>
-                ))}
-              </div>
-              <div className="lg:col-span-5 rounded-2xl border border-gray-3 bg-gray-1/60 overflow-hidden">
-                <dl className="divide-y divide-gray-3 text-sm">
-                  {seoDetails.specs.map((spec) => (
-                    <div key={spec.label} className="px-4 py-3 flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
-                      <dt className="font-bold text-dark shrink-0">{spec.label}</dt>
-                      <dd className="text-dark-4 sm:text-right">{spec.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </div>
-          </div>
-
+        <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-3">
             <div className="flex items-center gap-8 sm:gap-10 border-b border-gray-3 px-4 sm:px-10 bg-gray-1 overflow-x-auto no-scrollbar whitespace-nowrap">
               <button onClick={() => setActiveTab("tabOne")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabOne" ? "border-blue text-blue" : "border-transparent text-dark-4 hover:text-dark"}`}>Panduan Ukuran</button>
@@ -1236,14 +1213,37 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                 </div>
               )}
               {activeTab === "tabTwo" && (
-                <div className="animate-fadeIn max-w-3xl px-4 sm:px-0">
-                  <div className="divide-y divide-gray-3">
+                <div className="animate-fadeIn px-4 sm:px-0 space-y-8">
+                  <div className="max-w-3xl divide-y divide-gray-3">
                     {seoDetails.materialRows.map((row, idx) => (
-                      <div key={idx} className="py-6 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-0">
+                      <div key={idx} className="py-5 first:pt-0 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-0">
                         <span className="font-bold text-dark sm:w-1/3 text-sm sm:text-base uppercase sm:normal-case tracking-wider sm:tracking-normal">{row.label}</span>
                         <span className="text-dark-4 sm:flex-1 text-sm sm:text-base">{row.value}</span>
                       </div>
                     ))}
+                  </div>
+
+                  <div className="pt-6 border-t border-gray-3">
+                    <h2 className="font-black text-base sm:text-lg text-dark uppercase tracking-tight mb-4">
+                      Deskripsi &amp; Spesifikasi {product.title}
+                    </h2>
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                      <div className="lg:col-span-7 space-y-3 text-sm sm:text-base text-dark-4 leading-relaxed">
+                        {seoDetails.paragraphs.map((paragraph, idx) => (
+                          <p key={idx}>{paragraph}</p>
+                        ))}
+                      </div>
+                      <div className="lg:col-span-5 rounded-2xl border border-gray-3 bg-gray-1/60 overflow-hidden">
+                        <dl className="divide-y divide-gray-3 text-sm">
+                          {seoDetails.specs.map((spec) => (
+                            <div key={spec.label} className="px-4 py-3 flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
+                              <dt className="font-bold text-dark shrink-0">{spec.label}</dt>
+                              <dd className="text-dark-4 sm:text-right">{spec.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
