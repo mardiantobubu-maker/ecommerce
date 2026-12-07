@@ -98,7 +98,7 @@ export async function pingSitemapIfConfigured(): Promise<void> {
   }
 }
 
-async function getGoogleAccessToken(scopes: string[]): Promise<{
+export async function getGoogleAccessToken(scopes: string[]): Promise<{
   token: string;
   siteUrl: string;
 }> {

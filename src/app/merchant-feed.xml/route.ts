@@ -3,43 +3,16 @@ import { supabase } from "@/lib/supabase";
 import { domain } from "@/lib/seo";
 import { normalizeProduct } from "@/lib/product-format";
 import { buildProductSeoDetails } from "@/lib/product-seo";
-import { escapeXml, toAbsoluteSiteUrl as toAbsoluteUrl } from "@/lib/merchant-xml";
+import {
+  escapeXml,
+  mapGoogleProductCategory as mapGoogleCategory,
+  mapMerchantAgeGroup as mapAgeGroup,
+  mapMerchantGender as mapGender,
+  toAbsoluteSiteUrl as toAbsoluteUrl,
+} from "@/lib/merchant-xml";
 import { KODI_SIZE, calculateKodiPrice } from "@/utils/kodiPricing";
 
 export const dynamic = "force-dynamic";
-
-function mapGoogleCategory(title: string, category: string): string {
-  const hay = `${title} ${category}`.toLowerCase();
-  if (hay.includes("gesper") || hay.includes("ikat pinggang")) {
-    return "Apparel & Accessories > Clothing Accessories > Belts";
-  }
-  if (hay.includes("dasi")) {
-    return "Apparel & Accessories > Clothing Accessories > Neckties";
-  }
-  if (hay.includes("topi")) {
-    return "Apparel & Accessories > Clothing Accessories > Hats";
-  }
-  return "Apparel & Accessories > Clothing > Uniforms > School Uniforms";
-}
-
-function mapGender(gender: unknown): string {
-  const g = String(gender || "").toLowerCase();
-  if (g.includes("pria") || g.includes("laki") || g.includes("male") || g.includes("cowok")) {
-    return "male";
-  }
-  if (g.includes("wanita") || g.includes("perempuan") || g.includes("female") || g.includes("cewek")) {
-    return "female";
-  }
-  return "unisex";
-}
-
-function mapAgeGroup(title: string, category: string): string {
-  const hay = `${title} ${category}`.toLowerCase();
-  if (hay.includes("sma") || hay.includes("penegak")) {
-    return "adult";
-  }
-  return "kids";
-}
 
 export async function GET() {
   const { data: products, error } = await supabase

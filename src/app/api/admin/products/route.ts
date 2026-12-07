@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { pingSitemapIfConfigured } from "@/lib/google-search-console";
+import {
+  deleteProductFromMerchantApiIfConfigured,
+  syncSingleProductToMerchantApiIfConfigured,
+} from "@/lib/google-merchant-api";
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +27,11 @@ export async function POST(request: Request) {
     }
 
     await pingSitemapIfConfigured();
+    if (Array.isArray(data)) {
+      await Promise.all(
+        data.map((item) => syncSingleProductToMerchantApiIfConfigured(item))
+      );
+    }
 
     return NextResponse.json({ data });
   } catch (err: any) {
@@ -57,6 +66,7 @@ export async function PATCH(request: Request) {
     }
 
     await pingSitemapIfConfigured();
+    await syncSingleProductToMerchantApiIfConfigured(data[0]);
 
     return NextResponse.json({ data: data[0] });
   } catch (err: any) {
@@ -86,6 +96,7 @@ export async function DELETE(request: Request) {
     }
 
     await pingSitemapIfConfigured();
+    await deleteProductFromMerchantApiIfConfigured(id);
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

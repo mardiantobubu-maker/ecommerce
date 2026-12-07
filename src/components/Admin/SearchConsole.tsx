@@ -16,6 +16,55 @@ const AdminSearchConsole = () => {
   const [inspectUrl, setInspectUrl] = useState("https://seragamgrosir.com/");
   const [inspectResult, setInspectResult] = useState<any>(null);
 
+  const [merchantStatus, setMerchantStatus] = useState<any>(null);
+  const [merchantLoading, setMerchantLoading] = useState(true);
+  const [merchantSyncing, setMerchantSyncing] = useState(false);
+  const [selectedDataSourceId, setSelectedDataSourceId] = useState("");
+  const [merchantSyncResult, setMerchantSyncResult] = useState<any>(null);
+
+  const fetchMerchantStatus = async () => {
+    setMerchantLoading(true);
+    try {
+      const res = await fetch("/api/admin/merchant-sync", { cache: "no-store" });
+      const data = await res.json();
+      setMerchantStatus(data);
+      if (data?.selectedDataSourceId) {
+        setSelectedDataSourceId(data.selectedDataSourceId);
+      }
+    } catch (err: any) {
+      setMerchantStatus({ error: err.message || "Gagal memuat status Merchant API" });
+    } finally {
+      setMerchantLoading(false);
+    }
+  };
+
+  const handleSyncMerchant = async () => {
+    setMerchantSyncing(true);
+    setMerchantSyncResult(null);
+    const toastId = toast.loading("Mengirim semua produk ke Google Merchant API...");
+    try {
+      const res = await fetch("/api/admin/merchant-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          selectedDataSourceId ? { dataSourceId: selectedDataSourceId } : {}
+        ),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal sinkronisasi Merchant API");
+      setMerchantSyncResult(data);
+      toast.success(
+        `Berhasil mengirim ${data.synced}/${data.total} produk ke Merchant Center!`,
+        { id: toastId }
+      );
+      fetchMerchantStatus();
+    } catch (err: any) {
+      toast.error(err.message || "Gagal sinkronisasi Merchant API", { id: toastId });
+    } finally {
+      setMerchantSyncing(false);
+    }
+  };
+
   const fetchData = async () => {
     setLoading(true);
     setErrorMsg(null);
@@ -36,6 +85,7 @@ const AdminSearchConsole = () => {
 
   useEffect(() => {
     fetchData();
+    fetchMerchantStatus();
   }, []);
 
   const handleSubmitSitemap = async () => {
@@ -397,6 +447,99 @@ const AdminSearchConsole = () => {
           </div>
         </div>
       )}
+
+      {/* Google Merchant API Sync Section */}
+      <div className="p-4 sm:p-6 rounded-xl border border-gray-3 bg-gray-1/50 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-base sm:text-lg text-dark">
+              Google Merchant Center API (ID: {merchantStatus?.accountId || "5924154801"})
+            </h3>
+            {merchantStatus?.serviceAccountEmail && (
+              <p className="text-xs text-dark-4 mt-1 break-all">
+                Service Account:{" "}
+                <span className="font-semibold text-dark">{merchantStatus.serviceAccountEmail}</span>
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={fetchMerchantStatus}
+              disabled={merchantLoading}
+              className="px-4 py-2 rounded-lg border border-gray-3 bg-white text-dark text-xs font-semibold hover:bg-gray-2 disabled:opacity-50"
+            >
+              Cek Koneksi API
+            </button>
+            <button
+              type="button"
+              onClick={handleSyncMerchant}
+              disabled={merchantSyncing || merchantLoading || !merchantStatus?.ready}
+              className="px-4 py-2 rounded-lg bg-blue text-white text-xs font-bold hover:bg-blue-dark disabled:opacity-50"
+            >
+              {merchantSyncing ? "Menyinkronkan..." : "Sinkronkan Produk via API"}
+            </button>
+          </div>
+        </div>
+
+        {merchantStatus?.error && (
+          <div className="p-3.5 rounded-lg border border-orange/30 bg-orange/5 text-xs text-dark space-y-2 break-words">
+            <p className="font-bold text-orange">Koneksi Merchant API perlu diaktifkan:</p>
+            <p className="text-dark-4">{merchantStatus.error}</p>
+            {merchantStatus.activationUrl && (
+              <a
+                href={merchantStatus.activationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block font-bold text-blue underline"
+              >
+                Aktifkan Merchant API di Google Cloud Console ↗
+              </a>
+            )}
+          </div>
+        )}
+
+        {Array.isArray(merchantStatus?.dataSources) &&
+          merchantStatus.dataSources.filter((ds: any) => ds.isPrimaryApi).length > 0 && (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+              <label className="font-semibold text-dark shrink-0">Sumber Data API:</label>
+              <select
+                value={selectedDataSourceId}
+                onChange={(e) => setSelectedDataSourceId(e.target.value)}
+                className="px-3 py-2 rounded-lg border border-gray-3 bg-white text-dark font-medium outline-none focus:border-blue"
+              >
+                {merchantStatus.dataSources
+                  .filter((ds: any) => ds.isPrimaryApi)
+                  .map((ds: any) => (
+                    <option key={ds.dataSourceId} value={ds.dataSourceId}>
+                      {ds.displayName} (ID: {ds.dataSourceId} · {ds.contentLanguage}/{ds.feedLabel})
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
+
+        {merchantSyncResult && (
+          <div className="p-3.5 rounded-lg border border-gray-3 bg-white text-xs space-y-1">
+            <p className="font-bold text-dark">
+              Hasil Sinkronisasi ({merchantSyncResult.dataSource?.displayName}):{" "}
+              <span className="text-green">{merchantSyncResult.synced} berhasil</span>
+              {merchantSyncResult.failed > 0 && (
+                <span className="text-red ml-2">{merchantSyncResult.failed} gagal</span>
+              )}
+            </p>
+            {Array.isArray(merchantSyncResult.errors) && merchantSyncResult.errors.length > 0 && (
+              <ul className="list-disc pl-5 text-red space-y-0.5">
+                {merchantSyncResult.errors.slice(0, 5).map((e: any) => (
+                  <li key={e.offerId}>
+                    {e.offerId} ({e.title}): {e.error}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
