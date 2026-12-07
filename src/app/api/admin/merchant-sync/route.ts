@@ -48,7 +48,7 @@ export async function GET() {
         reason: err.reason || "",
         activationUrl: err.activationUrl || "",
       },
-      { status: err.status === 403 ? 403 : 500 }
+      { status: err.status === 401 || err.status === 403 ? err.status : 500 }
     );
   }
 }
@@ -81,7 +81,14 @@ export async function POST(request: NextRequest) {
 
     const result = await syncProductsToMerchantApi(
       products || [],
-      typeof body?.dataSourceId === "string" ? body.dataSourceId : undefined
+      typeof body?.dataSourceId === "string" ? body.dataSourceId : undefined,
+      {
+        storeCode: typeof body?.storeCode === "string" ? body.storeCode : undefined,
+        excludeLocalListings:
+          typeof body?.excludeLocalListings === "boolean"
+            ? body.excludeLocalListings
+            : undefined,
+      }
     );
 
     return NextResponse.json({
@@ -95,7 +102,7 @@ export async function POST(request: NextRequest) {
         reason: err.reason || "",
         activationUrl: err.activationUrl || "",
       },
-      { status: err.status === 403 ? 403 : 500 }
+      { status: err.status === 401 || err.status === 403 ? err.status : 500 }
     );
   }
 }

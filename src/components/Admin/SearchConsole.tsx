@@ -20,6 +20,8 @@ const AdminSearchConsole = () => {
   const [merchantLoading, setMerchantLoading] = useState(true);
   const [merchantSyncing, setMerchantSyncing] = useState(false);
   const [selectedDataSourceId, setSelectedDataSourceId] = useState("");
+  const [storeCodeInput, setStoreCodeInput] = useState("");
+  const [excludeLocalListings, setExcludeLocalListings] = useState(true);
   const [merchantSyncResult, setMerchantSyncResult] = useState<any>(null);
 
   const fetchMerchantStatus = async () => {
@@ -46,9 +48,12 @@ const AdminSearchConsole = () => {
       const res = await fetch("/api/admin/merchant-sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          selectedDataSourceId ? { dataSourceId: selectedDataSourceId } : {}
-        ),
+        body: JSON.stringify({
+          ...(selectedDataSourceId ? { dataSourceId: selectedDataSourceId } : {}),
+          ...(storeCodeInput.trim()
+            ? { storeCode: storeCodeInput.trim(), excludeLocalListings: false }
+            : { excludeLocalListings }),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal sinkronisasi Merchant API");
@@ -456,10 +461,22 @@ const AdminSearchConsole = () => {
               Google Merchant Center API (ID: {merchantStatus?.accountId || "5924154801"})
             </h3>
             {merchantStatus?.serviceAccountEmail && (
-              <p className="text-xs text-dark-4 mt-1 break-all">
-                Service Account:{" "}
-                <span className="font-semibold text-dark">{merchantStatus.serviceAccountEmail}</span>
-              </p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-dark-4 mt-1 break-all">
+                <span>
+                  Service Account:{" "}
+                  <span className="font-semibold text-dark">{merchantStatus.serviceAccountEmail}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(merchantStatus.serviceAccountEmail);
+                    toast.success("Email Service Account disalin!");
+                  }}
+                  className="px-2 py-0.5 rounded border border-gray-3 bg-white text-[11px] font-bold text-blue hover:bg-blue/5"
+                >
+                  Salin Email
+                </button>
+              </div>
             )}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -484,8 +501,13 @@ const AdminSearchConsole = () => {
 
         {merchantStatus?.error && (
           <div className="p-3.5 rounded-lg border border-orange/30 bg-orange/5 text-xs text-dark space-y-2 break-words">
-            <p className="font-bold text-orange">Koneksi Merchant API perlu diaktifkan:</p>
+            <p className="font-bold text-orange">Koneksi Merchant API perlu izin / aktivasi:</p>
             <p className="text-dark-4">{merchantStatus.error}</p>
+            {String(merchantStatus.error).includes("does not have access") && (
+              <p className="text-dark">
+                Langkah: Buka <strong>Google Merchant Center (5924154801) → Pengaturan → Akses dan layanan → Pengguna</strong>, lalu tambahkan email Service Account di atas sebagai pengguna (akses <strong>Admin</strong> atau <strong>Standard</strong>), kemudian klik <strong>Cek Koneksi API</strong>.
+              </p>
+            )}
             {merchantStatus.activationUrl && (
               <a
                 href={merchantStatus.activationUrl}
@@ -498,6 +520,34 @@ const AdminSearchConsole = () => {
             )}
           </div>
         )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-white p-3.5 rounded-lg border border-gray-3">
+          <label className="flex items-start gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={excludeLocalListings && !storeCodeInput.trim()}
+              disabled={Boolean(storeCodeInput.trim())}
+              onChange={(e) => setExcludeLocalListings(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span className="text-dark-4">
+              <strong className="text-dark block">Kecualikan Inventaris Lokal (Online Saja)</strong>
+              Menambahkan <code className="bg-gray-1 px-1 rounded">excludedDestinations</code> agar tidak terkena error &ldquo;Data inventaris lokal tidak ada&rdquo;.
+            </span>
+          </label>
+          <div className="space-y-1">
+            <label className="font-semibold text-dark block">
+              Kode Toko Fisik / Store Code (Opsional)
+            </label>
+            <input
+              type="text"
+              value={storeCodeInput}
+              onChange={(e) => setStoreCodeInput(e.target.value)}
+              placeholder="Kosongkan jika fokus Online"
+              className="w-full px-3 py-1.5 rounded-lg border border-gray-3 bg-gray-1/40 text-dark outline-none focus:border-blue"
+            />
+          </div>
+        </div>
 
         {Array.isArray(merchantStatus?.dataSources) &&
           merchantStatus.dataSources.filter((ds: any) => ds.isPrimaryApi).length > 0 && (

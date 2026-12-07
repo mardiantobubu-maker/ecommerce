@@ -237,9 +237,29 @@ export function buildMerchantProductInput(
   };
 }
 
+export function buildMerchantProductInputWithOptions(
+  rawProduct: any,
+  dataSource: Pick<MerchantDataSourceInfo, "contentLanguage" | "feedLabel">,
+  options?: { excludeLocalListings?: boolean }
+) {
+  const base = buildMerchantProductInput(rawProduct, dataSource);
+  if (!base) return null;
+  if (options?.excludeLocalListings) {
+    return {
+      ...base,
+      productAttributes: {
+        ...base.productAttributes,
+        excludedDestinations: ["FREE_LOCAL_LISTINGS", "LOCAL_INVENTORY_ADS"],
+      },
+    };
+  }
+  return base;
+}
+
 export async function syncProductsToMerchantApi(
   rawProducts: any[],
-  requestedDataSourceId?: string
+  requestedDataSourceId?: string,
+  options?: { storeCode?: string; excludeLocalListings?: boolean }
 ) {
   const accountId = getMerchantAccountId();
   const [{ token }, dataSources] = await Promise.all([
@@ -254,23 +274,37 @@ export async function syncProductsToMerchantApi(
     );
   }
 
+  const trimmedStoreCode =
+    options?.storeCode?.trim() || process.env.MERCHANT_STORE_CODE?.trim() || "";
+  const shouldExcludeLocal =
+    options?.excludeLocalListings !== undefined
+      ? options.excludeLocalListings
+      : !trimmedStoreCode;
+
   const endpoint = `https://merchantapi.googleapis.com/products/v1/accounts/${encodeURIComponent(
     accountId
   )}/productInputs:insert?dataSource=${encodeURIComponent(targetSource.name)}`;
 
-  const payloads = rawProducts
-    .map((p) => buildMerchantProductInput(p, targetSource))
+  const entries = rawProducts
+    .map((p) => {
+      const payload = buildMerchantProductInputWithOptions(p, targetSource, {
+        excludeLocalListings: shouldExcludeLocal,
+      });
+      return payload ? { raw: p, payload } : null;
+    })
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
   let synced = 0;
   let failed = 0;
+  let localSynced = 0;
+  let localFailed = 0;
   const errors: Array<{ offerId: string; title: string; error: string }> = [];
 
   const batchSize = 5;
-  for (let i = 0; i < payloads.length; i += batchSize) {
-    const batch = payloads.slice(i, i + batchSize);
+  for (let i = 0; i < entries.length; i += batchSize) {
+    const batch = entries.slice(i, i + batchSize);
     const batchResults = await Promise.all(
-      batch.map(async (payload) => {
+      batch.map(async ({ raw, payload }) => {
         const res = await fetch(endpoint, {
           method: "POST",
           headers: {
@@ -293,6 +327,47 @@ export async function syncProductsToMerchantApi(
             error: parsed.message,
           };
         }
+
+        if (trimmedStoreCode) {
+          const unitStock = Math.max(0, Number(raw?.stock || 0));
+          const quantity =
+            unitStock >= KODI_SIZE
+              ? Math.floor(unitStock / KODI_SIZE)
+              : unitStock > 0
+                ? 1
+                : 0;
+          const productResourceId = `${targetSource.contentLanguage || "id"}~${
+            targetSource.feedLabel || "ID"
+          }~${payload.offerId}`;
+          const localRes = await fetch(
+            `https://merchantapi.googleapis.com/inventories/v1/accounts/${encodeURIComponent(
+              accountId
+            )}/products/${encodeURIComponent(
+              productResourceId
+            )}/localInventories:insert`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                storeCode: trimmedStoreCode,
+                availability: payload.productAttributes.availability,
+                quantity: String(quantity),
+                price:
+                  payload.productAttributes.salePrice ||
+                  payload.productAttributes.price,
+              }),
+            }
+          );
+          if (localRes.ok) {
+            localSynced++;
+          } else {
+            localFailed++;
+          }
+        }
+
         return {
           ok: true as const,
           offerId: payload.offerId,
@@ -314,9 +389,13 @@ export async function syncProductsToMerchantApi(
   return {
     accountId,
     dataSource: targetSource,
-    total: payloads.length,
+    total: entries.length,
     synced,
     failed,
+    localSynced,
+    localFailed,
+    excludeLocalListings: shouldExcludeLocal,
+    storeCode: trimmedStoreCode || null,
     errors,
   };
 }

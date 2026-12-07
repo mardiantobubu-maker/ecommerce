@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { domain } from "@/lib/seo";
 import { normalizeProduct } from "@/lib/product-format";
@@ -14,7 +14,11 @@ import { KODI_SIZE, calculateKodiPrice } from "@/utils/kodiPricing";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const includeLocal =
+    request.nextUrl.searchParams.get("include_local") === "1" ||
+    Boolean(process.env.MERCHANT_STORE_CODE?.trim());
+
   const { data: products, error } = await supabase
     .from("products")
     .select("*")
@@ -89,6 +93,12 @@ export async function GET() {
         `      <g:age_group>${mapAgeGroup(product.title, product.category || "")}</g:age_group>`,
         ...(colors ? [`      <g:color>${escapeXml(colors)}</g:color>`] : []),
         ...(sizes ? [`      <g:size>${escapeXml(sizes)}</g:size>`] : []),
+        ...(!includeLocal
+          ? [
+              "      <g:excluded_destination>free_local_listings</g:excluded_destination>",
+              "      <g:excluded_destination>local_inventory_ads</g:excluded_destination>",
+            ]
+          : []),
         "      <g:shipping>",
         "        <g:country>ID</g:country>",
         "        <g:service>Reguler</g:service>",
