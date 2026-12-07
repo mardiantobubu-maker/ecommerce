@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import Script from "next/script";
 
 declare global {
   interface Window {
@@ -109,10 +110,19 @@ export default function GoogleCustomerReviewsOptIn({
   order: any | null;
   customerEmail?: string | null;
 }) {
-  useEffect(() => {
-    if (typeof window === "undefined" || !order?.id || !customerEmail) return;
+  const latestOrderRef = useRef<{ order: any | null; email: string | null }>({
+    order,
+    email: customerEmail || null,
+  });
+  latestOrderRef.current = { order, email: customerEmail || null };
 
-    const orderId = String(order.id);
+  const tryRenderOptIn = () => {
+    if (typeof window === "undefined" || !window.gapi?.load) return;
+    const currentOrder = latestOrderRef.current.order;
+    const email = latestOrderRef.current.email;
+    if (!currentOrder?.id || !email) return;
+
+    const orderId = String(currentOrder.id);
     const storageKey = `gcr_optin_${orderId}`;
     try {
       if (window.sessionStorage.getItem(storageKey) === "1") {
@@ -122,45 +132,41 @@ export default function GoogleCustomerReviewsOptIn({
       // Ignore storage access restrictions
     }
 
-    const estimatedDeliveryDate = getEstimatedDeliveryDate(order);
-    const validProducts = extractValidGtins(order.items);
+    const estimatedDeliveryDate = getEstimatedDeliveryDate(currentOrder);
+    const validProducts = extractValidGtins(currentOrder.items);
 
-    const renderSurveyOptIn = () => {
-      if (!window.gapi?.load) return;
-      window.gapi.load("surveyoptin", () => {
-        if (!window.gapi?.surveyoptin?.render) return;
-        try {
-          window.sessionStorage.setItem(storageKey, "1");
-        } catch {
-          // Ignore storage access restrictions
-        }
-        window.gapi.surveyoptin.render({
-          merchant_id: GCR_MERCHANT_ID,
-          order_id: orderId,
-          email: customerEmail,
-          delivery_country: "ID",
-          estimated_delivery_date: estimatedDeliveryDate,
-          ...(validProducts.length > 0 ? { products: validProducts } : {}),
-        });
+    window.gapi.load("surveyoptin", () => {
+      if (!window.gapi?.surveyoptin?.render) return;
+      try {
+        window.sessionStorage.setItem(storageKey, "1");
+      } catch {
+        // Ignore storage access restrictions
+      }
+      window.gapi.surveyoptin.render({
+        merchant_id: GCR_MERCHANT_ID,
+        order_id: orderId,
+        email,
+        delivery_country: "ID",
+        estimated_delivery_date: estimatedDeliveryDate,
+        ...(validProducts.length > 0 ? { products: validProducts } : {}),
       });
+    });
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.renderOptIn = () => {
+      tryRenderOptIn();
     };
+    tryRenderOptIn();
+  }, [order?.id, customerEmail]);
 
-    window.renderOptIn = renderSurveyOptIn;
-
-    if (window.gapi?.load) {
-      renderSurveyOptIn();
-      return;
-    }
-
-    if (!document.getElementById(GCR_PLATFORM_SCRIPT_ID)) {
-      const script = document.createElement("script");
-      script.id = GCR_PLATFORM_SCRIPT_ID;
-      script.src = GCR_PLATFORM_SCRIPT_SRC;
-      script.async = true;
-      script.defer = true;
-      document.body.appendChild(script);
-    }
-  }, [order?.id, customerEmail, order]);
-
-  return null;
+  return (
+    <Script
+      id={GCR_PLATFORM_SCRIPT_ID}
+      src={GCR_PLATFORM_SCRIPT_SRC}
+      strategy="afterInteractive"
+      onLoad={() => tryRenderOptIn()}
+    />
+  );
 }
