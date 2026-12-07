@@ -170,9 +170,9 @@ export function buildMerchantProductInput(
       ? product.colors.slice(0, 3).join("/")
       : undefined;
 
-  const sizes =
+  const size =
     Array.isArray(product.sizes) && product.sizes.length > 0
-      ? product.sizes.slice(0, 5).map((s: unknown) => String(s))
+      ? product.sizes.slice(0, 5).map((s: unknown) => String(s)).join(", ")
       : undefined;
 
   const genderMap: Record<"male" | "female" | "unisex", string> = {
@@ -211,7 +211,7 @@ export function buildMerchantProductInput(
           }
         : {}),
       brand: "Seragam Grosir",
-      mpns: [`SRG-${product.id}`],
+      mpn: `SRG-${product.id}`,
       multipack: String(KODI_SIZE),
       identifierExists: false,
       googleProductCategory: mapGoogleProductCategory(
@@ -222,7 +222,7 @@ export function buildMerchantProductInput(
       gender: genderMap[mapMerchantGender(product.gender)],
       ageGroup: ageGroupMap[mapMerchantAgeGroup(product.title, product.category || "")],
       ...(color ? { color } : {}),
-      ...(sizes ? { sizes } : {}),
+      ...(size ? { size } : {}),
       shipping: [
         {
           country: "ID",
