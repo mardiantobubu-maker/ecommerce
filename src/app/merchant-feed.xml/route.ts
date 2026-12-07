@@ -3,27 +3,9 @@ import { supabase } from "@/lib/supabase";
 import { domain } from "@/lib/seo";
 import { normalizeProduct } from "@/lib/product-format";
 import { buildProductSeoDetails } from "@/lib/product-seo";
+import { escapeXml, toAbsoluteSiteUrl as toAbsoluteUrl } from "@/lib/merchant-xml";
 
 export const dynamic = "force-dynamic";
-
-function escapeXml(value: unknown): string {
-  const str = String(value ?? "");
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
-function toAbsoluteUrl(url: unknown): string {
-  if (typeof url !== "string" || !url.trim()) return "";
-  const trimmed = url.trim();
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    return trimmed;
-  }
-  return `${domain}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
-}
 
 function mapGoogleCategory(title: string, category: string): string {
   const hay = `${title} ${category}`.toLowerCase();

@@ -1,18 +1,9 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { domain } from "@/lib/seo";
+import { escapeXml } from "@/lib/merchant-xml";
 
 export const dynamic = "force-dynamic";
-
-function escapeXml(value: unknown): string {
-  const str = String(value ?? "");
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
 
 function toIsoTimestamp(value: unknown): string {
   const d = value ? new Date(String(value)) : new Date();
