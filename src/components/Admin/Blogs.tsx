@@ -116,9 +116,24 @@ const AdminBlogs = () => {
       return;
     }
 
+    const normalizedInputSlug = formData.slug?.trim()
+      ? formData.slug
+          .trim()
+          .toLowerCase()
+          .replace(/ /g, '-')
+          .replace(/[^\w-]+/g, '')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '')
+      : formData.title
+          .toLowerCase()
+          .replace(/ /g, '-')
+          .replace(/[^\w-]+/g, '')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '');
+
     const submitData = {
       ...formData,
-      slug: formData.slug?.trim() || formData.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '')
+      slug: normalizedInputSlug
     };
 
     try {
@@ -201,7 +216,9 @@ const AdminBlogs = () => {
       .toLowerCase()
       .replace(/ - /g, '-')
       .replace(/ /g, '-')
-      .replace(/[^\w-]+/g, '');
+      .replace(/[^\w-]+/g, '')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
     
     setFormData({
       ...formData,

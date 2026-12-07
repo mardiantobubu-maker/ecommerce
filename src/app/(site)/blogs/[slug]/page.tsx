@@ -1,14 +1,39 @@
 import BlogDetails from "@/components/BlogDetails";
 import React from "react";
 import { supabase } from "@/lib/supabase";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { domain } from "@/lib/seo";
 
+const normalizeBlogSlug = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+
+function resolveCanonicalBlogSlug(dbSlug: unknown, fallbackSlug: string): string {
+  if (typeof dbSlug === "string" && dbSlug.trim()) {
+    const trimmed = dbSlug.trim();
+    if (!trimmed.includes(" ") && !trimmed.includes("--")) {
+      return trimmed;
+    }
+    const normalized = normalizeBlogSlug(trimmed);
+    if (normalized) return normalized;
+  }
+  return normalizeBlogSlug(fallbackSlug) || fallbackSlug;
+}
+
 async function findBlog(slug: string, columns: string): Promise<any | null> {
+  const selectColumns =
+    columns === "*" || columns.split(",").some((col) => col.trim() === "slug")
+      ? columns
+      : `slug, ${columns}`;
+
   // Try exact match first
   const { data } = await supabase
     .from('blogs')
-    .select(columns)
+    .select(selectColumns)
     .eq('slug', slug)
     .maybeSingle();
   if (data) return data;
@@ -18,7 +43,7 @@ async function findBlog(slug: string, columns: string): Promise<any | null> {
   const slugWithSpaces = decoded.replace(/-/g, ' ');
   const { data: fallback } = await supabase
     .from('blogs')
-    .select(columns)
+    .select(selectColumns)
     .eq('slug', slugWithSpaces)
     .maybeSingle();
   if (fallback) return fallback;
@@ -33,7 +58,7 @@ async function findBlog(slug: string, columns: string): Promise<any | null> {
   if (normalized !== slug) {
     const { data: norm } = await supabase
       .from('blogs')
-      .select(columns)
+      .select(selectColumns)
       .eq('slug', normalized)
       .maybeSingle();
     if (norm) return norm;
@@ -43,7 +68,7 @@ async function findBlog(slug: string, columns: string): Promise<any | null> {
   const pattern = decoded.replace(/-/g, '%');
   const { data: fuzzy } = await supabase
     .from('blogs')
-    .select(columns)
+    .select(selectColumns)
     .ilike('slug', `%${pattern}%`)
     .maybeSingle();
   return fuzzy;
@@ -52,9 +77,12 @@ async function findBlog(slug: string, columns: string): Promise<any | null> {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   
-  const blog = await findBlog(slug, 'title, img, content');
+  const blog = await findBlog(slug, 'slug, title, img, content');
 
   if (!blog) return { title: "Blog Not Found" };
+
+  const canonicalSlug = resolveCanonicalBlogSlug(blog.slug, slug);
+  const canonicalUrl = `${domain}/blogs/${encodeURIComponent(canonicalSlug)}`;
 
   const cleanDesc = blog.content
     ? blog.content.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 155)
@@ -67,11 +95,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       type: "article",
       title: blog.title,
       description: cleanDesc,
-      url: `${domain}/blogs/${slug}`,
+      url: canonicalUrl,
       ...(blog.img ? { images: [blog.img] } : {}),
     },
     alternates: {
-      canonical: `${domain}/blogs/${slug}`,
+      canonical: canonicalUrl,
     },
   };
 }
@@ -85,11 +113,25 @@ const BlogDetailsPage = async ({ params }: { params: Promise<{ slug: string }> }
     notFound();
   }
 
+  const canonicalSlug = resolveCanonicalBlogSlug(blog.slug, slug);
+  let decodedParamSlug = slug;
+  try {
+    decodedParamSlug = decodeURIComponent(slug);
+  } catch {
+    decodedParamSlug = slug;
+  }
+
+  if (decodedParamSlug !== canonicalSlug) {
+    permanentRedirect(`/blogs/${encodeURIComponent(canonicalSlug)}`);
+  }
+
   // Map Supabase fields to BlogItem type if necessary
   const formattedBlog = {
     ...blog,
     img: blog.img || "/images/blog/blog-01.jpg"
   };
+
+  const canonicalUrl = `${domain}/blogs/${encodeURIComponent(canonicalSlug)}`;
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -109,7 +151,7 @@ const BlogDetailsPage = async ({ params }: { params: Promise<{ slug: string }> }
         url: `${domain}/images/logo/logo.svg`,
       },
     },
-    mainEntityOfPage: `${domain}/blogs/${slug}`,
+    mainEntityOfPage: canonicalUrl,
   };
 
   return (

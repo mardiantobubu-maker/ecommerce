@@ -1,9 +1,11 @@
 import React from "react";
 import ShopDetails from "@/components/ShopDetails";
 import { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { domain, generateProductSchema } from "@/lib/seo";
 import { supabase } from "@/lib/supabase";
 import { normalizeProduct } from "@/lib/product-format";
+import { buildProductSeoDetails } from "@/lib/product-seo";
 
 export const dynamic = 'force-dynamic';
 
@@ -15,23 +17,27 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const { id } = await searchParams;
   if (!id) return { title: "Detail Produk | Seragam Sekolah" };
 
+  const normalizedId = Number(id);
+  const lookupId = Number.isNaN(normalizedId) ? id : normalizedId;
+
   const { data: product } = await supabase
     .from('products')
-    .select('title, description, image_url')
-    .eq('id', id)
-    .single();
+    .select('*')
+    .eq('id', lookupId)
+    .maybeSingle();
 
   if (!product) return { title: "Produk Tidak Ditemukan | Seragam Sekolah" };
 
+  const normalized = normalizeProduct(product);
+  const seoDetails = buildProductSeoDetails(normalized);
   const fullTitle = `${product.title} - Harga Grosir Pabrik`;
-  const cleanDesc = product.description?.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().substring(0, 155) || "Beli Seragam Sekolah kualitas premium harga pabrik.";
 
   return {
     title: fullTitle,
-    description: cleanDesc,
+    description: seoDetails.metaDescription,
     openGraph: {
       title: fullTitle,
-      description: cleanDesc,
+      description: seoDetails.metaDescription,
       images: [product.image_url],
     },
     alternates: {
@@ -63,8 +69,13 @@ const SeragamSekolahDetailsPage = async ({ searchParams }: Props) => {
         .limit(10),
     ]);
 
+    if (!product) {
+      notFound();
+    }
+
     if (product) {
       initialProduct = normalizeProduct(product);
+      const seoDetails = buildProductSeoDetails(initialProduct);
       const formattedReviews = (testimonialsData || [])
         .filter((r: any) => r.name && r.rating > 0 && r.comment)
         .map((r: any) => ({
@@ -82,7 +93,7 @@ const SeragamSekolahDetailsPage = async ({ searchParams }: Props) => {
       productSchema = generateProductSchema({
         id: product.id,
         name: product.title,
-        description: product.description?.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() || "",
+        description: seoDetails.schemaDescription,
         image: product.image_url,
         price: initialProduct.discountedPrice || initialProduct.price || 0,
         sku: `SRG-${product.id}`,
