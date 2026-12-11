@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { adminDb } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const AdminCategories = () => {
   const [categories, setCategories] = useState<any[]>([]);
@@ -71,11 +72,16 @@ const AdminCategories = () => {
     if (!formData.name) return;
 
     try {
+      const normalizedData = {
+        ...formData,
+        image_url: normalizeImageSrc(formData.image_url),
+      };
+
       if (editingCategory) {
         const { error } = await adminDb({
           table: 'categories',
           action: 'update',
-          data: formData,
+          data: normalizedData,
           match: { column: 'id', value: editingCategory.id }
         });
         if (error) throw error;
@@ -84,7 +90,7 @@ const AdminCategories = () => {
         const { error } = await adminDb({
           table: 'categories',
           action: 'insert',
-          data: formData
+          data: normalizedData
         });
         if (error) throw error;
         toast.success("Kategori baru berhasil ditambahkan");
@@ -215,7 +221,7 @@ const AdminCategories = () => {
                   {formData.image_url && (
                     <div className="flex items-center gap-3 p-3 bg-gray-1 rounded-lg border border-gray-3">
                       <div className="w-12 h-12 rounded-full overflow-hidden border border-gray-3 bg-white shrink-0">
-                        <img src={formData.image_url} alt="Preview" className="w-full h-full object-cover" />
+                        <img src={normalizeImageSrc(formData.image_url)} alt="Preview" className="w-full h-full object-cover" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-[10px] text-dark-4 truncate">{formData.image_url}</p>
@@ -249,7 +255,7 @@ const AdminCategories = () => {
           <div key={cat.id} className="bg-white border border-gray-3 rounded-xl p-6 text-center group hover:shadow-md transition-all relative">
             <div className="w-20 h-20 mx-auto bg-gray-1 rounded-full flex items-center justify-center mb-4 overflow-hidden border border-gray-2">
               {cat.image_url ? (
-                <img src={cat.image_url} alt={cat.name} className="w-full h-full object-cover" />
+                <img src={normalizeImageSrc(cat.image_url)} alt={cat.name} className="w-full h-full object-cover" />
               ) : (
                 <span className="text-blue text-2xl font-bold">{cat.name.charAt(0)}</span>
               )}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { domain } from "@/lib/seo";
+import { getProductAbsoluteUrl } from "@/lib/product-url";
 import { normalizeProduct } from "@/lib/product-format";
 import { buildProductSeoDetails } from "@/lib/product-seo";
 import {
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
       const effectivePrice = calculateKodiPrice(effectiveUnitPrice);
       const normalPrice = calculateKodiPrice(normalUnitPrice);
       const hasSale = effectivePrice < normalPrice;
-      const productUrl = `${domain}/seragamsekolah-details?id=${product.id}`;
+      const productUrl = getProductAbsoluteUrl(domain, product.id, product.title);
       const availability = (Number(product.stock) || 0) > 0 ? "in_stock" : "out_of_stock";
 
       const additionalImages: string[] = Array.isArray(product.imgs?.previews)

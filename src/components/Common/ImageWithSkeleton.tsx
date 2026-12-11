@@ -2,13 +2,15 @@
 import React, { useState } from "react";
 import Image, { ImageProps } from "next/image";
 import Skeleton from "./Skeleton";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 interface ImageWithSkeletonProps extends ImageProps {
   skeletonClassName?: string;
 }
 
-const ImageWithSkeleton = ({ skeletonClassName, className, ...props }: ImageWithSkeletonProps) => {
+const ImageWithSkeleton = ({ skeletonClassName, className, src, ...props }: ImageWithSkeletonProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
+  const normalizedSrc = typeof src === "string" ? normalizeImageSrc(src) : src;
 
   return (
     <>
@@ -19,6 +21,7 @@ const ImageWithSkeleton = ({ skeletonClassName, className, ...props }: ImageWith
       )}
       <Image
         {...props}
+        src={normalizedSrc}
         className={`${className || ""} ${!isLoaded ? "opacity-0" : "opacity-100 transition-opacity duration-300"}`}
         onLoad={(e) => {
           setIsLoaded(true);

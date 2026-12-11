@@ -18,6 +18,7 @@ import Link from "next/link";
 import KodiSizeMatrix, { ColorVariant } from "./KodiSizeMatrix";
 import { calculateKodiPrice, isValidKodiQuantity, formatRupiah, getDiscountTiers, KODI_SIZE, MIN_ORDER_PCS, getKodiDiscount, pcsToKodi } from "@/utils/kodiPricing";
 import { buildProductSeoDetails } from "@/lib/product-seo";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 
 
@@ -284,11 +285,19 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
           
           const allPrices = [updatedProduct.discounted_price, updatedProduct.price, updatedProduct.discounted_price_panjang, updatedProduct.price_panjang].filter(p => p && p > 0);
           const displayPrice = allPrices.length > 0 ? Math.min(...allPrices) : 0;
+          const fallbackImg = "/images/products/terbaru-seragam-sd.png";
+          const mainImage = normalizeImageSrc(updatedProduct.image_url, fallbackImg);
+          const normalizeImgList = (list: unknown) => {
+            const arr = Array.isArray(list) ? list : [mainImage];
+            const normalized = arr.map((img) => normalizeImageSrc(img)).filter(Boolean);
+            return normalized.length > 0 ? normalized : [mainImage];
+          };
           const finalProduct = {
             ...updatedProduct,
+            image_url: mainImage,
             imgs: {
-              thumbnails: updatedProduct.thumbnails || [updatedProduct.image_url],
-              previews: updatedProduct.previews || [updatedProduct.image_url]
+              thumbnails: normalizeImgList(updatedProduct.thumbnails),
+              previews: normalizeImgList(updatedProduct.previews)
             },
             discountedPrice: displayPrice,
             price: updatedProduct.price || updatedProduct.price_panjang || displayPrice,
@@ -746,7 +755,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
             <div className="w-full lg:w-1/2 flex flex-col">
               <div className="flex-1 bg-white rounded-2xl shadow-xl p-4 sm:p-8 flex items-center justify-center border border-gray-3 overflow-hidden group min-h-[300px] sm:min-h-[500px] relative">
                 <Image
-                  src={product.imgs?.previews?.[previewImg] || product.image_url || "/images/products/seragam-smp.png"}
+                  src={normalizeImageSrc(product.imgs?.previews?.[previewImg] || product.image_url, "/images/products/seragam-smp.png")}
                   alt={product.title}
                   width={500}
                   height={500}
@@ -788,7 +797,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                     className={`w-22 h-22 rounded-xl border-2 overflow-hidden bg-white shadow-md transition-all p-1 ${key === previewImg ? "border-blue ring-4 ring-blue/10 scale-105" : "border-transparent opacity-60 hover:opacity-100 hover:scale-105"}`}
                   >
                     <Image
-                      src={item}
+                      src={normalizeImageSrc(item, "/images/products/seragam-smp.png")}
                       alt={`Product thumbnail ${key + 1}`}
                       width={80}
                       height={80}

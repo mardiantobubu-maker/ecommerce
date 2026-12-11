@@ -3,6 +3,7 @@ import Hero from "@/components/Home/Hero";
 import { Metadata } from "next";
 import { domain, generateOrganizationSchema, generateWebSiteSchema } from "@/lib/seo";
 import { supabase } from "@/lib/supabase";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 export const revalidate = 3600;
 
@@ -31,12 +32,7 @@ export default async function HomePage() {
     supabase.from('home_banners').select('*').order('id', { ascending: true })
   ]);
 
-  const fixImageUrl = (url: string) => {
-    if (url === "/images/products/seragam-sd.png") {
-      return "/images/products/terbaru-seragam-sd.png";
-    }
-    return url;
-  };
+  const fixImageUrl = (url: string) => normalizeImageSrc(url);
 
   const categories = categoriesData?.map(cat => ({
     id: cat.id,

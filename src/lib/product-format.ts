@@ -1,3 +1,5 @@
+import { normalizeImageSrc } from "@/lib/image-url";
+
 /** Normalize raw Supabase product row for UI rendering across shop list and detail views. */
 export function normalizeProduct(item: any) {
   if (!item) return null;
@@ -22,12 +24,20 @@ export function normalizeProduct(item: any) {
 
   const displayPrice = allPrices.length > 0 ? Math.min(...allPrices) : 0;
   const normalPrice = item.price || item.price_panjang || displayPrice;
+  const fallbackImage = "/images/products/terbaru-seragam-sd.png";
+  const mainImage = normalizeImageSrc(item.image_url, fallbackImage);
+  const normalizeImages = (list: unknown) => {
+    const arr = Array.isArray(list) ? list : [mainImage];
+    const normalized = arr.map((img) => normalizeImageSrc(img)).filter(Boolean);
+    return normalized.length > 0 ? normalized : [mainImage];
+  };
 
   return {
     ...item,
+    image_url: mainImage,
     imgs: {
-      thumbnails: item.thumbnails || [item.image_url],
-      previews: item.previews || [item.image_url],
+      thumbnails: normalizeImages(item.thumbnails),
+      previews: normalizeImages(item.previews),
     },
     discountedPrice: displayPrice,
     price: normalPrice,

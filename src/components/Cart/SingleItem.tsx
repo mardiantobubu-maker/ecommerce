@@ -6,6 +6,7 @@ import { useDispatch } from "react-redux";
 import { useCartSync } from "@/hooks/useCartSync";
 import Image from "next/image";
 import { formatKodiSummary, calculateKodiPrice, formatRupiah, KODI_SIZE, MIN_ORDER_PCS } from "@/utils/kodiPricing";
+import { getProductPath } from "@/lib/product-url";
 
 const SingleItem = ({ item }: { item: any }) => {
   const [showDetails, setShowDetails] = useState(false);
@@ -77,7 +78,7 @@ const SingleItem = ({ item }: { item: any }) => {
           {/* Title & Delete */}
           <div className="flex-1 pr-8">
             <h4 className="text-dark font-bold text-[16px] leading-tight line-clamp-2">
-              <Link href={`/seragamsekolah-details?id=${item.id}`}>{item.title}</Link>
+              <Link href={getProductPath(item.id, item.title)}>{item.title}</Link>
             </h4>
             <div className="flex gap-2 mt-1">
               {(item.color || item.sleeve) && (
@@ -165,7 +166,7 @@ const SingleItem = ({ item }: { item: any }) => {
           </div>
           <div className="text-left">
             <h4 className="text-dark font-bold text-[16px] hover:text-blue transition-colors leading-snug">
-              <Link href={`/seragamsekolah-details?id=${item.id}`}>{item.title}</Link>
+              <Link href={getProductPath(item.id, item.title)}>{item.title}</Link>
             </h4>
             <div className="flex gap-2 mt-1.5">
               {(item.color || item.sleeve) && (

@@ -7,6 +7,9 @@ export async function POST(request: NextRequest) {
 
     if (path) {
       revalidatePath(path);
+      if (path === '/seragamsekolah-details') {
+        revalidatePath('/seragamsekolah-details/[slug]', 'page');
+      }
       return NextResponse.json({ revalidated: true, now: Date.now() });
     }
 

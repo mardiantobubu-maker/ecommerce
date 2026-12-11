@@ -3,11 +3,13 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CATEGORY_NAME_TO_SLUG } from "@/lib/category-landing";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const SingleItem = ({ item, isPriority }: { item: Category; isPriority?: boolean }) => {
   const categoryHref =
     CATEGORY_NAME_TO_SLUG[item.title] ||
     `/seragamsekolah?search=${item.title.replace(/\s+/g, "-")}`;
+  const imageSrc = normalizeImageSrc(item.img);
 
   return (
     <Link 
@@ -15,9 +17,9 @@ const SingleItem = ({ item, isPriority }: { item: Category; isPriority?: boolean
       className="group flex flex-col items-center"
     >
       <div className="max-w-[130px] w-full bg-[#F2F3F8] h-32.5 rounded-full flex items-center justify-center mb-4 overflow-hidden">
-        {item.img ? (
+        {imageSrc ? (
           <Image 
-            src={item.img} 
+            src={imageSrc} 
             alt={item.title || "Kategori Seragam Sekolah"} 
             width={82} 
             height={62} 

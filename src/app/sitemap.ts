@@ -1,17 +1,18 @@
 import { MetadataRoute } from 'next'
 import { supabase } from '@/lib/supabase'
 import { domain } from '@/lib/seo'
+import { getProductAbsoluteUrl } from '@/lib/product-url'
 
 export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [{ data: products }, { data: blogs }] = await Promise.all([
-    supabase.from('products').select('id, created_at'),
+    supabase.from('products').select('id, title, created_at'),
     supabase.from('blogs').select('slug, created_at'),
   ])
 
   const productUrls: MetadataRoute.Sitemap = (products || []).map((product) => ({
-    url: `${domain}/seragamsekolah-details?id=${product.id}`,
+    url: getProductAbsoluteUrl(domain, product.id, product.title),
     lastModified: product.created_at ? new Date(product.created_at) : new Date(),
     changeFrequency: 'weekly',
     priority: 0.8,

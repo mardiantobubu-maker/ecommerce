@@ -1,3 +1,5 @@
+import { getProductAbsoluteUrl } from "@/lib/product-url";
+
 export const domain = (process.env.NEXT_PUBLIC_SITE_URL || "https://seragamgrosir.com").replace(/\/+$/, "");
 
 export function generateOrganizationSchema() {
@@ -78,7 +80,9 @@ export function generateProductSchema(product: {
     },
     offers: {
       "@type": "Offer",
-      url: `${domain}/seragamsekolah-details${product.id ? `?id=${product.id}` : ""}`,
+      url: product.id
+        ? getProductAbsoluteUrl(domain, product.id, product.name)
+        : `${domain}/seragamsekolah-details`,
       priceCurrency: "IDR",
       price: product.price,
       validFrom,

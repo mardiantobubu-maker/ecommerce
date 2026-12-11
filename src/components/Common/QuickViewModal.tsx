@@ -15,6 +15,7 @@ import { calculateKodiPrice, formatRupiah, MIN_ORDER_PCS } from "@/utils/kodiPri
 import { addItemToWishlist, removeItemFromWishlist } from "@/redux/features/wishlist-slice";
 import { useWishlistSync } from "@/hooks/useWishlistSync";
 import { useCartSync } from "@/hooks/useCartSync";
+import { getProductPath } from "@/lib/product-url";
 
 const QuickViewModal = () => {
   const { isModalOpen, closeModal } = useModalContext();
@@ -315,7 +316,7 @@ const QuickViewModal = () => {
                                 </>
                               )}
                               <Link
-                                href={`/seragamsekolah-details?id=${product?.id}#reviews-tabs`}
+                                href={getProductPath(product?.id, product?.title, "reviews-tabs")}
                                 onClick={() => {
                                   closeModal();
                                   setIsReviewDropdownOpen(false);
@@ -330,7 +331,7 @@ const QuickViewModal = () => {
                         {reviews.length > 0 && (
                           <div className="mt-3 pt-3 border-t border-gray-2 text-center">
                             <Link 
-                              href={`/seragamsekolah-details?id=${product.id}#reviews`} 
+                              href={getProductPath(product.id, product.title, "reviews")} 
                               onClick={() => {
                                 closeModal();
                                 setIsReviewDropdownOpen(false);

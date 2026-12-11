@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useCartSync } from "@/hooks/useCartSync";
 import { formatKodiSummary, formatRupiah } from "@/utils/kodiPricing";
 import { useCartModalContext } from "@/app/context/CartSidebarModalContext";
+import { getProductPath } from "@/lib/product-url";
 
 const SingleItem = ({ item, removeItemFromCart }) => {
   const [showDetails, setShowDetails] = useState(false);
@@ -51,7 +52,7 @@ const SingleItem = ({ item, removeItemFromCart }) => {
 
         <div className="flex-1 min-w-0">
           <h3 className="font-bold text-dark text-base mb-1 transition-colors hover:text-blue line-clamp-1">
-            <Link href={`/seragamsekolah-details?id=${item.id}`} onClick={() => closeCartModal()}> {item.title || "Produk"} </Link>
+            <Link href={getProductPath(item.id, item.title)} onClick={() => closeCartModal()}> {item.title || "Produk"} </Link>
           </h3>
           
           <div className="flex items-baseline gap-1.5 mb-2">

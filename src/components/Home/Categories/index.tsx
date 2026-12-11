@@ -6,6 +6,7 @@ import CategorySkeleton from "@/components/Common/CategorySkeleton";
 
 import SingleItem from "./SingleItem";
 import { CATEGORIES } from "@/utils/constants";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const Categories = ({ initialCategories }: { initialCategories?: any[] }) => {
   const sliderRef = useRef(null);
@@ -32,7 +33,7 @@ const Categories = ({ initialCategories }: { initialCategories?: any[] }) => {
         const mappedData = filteredData.map(cat => ({
           id: cat.id,
           title: cat.name.trim(),
-          img: (cat.image_url && cat.image_url.trim() !== "") ? cat.image_url : `https://placehold.co/200x200/3C50E0/FFF?text=${encodeURIComponent(cat.name)}`
+          img: normalizeImageSrc(cat.image_url, `https://placehold.co/200x200/3C50E0/FFF?text=${encodeURIComponent(cat.name)}`)
         })).sort((a, b) => CATEGORIES.indexOf(normalizeSortName(a.title)) - CATEGORIES.indexOf(normalizeSortName(b.title)));
         
         setCategories(mappedData);

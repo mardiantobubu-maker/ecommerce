@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const PromoBanner = () => {
   const [banners, setBanners] = useState<any[]>([]);
@@ -59,9 +60,9 @@ const PromoBanner = () => {
             </div>
 
             <div className="relative sm:absolute sm:bottom-0 sm:right-4 lg:sm:right-10 z-0 sm:-z-1 mb-10 sm:mb-0 w-full sm:w-[450px] h-full flex items-center justify-center sm:justify-end">
-              {bigBanner?.image_url && (
+              {normalizeImageSrc(bigBanner?.image_url) && (
                 <Image
-                  src={bigBanner.image_url}
+                  src={normalizeImageSrc(bigBanner?.image_url)}
                   alt={bigBanner.title}
                   className="object-contain object-bottom"
                   width={450}
@@ -79,9 +80,9 @@ const PromoBanner = () => {
               style={{ backgroundColor: smallBanner1?.bg_color || "#DBF4F3" }}
             >
               <div className="relative sm:absolute sm:top-1/2 sm:-translate-y-1/2 sm:left-3 lg:-left-6 xl:left-10 z-0 sm:-z-1 mt-6 sm:mt-0">
-                {smallBanner1?.image_url && (
+                {normalizeImageSrc(smallBanner1?.image_url) && (
                   <Image
-                    src={smallBanner1.image_url}
+                    src={normalizeImageSrc(smallBanner1?.image_url)}
                     alt={smallBanner1.title}
                     className="mx-auto sm:mx-0"
                     width={200}
@@ -119,9 +120,9 @@ const PromoBanner = () => {
               style={{ backgroundColor: smallBanner2?.bg_color || "#FFECE1" }}
             >
               <div className="relative sm:absolute sm:top-1/2 sm:-translate-y-1/2 sm:right-3 lg:-right-6 xl:right-8.5 z-0 sm:-z-1 mt-6 sm:mt-0">
-                {smallBanner2?.image_url && (
+                {normalizeImageSrc(smallBanner2?.image_url) && (
                   <Image
-                    src={smallBanner2.image_url}
+                    src={normalizeImageSrc(smallBanner2?.image_url)}
                     alt={smallBanner2.title}
                     className="mx-auto sm:mx-0"
                     width={200}
@@ -170,9 +171,9 @@ const PromoBanner = () => {
                   </div>
                </div>
                <div className="relative w-full h-[180px] mt-2 overflow-hidden">
-                  {item.image_url && (
+                  {normalizeImageSrc(item.image_url) && (
                     <Image 
-                      src={item.image_url} 
+                      src={normalizeImageSrc(item.image_url)} 
                       alt={item.title} 
                       fill 
                       sizes="(max-width: 768px) 100vw, 350px"

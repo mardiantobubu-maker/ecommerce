@@ -13,6 +13,8 @@ import Image from "next/image";
 import { useCartSync } from "@/hooks/useCartSync";
 import { useWishlistSync } from "@/hooks/useWishlistSync";
 import { KODI_SIZE } from "@/utils/kodiPricing";
+import { normalizeImageSrc } from "@/lib/image-url";
+import { getProductPath } from "@/lib/product-url";
 
 const ProductItem = ({ item, priority = false }: { item: Product; priority?: boolean }) => {
   const { openModal } = useModalContext();
@@ -70,12 +72,12 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
       {/* Image Section - Top */}
       <div className="relative aspect-square w-full bg-white rounded-[8px] mb-4">
         <Link
-          href={`/seragamsekolah-details?id=${item.id}`}
+          href={getProductPath(item.id, item.title)}
           onClick={() => handleProductDetails()}
           className="w-full h-full flex items-center justify-center relative"
         >
           <Image 
-            src={item.imgs?.previews?.[0] || "/images/products/terbaru-seragam-sd.png"} 
+            src={normalizeImageSrc(item.imgs?.previews?.[0], "/images/products/terbaru-seragam-sd.png")} 
             alt={item.title} 
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -104,7 +106,7 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
 
           {/* Pilih Ukuran Button */}
           <Link
-            href={`/seragamsekolah-details?id=${item.id}`}
+            href={getProductPath(item.id, item.title)}
             onClick={() => handleProductDetails()}
             className="flex-1 inline-flex justify-center items-center font-extrabold text-[12px] h-11 px-2 rounded-full bg-blue text-white shadow-lg hover:bg-blue-dark transition-all uppercase tracking-tight whitespace-nowrap"
           >
@@ -158,7 +160,7 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
 
         {/* Title */}
         <h3 className="font-semibold text-[21px] text-dark leading-tight mb-2 line-clamp-2 min-h-[3rem]">
-          <Link href={`/seragamsekolah-details?id=${item.id}`} onClick={() => handleProductDetails()} className="hover:text-blue transition-colors">
+          <Link href={getProductPath(item.id, item.title)} onClick={() => handleProductDetails()} className="hover:text-blue transition-colors">
             {item.title}
           </Link>
         </h3>

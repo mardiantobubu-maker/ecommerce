@@ -1,6 +1,7 @@
 import { domain } from "@/lib/seo";
 import { normalizeProduct } from "@/lib/product-format";
 import { buildProductSeoDetails } from "@/lib/product-seo";
+import { getProductAbsoluteUrl } from "@/lib/product-url";
 import {
   getGoogleAccessToken,
   getSearchConsoleCredentials,
@@ -192,7 +193,7 @@ export function buildMerchantProductInput(
     productAttributes: {
       title: product.title,
       description: seoDetails.schemaDescription,
-      link: `${domain}/seragamsekolah-details?id=${product.id}`,
+      link: getProductAbsoluteUrl(domain, product.id, product.title),
       imageLink,
       ...(additionalImageLinks.length > 0 ? { additionalImageLinks } : {}),
       availability:

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { domain } from "@/lib/seo";
+import { getProductAbsoluteUrl } from "@/lib/product-url";
 import { escapeXml } from "@/lib/merchant-xml";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,7 @@ export async function GET() {
         return "";
       }
 
-      const productUrl = `${domain}/seragamsekolah-details?id=${productId}`;
+      const productUrl = getProductAbsoluteUrl(domain, productId, productTitle);
 
       return [
         "    <review>",
