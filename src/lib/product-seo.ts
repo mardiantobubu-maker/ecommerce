@@ -23,6 +23,78 @@ export interface ProductSeoDetails {
   paragraphs: string[];
 }
 
+export type ProductSpecifications = Record<string, string>;
+
+export const EXTENDED_DESCRIPTION_SPEC_KEY = "__extended_description";
+
+/** Clean raw specifications JSON/object from Supabase while keeping internal metadata keys. */
+export function sanitizeSpecificationsObject(raw: unknown): ProductSpecifications {
+  if (!raw) return {};
+
+  let source: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      source = JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+
+  if (typeof source !== "object" || Array.isArray(source)) {
+    return {};
+  }
+
+  const result: ProductSpecifications = {};
+  for (const [key, value] of Object.entries(source as Record<string, unknown>)) {
+    const cleanKey = String(key || "").trim();
+    const cleanVal = typeof value === "string" ? value.trim() : String(value ?? "").trim();
+    if (cleanKey && cleanVal) {
+      result[cleanKey] = cleanVal;
+    }
+  }
+  return result;
+}
+
+/** Split raw specifications into displayable spec rows and optional extended description text. */
+export function parseProductSpecifications(raw: unknown): {
+  specsMap: ProductSpecifications;
+  extendedDescription: string;
+} {
+  const cleaned = sanitizeSpecificationsObject(raw);
+  const extendedDescription = cleaned[EXTENDED_DESCRIPTION_SPEC_KEY] || "";
+  const specsMap: ProductSpecifications = {};
+
+  for (const [key, value] of Object.entries(cleaned)) {
+    if (!key.startsWith("__")) {
+      specsMap[key] = value;
+    }
+  }
+
+  return { specsMap, extendedDescription };
+}
+
+/** Normalize raw specifications JSON/object into displayable specification key-value pairs. */
+export function normalizeSpecifications(raw: unknown): ProductSpecifications {
+  return parseProductSpecifications(raw).specsMap;
+}
+
+/** Build the JSON payload (or null if empty) to persist in products.specifications. */
+export function buildSpecificationsPayload(
+  specsMap: ProductSpecifications,
+  extendedDescription: string,
+  defaultExtendedDescription?: string
+): ProductSpecifications | null {
+  const payload: ProductSpecifications = { ...normalizeSpecifications(specsMap) };
+  const trimmedExt = extendedDescription.trim();
+  const trimmedDefault = (defaultExtendedDescription || "").trim();
+
+  if (trimmedExt && trimmedExt !== trimmedDefault) {
+    payload[EXTENDED_DESCRIPTION_SPEC_KEY] = trimmedExt;
+  }
+
+  return Object.keys(payload).length > 0 ? payload : null;
+}
+
 function stripHtml(raw: unknown): string {
   if (typeof raw !== "string") return "";
   return raw.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
@@ -114,6 +186,14 @@ export function buildProductSeoDetails(product: any): ProductSeoDetails {
 
   const rawDesc = stripHtml(product?.description);
   const materialProfile = getMaterialProfile(title, category);
+  const { specsMap: customSpecs, extendedDescription } = parseProductSpecifications(
+    product?.specifications
+  );
+
+  const resolvedMaterialRows: MaterialSpecRow[] = materialProfile.rows.map((row) => ({
+    label: row.label,
+    value: customSpecs[row.label] || row.value,
+  }));
 
   const variantParts: string[] = [];
   if (sleeves.length > 0) variantParts.push(`pilihan ${sleeves.join("/")}`);
@@ -139,24 +219,38 @@ export function buildProductSeoDetails(product: any): ProductSeoDetails {
       ? `${metaSource.slice(0, 152).trimEnd()}...`
       : metaSource;
 
-  const schemaDescription = rawDesc
-    ? `${rawDesc} Produk ${title} (${category}) tersedia dengan ${variantText}. ${priceSnippet}, minimal pemesanan ${MIN_ORDER_PCS} unit dan potongan grosir 2%-5% untuk pembelian kodian.`
-    : generatedCore;
-
-  const paragraphs = [
+  const defaultParagraphs = [
     `${title} adalah produk kategori ${category} untuk ${gender.toLowerCase()} yang diproduksi langsung di konveksi Seragam Grosir menggunakan ${materialProfile.summary}. Produk ini tersedia dengan ${variantText} sehingga mudah disesuaikan untuk kebutuhan toko seragam, koperasi sekolah, maupun reseller daerah.`,
     `Pemesanan ${title} sangat fleksibel mulai dari minimal ${MIN_ORDER_PCS} unit per varian (kelipatan 5 unit) hingga pembelian grosir partai besar. ${kodiPrice > 0 ? `Harga per kodi (20 unit) mulai dari ${formatRupiah(kodiPrice)}, ditambah diskon otomatis 2% untuk minimal 5 kodi dan diskon 5% untuk pembelian 10 kodi ke atas.` : "Tersedia diskon grosir bertingkat 2% untuk pembelian minimal 5 kodi dan 5% untuk minimal 10 kodi."}`,
     `${stockKodi > 0 ? `Saat ini tersedia sekitar ${stockKodi} kodi (${stockUnits} unit) siap kemas dari gudang Jakarta.` : "Produksi berjalan rutin dari konveksi kami di Jakarta."} Setiap potong ${title} melewati kontrol kerapian jahitan dan kelengkapan ukuran sebelum dikirim ke seluruh Indonesia.`,
   ];
 
-  const specs: ProductSpecRow[] = [
+  const customParagraphs = extendedDescription
+    ? extendedDescription
+        .split(/\n+/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+    : [];
+
+  const paragraphs = customParagraphs.length > 0 ? customParagraphs : defaultParagraphs;
+
+  const schemaDescription = rawDesc
+    ? `${rawDesc} ${customParagraphs.length > 0 ? customParagraphs.join(" ") : `Produk ${title} (${category}) tersedia dengan ${variantText}. ${priceSnippet}, minimal pemesanan ${MIN_ORDER_PCS} unit dan potongan grosir 2%-5% untuk pembelian kodian.`}`
+    : (customParagraphs.length > 0 ? customParagraphs.join(" ") : generatedCore);
+
+  const extraMaterialRows = resolvedMaterialRows.filter(
+    (row) => row.label !== "Bahan Utama"
+  );
+
+  const defaultSpecs: ProductSpecRow[] = [
     { label: "Nama Produk", value: title },
     { label: "Kategori", value: category },
     { label: "Target Pengguna", value: gender },
     ...(colors.length > 0 ? [{ label: "Pilihan Warna", value: colors.join(", ") }] : []),
     ...(sleeves.length > 0 ? [{ label: "Jenis / Model", value: sleeves.join(", ") }] : []),
     ...(sizes.length > 0 ? [{ label: "Ukuran Tersedia", value: sizes.join(", ") }] : []),
-    { label: "Bahan Utama", value: materialProfile.rows[0].value },
+    { label: "Bahan Utama", value: resolvedMaterialRows[0]?.value || materialProfile.rows[0].value },
+    ...extraMaterialRows,
     {
       label: "Minimal Pemesanan",
       value: `${MIN_ORDER_PCS} Unit (kelipatan 5 unit, 1 kodi = ${KODI_SIZE} unit)`,
@@ -166,10 +260,25 @@ export function buildProductSeoDetails(product: any): ProductSeoDetails {
       : []),
   ];
 
+  const usedLabels = new Set<string>();
+  const specs: ProductSpecRow[] = defaultSpecs.map((row) => {
+    usedLabels.add(row.label.toLowerCase());
+    return {
+      label: row.label,
+      value: customSpecs[row.label] || row.value,
+    };
+  });
+
+  for (const [label, value] of Object.entries(customSpecs)) {
+    if (!usedLabels.has(label.toLowerCase())) {
+      specs.push({ label, value });
+    }
+  }
+
   return {
     metaDescription,
     schemaDescription,
-    materialRows: materialProfile.rows,
+    materialRows: resolvedMaterialRows,
     specs,
     paragraphs,
   };

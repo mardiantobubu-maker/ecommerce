@@ -1,4 +1,5 @@
 import { normalizeImageSrc } from "@/lib/image-url";
+import { sanitizeSpecificationsObject } from "@/lib/product-seo";
 
 /** Normalize raw Supabase product row for UI rendering across shop list and detail views. */
 export function normalizeProduct(item: any) {
@@ -44,6 +45,7 @@ export function normalizeProduct(item: any) {
     priceLong: item.price_panjang,
     discountedPriceLong: item.discounted_price_panjang,
     size_prices: item.size_prices || {},
+    specifications: sanitizeSpecificationsObject(item.specifications),
     colors: parseList(item.colors, []),
     sizes: parseList(item.sizes, []),
     sleeves: parseList(item.sleeves, []),

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 const AdminLogin = dynamic(() => import("../../../components/Admin/AdminLogin"), { ssr: false });
 const AdminProducts = dynamic(() => import("../../../components/Admin/Products"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
+const AdminProductSpecifications = dynamic(() => import("../../../components/Admin/ProductSpecifications"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 const AdminOrders = dynamic(() => import("../../../components/Admin/Orders"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 const AdminShipping = dynamic(() => import("../../../components/Admin/Shipping"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 const AdminTestimonials = dynamic(() => import("../../../components/Admin/Testimonials"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
@@ -68,6 +69,13 @@ const AdminDashboard = () => {
                     }`}
                 >
                   Produk
+                </button>
+                <button
+                  onClick={() => setActiveTab("specifications")}
+                  className={`flex items-center rounded-md gap-3.5 py-2.5 xl:py-3 px-5 font-medium whitespace-nowrap transition-all ${activeTab === "specifications" ? "bg-blue text-white shadow-md" : "bg-gray-1 text-dark hover:bg-gray-3"
+                    }`}
+                >
+                  Informasi Bahan
                 </button>
                 <button
                   onClick={() => setActiveTab("blogs")}
@@ -161,6 +169,7 @@ const AdminDashboard = () => {
             {/* Content Admin */}
             <div className="flex-1 bg-white rounded-xl shadow-1 mt-10 md:mt-0 p-4 sm:p-6 border border-gray-3 overflow-hidden">
               {activeTab === "products" && <AdminProducts />}
+              {activeTab === "specifications" && <AdminProductSpecifications />}
               {activeTab === "blogs" && <AdminBlogs />}
               {activeTab === "categories" && <AdminCategories />}
               {activeTab === "shipping" && <AdminShipping />}

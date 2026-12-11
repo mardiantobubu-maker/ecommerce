@@ -1,10 +1,19 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { adminDb } from "@/lib/admin-db";
+import { adminDb, revalidateProductCaches } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { formatRupiah, getDiscountTiers, calculateKodiPrice, KODI_SIZE } from "@/utils/kodiPricing";
+import {
+  buildProductSeoDetails,
+  buildSpecificationsPayload,
+  parseProductSpecifications,
+  ProductSpecifications,
+} from "@/lib/product-seo";
+import ProductSpecificationsEditor, {
+  ExtendedDescriptionField,
+} from "./ProductSpecificationsEditor";
 
 import { CATEGORIES, COLOR_OPTIONS, SIZE_OPTIONS, VARIATION_OPTIONS } from "@/utils/constants";
 
@@ -86,7 +95,9 @@ const AdminProducts = () => {
     weight: "250",
     profit_margin: "",
     profit_margin_panjang: "",
-    size_prices: {} as any
+    size_prices: {} as any,
+    specifications: {} as ProductSpecifications,
+    extended_description: ""
   };
 
   const [formData, setFormData] = useState(initialFormData);
@@ -214,19 +225,41 @@ const AdminProducts = () => {
     setLoading(true);
 
     try {
+      const parsedColors = formData.colors.split(";").map((s: string) => s.trim()).filter(Boolean);
+      const parsedSizes = formData.sizes.split(";").map((s: string) => s.trim()).filter(Boolean);
+      const parsedSleeves = formData.sleeves.split(";").map((s: string) => s.trim()).filter(Boolean);
+      const parsedStock = (parseInt(formData.stock.replace(/\./g, '')) || 0) * KODI_SIZE;
+      const parsedPrice = formData.price ? (parseFloat(formData.price.replace(/\./g, '')) / KODI_SIZE) : 0;
+      const parsedDiscounted = formData.discounted_price ? (parseFloat(formData.discounted_price.replace(/\./g, '')) / KODI_SIZE) : null;
+
+      const defaultExtendedDescription = buildProductSeoDetails({
+        title: formData.title,
+        category: formData.category,
+        gender: formData.gender,
+        colors: parsedColors,
+        sizes: parsedSizes,
+        sleeves: parsedSleeves,
+        stock: parsedStock,
+        price: parsedPrice,
+        discountedPrice: parsedDiscounted || 0,
+        specifications: {},
+      }).paragraphs.join("\n\n");
+
+      const { extended_description: _unusedExt, ...restFormData } = formData;
+
       const productData = {
-        ...formData,
-        price: formData.price ? (parseFloat(formData.price.replace(/\./g, '')) / KODI_SIZE) : 0,
-        discounted_price: formData.discounted_price ? (parseFloat(formData.discounted_price.replace(/\./g, '')) / KODI_SIZE) : null,
+        ...restFormData,
+        price: parsedPrice,
+        discounted_price: parsedDiscounted,
         price_panjang: formData.price_panjang ? (parseFloat(formData.price_panjang.replace(/\./g, '')) / KODI_SIZE) : null,
         discounted_price_panjang: formData.discounted_price_panjang ? (parseFloat(formData.discounted_price_panjang.replace(/\./g, '')) / KODI_SIZE) : null,
-        stock: (parseInt(formData.stock.replace(/\./g, '')) || 0) * KODI_SIZE,
+        stock: parsedStock,
         is_new: formData.is_new,
         is_best: formData.is_best,
-        colors: formData.colors.split(";").map(s => s.trim()).filter(Boolean),
-        sizes: formData.sizes.split(";").map(s => s.trim()).filter(Boolean),
-        sleeves: formData.sleeves.split(";").map(s => s.trim()).filter(Boolean),
-        fits: formData.fits.split(";").map(s => s.trim()).filter(Boolean),
+        colors: parsedColors,
+        sizes: parsedSizes,
+        sleeves: parsedSleeves,
+        fits: formData.fits.split(";").map((s: string) => s.trim()).filter(Boolean),
         weight: parseInt(formData.weight) || 250,
         profit_margin: formData.profit_margin ? parseFloat(formData.profit_margin) : 0,
         profit_margin_panjang: formData.profit_margin_panjang ? parseFloat(formData.profit_margin_panjang) : 0,
@@ -237,7 +270,12 @@ const AdminProducts = () => {
             return varAcc;
           }, {} as any);
           return acc;
-        }, {} as any)
+        }, {} as any),
+        specifications: buildSpecificationsPayload(
+          formData.specifications,
+          formData.extended_description || "",
+          defaultExtendedDescription
+        )
       };
 
       let error: { message: string } | null = null;
@@ -271,32 +309,7 @@ const AdminProducts = () => {
         setEditingProduct(null);
         resetForm();
         
-        try {
-          await Promise.all([
-            fetch('/api/revalidate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: '/' }),
-            }),
-            fetch('/api/revalidate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: '/seragamsekolah-details' }),
-            }),
-            fetch('/api/revalidate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: '/seragamsekolah' }),
-            }),
-            fetch('/api/revalidate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: '/shop-without-sidebar' }),
-            }),
-          ]);
-        } catch (revalidateError) {
-          console.error("Failed to revalidate cache:", revalidateError);
-        }
+        await revalidateProductCaches();
         
         fetchProducts();
       }
@@ -328,17 +341,32 @@ const AdminProducts = () => {
       weight: "250",
       profit_margin: "",
       profit_margin_panjang: "",
-      size_prices: {}
+      size_prices: {},
+      specifications: {},
+      extended_description: ""
     });
   };
 
-  const handleDuplicate = (p: any) => {
-    setEditingProduct(null); // Force it to be a new product
-    setFormData({
-      title: `${p.title} (Copy)`,
+  const buildFormFromProduct = (p: any, isCopy = false) => {
+    const { specsMap, extendedDescription } = parseProductSpecifications(p.specifications);
+    const defaultExt = buildProductSeoDetails({
+      title: isCopy ? `${p.title} (Copy)` : p.title,
       category: p.category,
       gender: p.gender || "Uniseks",
-      price: formatInput((p.price * KODI_SIZE).toString()),
+      colors: p.colors || [],
+      sizes: p.sizes || [],
+      sleeves: p.sleeves || [],
+      stock: p.stock || 0,
+      price: p.price || 0,
+      discountedPrice: p.discounted_price || p.price || 0,
+      specifications: {},
+    }).paragraphs.join("\n\n");
+
+    setFormData({
+      title: isCopy ? `${p.title} (Copy)` : p.title,
+      category: p.category,
+      gender: p.gender || "Uniseks",
+      price: formatInput(((p.price || 0) * KODI_SIZE).toString()),
       discounted_price: p.discounted_price ? formatInput((p.discounted_price * KODI_SIZE).toString()) : "",
       price_panjang: p.price_panjang ? formatInput((p.price_panjang * KODI_SIZE).toString()) : "",
       discounted_price_panjang: p.discounted_price_panjang ? formatInput((p.discounted_price_panjang * KODI_SIZE).toString()) : "",
@@ -354,10 +382,11 @@ const AdminProducts = () => {
       weight: (p.weight || 250).toString(),
       profit_margin: p.discounted_price ? (p.profit_margin?.toString() || "") : "",
       profit_margin_panjang: p.discounted_price_panjang ? (p.profit_margin_panjang?.toString() || "") : "",
-      size_prices: p.size_prices || {}
+      size_prices: p.size_prices || {},
+      specifications: specsMap,
+      extended_description: extendedDescription || defaultExt,
     });
 
-    // Sync size prices
     const savedPrices = p.size_prices || {};
     const formattedPrices: any = {};
     Object.keys(savedPrices).forEach(sz => {
@@ -372,6 +401,16 @@ const AdminProducts = () => {
     setSizePrices(formattedPrices);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleEditProduct = (p: any) => {
+    setEditingProduct(p);
+    buildFormFromProduct(p, false);
+  };
+
+  const handleDuplicate = (p: any) => {
+    setEditingProduct(null); // Force it to be a new product
+    buildFormFromProduct(p, true);
     toast.success("Produk berhasil diduplikasi. Silakan ubah data lalu klik 'Simpan Produk'.");
   };
 
@@ -389,32 +428,7 @@ const AdminProducts = () => {
 
       toast.success("Produk berhasil dihapus");
       
-      try {
-          await Promise.all([
-            fetch('/api/revalidate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: '/' }),
-            }),
-            fetch('/api/revalidate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: '/seragamsekolah-details' }),
-            }),
-            fetch('/api/revalidate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: '/seragamsekolah' }),
-            }),
-            fetch('/api/revalidate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: '/shop-without-sidebar' }),
-            }),
-          ]);
-        } catch (revalidateError) {
-          console.error("Failed to revalidate cache:", revalidateError);
-        }
+      await revalidateProductCaches();
       
       fetchProducts();
     } catch (err: any) {
@@ -819,6 +833,44 @@ const AdminProducts = () => {
               ></textarea>
             </div>
 
+            {(() => {
+              const currentProductContext = {
+                title: formData.title,
+                category: formData.category,
+                gender: formData.gender,
+                colors: formData.colors.split(";").map((s: string) => s.trim()).filter(Boolean),
+                sizes: formData.sizes.split(";").map((s: string) => s.trim()).filter(Boolean),
+                sleeves: formData.sleeves.split(";").map((s: string) => s.trim()).filter(Boolean),
+                stock: (parseInt(String(formData.stock || "0").replace(/\./g, "")) || 0) * KODI_SIZE,
+                price: formData.price ? parseFloat(formData.price.replace(/\./g, "")) / KODI_SIZE : 0,
+                discountedPrice: formData.discounted_price ? parseFloat(formData.discounted_price.replace(/\./g, "")) / KODI_SIZE : 0,
+              };
+
+              return (
+                <>
+                  <div className="md:col-span-2">
+                    <ExtendedDescriptionField
+                      value={formData.extended_description || ""}
+                      productContext={currentProductContext}
+                      onChange={(nextVal) =>
+                        setFormData({ ...formData, extended_description: nextVal })
+                      }
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <ProductSpecificationsEditor
+                      specifications={formData.specifications || {}}
+                      productContext={currentProductContext}
+                      onChange={(nextSpecs) =>
+                        setFormData({ ...formData, specifications: nextSpecs })
+                      }
+                      showPreview={false}
+                    />
+                  </div>
+                </>
+              );
+            })()}
+
             <div className="flex flex-col gap-2">
               <label className="text-sm font-medium text-dark-4">Berat Produk (Gram)</label>
               <input
@@ -1124,47 +1176,7 @@ const AdminProducts = () => {
 
             <div className="flex gap-2 pt-2 border-t border-gray-2 border-dashed">
               <button
-                onClick={() => {
-                  setEditingProduct(p);
-                  setFormData({
-                    title: p.title,
-                    category: p.category,
-                    gender: p.gender || "Uniseks",
-                    price: formatInput((p.price * KODI_SIZE).toString()),
-                    discounted_price: p.discounted_price ? formatInput((p.discounted_price * KODI_SIZE).toString()) : "",
-                    price_panjang: p.price_panjang ? formatInput((p.price_panjang * KODI_SIZE).toString()) : "",
-                    discounted_price_panjang: p.discounted_price_panjang ? formatInput((p.discounted_price_panjang * KODI_SIZE).toString()) : "",
-                    description: p.description || "",
-                    image_url: p.image_url || "",
-                    stock: formatInput(Math.floor((p.stock || 0) / KODI_SIZE).toString()),
-                    is_new: p.is_new || false,
-                    is_best: p.is_best || false,
-                    colors: p.colors?.join("; ") || "",
-                    sizes: (p.sizes || []).filter((sz: string) => SIZE_OPTIONS.includes(sz)).join("; ") || "",
-                    sleeves: p.sleeves?.join("; ") || "",
-                    fits: p.fits?.join("; ") || "",
-                    weight: (p.weight || 250).toString(),
-                    profit_margin: p.discounted_price ? (p.profit_margin?.toString() || "") : "",
-                    profit_margin_panjang: p.discounted_price_panjang ? (p.profit_margin_panjang?.toString() || "") : "",
-                    size_prices: p.size_prices || {}
-                  });
-
-                  // Sync the local sizePrices state (dynamic, same as desktop)
-                  const savedPrices = p.size_prices || {};
-                  const formattedPrices: any = {};
-                  Object.keys(savedPrices).forEach(sz => {
-                    formattedPrices[sz] = {};
-                    Object.keys(savedPrices[sz]).forEach(v => {
-                      const price = savedPrices[sz][v];
-                      if (price) {
-                        formattedPrices[sz][v] = (price * KODI_SIZE).toLocaleString('id-ID');
-                      }
-                    });
-                  });
-                  setSizePrices(formattedPrices);
-                  setShowForm(true);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                onClick={() => handleEditProduct(p)}
                 className="flex-1 py-2 rounded-lg bg-blue/5 text-blue font-black text-[9px] uppercase hover:bg-blue hover:text-white transition-all border border-blue/10 active:scale-95"
               >
                 Edit
@@ -1243,47 +1255,7 @@ const AdminProducts = () => {
                 <td className="py-4 px-6 text-right">
                   <div className="flex flex-col items-end gap-2">
                     <button
-                      onClick={() => {
-                        setEditingProduct(p);
-                        setFormData({
-                          title: p.title,
-                          category: p.category,
-                          gender: p.gender || "Uniseks",
-                          price: formatInput((p.price * KODI_SIZE).toString()),
-                          discounted_price: p.discounted_price ? formatInput((p.discounted_price * KODI_SIZE).toString()) : "",
-                          price_panjang: p.price_panjang ? formatInput((p.price_panjang * KODI_SIZE).toString()) : "",
-                          discounted_price_panjang: p.discounted_price_panjang ? formatInput((p.discounted_price_panjang * KODI_SIZE).toString()) : "",
-                          description: p.description || "",
-                          image_url: p.image_url || "",
-                          stock: formatInput(Math.floor((p.stock || 0) / KODI_SIZE).toString()),
-                          is_new: p.is_new || false,
-                          is_best: p.is_best || false,
-                          colors: p.colors?.join("; ") || "",
-                          sizes: (p.sizes || []).filter((sz: string) => SIZE_OPTIONS.includes(sz)).join("; ") || "",
-                          sleeves: p.sleeves?.join("; ") || "",
-                          fits: p.fits?.join("; ") || "",
-                          weight: (p.weight || 250).toString(),
-                          profit_margin: p.discounted_price ? (p.profit_margin?.toString() || "") : "",
-                          profit_margin_panjang: p.discounted_price_panjang ? (p.profit_margin_panjang?.toString() || "") : "",
-                          size_prices: p.size_prices || {}
-                        });
-
-                        // Sync the local sizePrices state
-                        const savedPrices = p.size_prices || {};
-                        const formattedPrices: any = {};
-                        Object.keys(savedPrices).forEach(sz => {
-                          formattedPrices[sz] = {};
-                          Object.keys(savedPrices[sz]).forEach(v => {
-                            const price = savedPrices[sz][v];
-                            if (price) {
-                              formattedPrices[sz][v] = (price * KODI_SIZE).toLocaleString('id-ID');
-                            }
-                          });
-                        });
-                        setSizePrices(formattedPrices);
-                        setShowForm(true);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
+                      onClick={() => handleEditProduct(p)}
                       className="bg-blue/10 text-blue py-1 px-3 rounded text-xs font-bold hover:bg-blue hover:text-white transition-all w-fit"
                     >
                       Edit

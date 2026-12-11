@@ -17,7 +17,7 @@ import toast from "react-hot-toast";
 import Link from "next/link";
 import KodiSizeMatrix, { ColorVariant } from "./KodiSizeMatrix";
 import { calculateKodiPrice, isValidKodiQuantity, formatRupiah, getDiscountTiers, KODI_SIZE, MIN_ORDER_PCS, getKodiDiscount, pcsToKodi } from "@/utils/kodiPricing";
-import { buildProductSeoDetails } from "@/lib/product-seo";
+import { buildProductSeoDetails, sanitizeSpecificationsObject } from "@/lib/product-seo";
 import { normalizeImageSrc } from "@/lib/image-url";
 
 
@@ -304,6 +304,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
             priceLong: updatedProduct.price_panjang,
             discountedPriceLong: updatedProduct.discounted_price_panjang,
             size_prices: updatedProduct.size_prices || {},
+            specifications: sanitizeSpecificationsObject(updatedProduct.specifications),
             colors: dbColors,
             sizes: dbSizes,
             sleeves: dbSleeves
@@ -991,13 +992,18 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                       </div>
                     )}
                     <div className="pt-1">
-                      <div className="text-[#212121] text-[16px] font-medium leading-relaxed space-y-2">
+                      <div className="text-[#212121] text-[15px] sm:text-[16px] font-medium leading-relaxed space-y-2.5">
                         {(product.description || "Setelan seragam sekolah kualitas premium dengan bahan terbaik.")
                           .split(".")
                           .filter((s: string) => s.trim().length > 0)
                           .map((sentence: string, i: number) => (
-                            <p key={i}>{sentence.trim()}.</p>
+                            <p key={`desc-${i}`}>{sentence.trim()}.</p>
                           ))}
+                        {seoDetails.paragraphs.map((paragraph, idx) => (
+                          <p key={`seo-${idx}`}>
+                            {paragraph}
+                          </p>
+                        ))}
                       </div>
                     </div>
 
@@ -1222,37 +1228,21 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                 </div>
               )}
               {activeTab === "tabTwo" && (
-                <div className="animate-fadeIn px-4 sm:px-0 space-y-8">
+                <div className="animate-fadeIn px-4 sm:px-0">
                   <div className="max-w-3xl divide-y divide-gray-3">
-                    {seoDetails.materialRows.map((row, idx) => (
-                      <div key={idx} className="py-5 first:pt-0 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-0">
-                        <span className="font-bold text-dark sm:w-1/3 text-sm sm:text-base uppercase sm:normal-case tracking-wider sm:tracking-normal">{row.label}</span>
-                        <span className="text-dark-4 sm:flex-1 text-sm sm:text-base">{row.value}</span>
+                    {seoDetails.specs.map((row) => (
+                      <div
+                        key={row.label}
+                        className="py-5 first:pt-0 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-0"
+                      >
+                        <span className="font-bold text-dark sm:w-1/3 text-sm sm:text-base uppercase sm:normal-case tracking-wider sm:tracking-normal">
+                          {row.label}
+                        </span>
+                        <span className="text-dark-4 sm:flex-1 text-sm sm:text-base">
+                          {row.value}
+                        </span>
                       </div>
                     ))}
-                  </div>
-
-                  <div className="pt-6 border-t border-gray-3">
-                    <h2 className="font-black text-base sm:text-lg text-dark uppercase tracking-tight mb-4">
-                      Deskripsi &amp; Spesifikasi {product.title}
-                    </h2>
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                      <div className="lg:col-span-7 space-y-3 text-sm sm:text-base text-dark-4 leading-relaxed">
-                        {seoDetails.paragraphs.map((paragraph, idx) => (
-                          <p key={idx}>{paragraph}</p>
-                        ))}
-                      </div>
-                      <div className="lg:col-span-5 rounded-2xl border border-gray-3 bg-gray-1/60 overflow-hidden">
-                        <dl className="divide-y divide-gray-3 text-sm">
-                          {seoDetails.specs.map((spec) => (
-                            <div key={spec.label} className="px-4 py-3 flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
-                              <dt className="font-bold text-dark shrink-0">{spec.label}</dt>
-                              <dd className="text-dark-4 sm:text-right">{spec.value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </div>
-                    </div>
                   </div>
                 </div>
               )}

@@ -30,3 +30,27 @@ export async function adminDb(options: AdminDbOptions): Promise<{ data: any; err
     return { data: null, error: { message: err.message || "Gagal terhubung ke server" } };
   }
 }
+
+const PRODUCT_REVALIDATE_PATHS = [
+  "/",
+  "/seragamsekolah-details",
+  "/seragamsekolah",
+  "/shop-without-sidebar",
+];
+
+/** Revalidate public storefront and product detail caches after an admin product mutation. */
+export async function revalidateProductCaches() {
+  try {
+    await Promise.all(
+      PRODUCT_REVALIDATE_PATHS.map((path) =>
+        fetch("/api/revalidate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path }),
+        })
+      )
+    );
+  } catch (err) {
+    console.error("Failed to revalidate cache:", err);
+  }
+}
