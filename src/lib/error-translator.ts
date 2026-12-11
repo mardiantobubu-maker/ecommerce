@@ -16,6 +16,9 @@ export const translateError = (message: string): string => {
     "Database error saving new user": "Gagal menyimpan data pengguna ke database.",
     "Rate limit exceeded": "Terlalu banyak percobaan. Silakan coba lagi nanti.",
     "User not found": "Pengguna tidak ditemukan.",
+    "User with this email not found": "Email tersebut belum terdaftar. Gunakan alamat email akun yang sudah terdaftar.",
+    "Unable to validate email address: invalid format": "Format alamat email tidak valid.",
+    "For security purposes, you can only request this after": "Demi keamanan, silakan tunggu beberapa saat sebelum mengirim permintaan lagi.",
     "Invalid token": "Token tidak valid atau sudah kadaluarsa.",
     "Email link is invalid or has expired": "Tautan email tidak valid atau sudah kadaluarsa.",
 

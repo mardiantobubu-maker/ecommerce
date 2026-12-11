@@ -1,12 +1,12 @@
 import nodemailer from "nodemailer";
 
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
+  host: process.env.SMTP_HOST?.trim(),
   port: Number(process.env.SMTP_PORT) || 587,
   secure: process.env.SMTP_SECURE === "true", // false untuk port 587
   auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASSWORD,
+    user: process.env.SMTP_USER?.trim(),
+    pass: process.env.SMTP_PASSWORD?.replace(/\s+/g, "").trim(),
   },
   tls: {
     rejectUnauthorized: false, // Menghindari masalah handshake SSL di beberapa lingkungan cloud
@@ -26,7 +26,7 @@ export const sendEmail = async ({
 }) => {
   try {
     const info = await transporter.sendMail({
-      from: `"${process.env.SMTP_FROM_NAME || "Seragam Sekolah"}" <${process.env.SMTP_USER}>`,
+      from: `"${(process.env.SMTP_FROM_NAME || "Seragam Sekolah").trim()}" <${process.env.SMTP_USER?.trim()}>`,
       to,
       subject,
       text,

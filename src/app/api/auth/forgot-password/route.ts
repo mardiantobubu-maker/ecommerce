@@ -5,8 +5,9 @@ import { sendEmail } from "@/lib/mail";
 export async function POST(request: Request) {
   try {
     const { email } = await request.json();
+    const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
-    if (!email) {
+    if (!normalizedEmail) {
       return NextResponse.json({ message: "Email is required" }, { status: 400 });
     }
 
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
     console.log("DEBUG: Detecting Origin:", origin);
     const { data, error } = await supabaseAdmin.auth.admin.generateLink({
       type: "recovery",
-      email: email,
+      email: normalizedEmail,
       options: {
         redirectTo: `${origin}/reset-password`,
       },
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
 
     // Send email using Vercel SMTP (Nodemailer)
     const emailResult = await sendEmail({
-      to: email,
+      to: normalizedEmail,
       subject: "Atur Ulang Kata Sandi - Toko Seragam Sekolah",
       html: `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">

@@ -1,5 +1,6 @@
 "use client";
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { useAppDispatch } from "@/redux/store";
@@ -23,6 +24,7 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const dispatch = useAppDispatch();
@@ -65,6 +67,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           setSession(newSession);
           setUser(newSession?.user ?? null);
           setIsProfileComplete(checkProfile(newSession?.user ?? null));
+
+          if (
+            event === "PASSWORD_RECOVERY" &&
+            typeof window !== "undefined" &&
+            window.location.pathname !== "/reset-password"
+          ) {
+            router.replace("/reset-password");
+          }
         }
       }
     );
@@ -73,7 +83,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       isMounted = false;
       authListener.subscription.unsubscribe();
     };
-  }, []);
+  }, [router]);
 
   const signOut = async () => {
     await supabase.auth.signOut();
