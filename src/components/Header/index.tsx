@@ -199,11 +199,18 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
     e.preventDefault();
     const categoryOption = options.find(opt => opt.value === selectedCategory);
     const categoryLabel = categoryOption && selectedCategory !== "0" ? categoryOption.label : "";
+    const formattedSearch = searchQuery.trim().replace(/\s+/g, '-');
+
+    if (categoryLabel) {
+      const slugRoute = CATEGORY_NAME_TO_SLUG[categoryLabel];
+      if (slugRoute) {
+        router.push(formattedSearch ? `${slugRoute}?search=${formattedSearch}` : slugRoute);
+        return;
+      }
+    }
 
     const params = new URLSearchParams();
-    if (searchQuery.trim()) {
-      // Ganti spasi dengan tanda hubung (-) untuk URL yang lebih bersih
-      const formattedSearch = searchQuery.trim().replace(/\s+/g, '-');
+    if (formattedSearch) {
       params.append("search", formattedSearch);
     }
     if (categoryLabel) {
@@ -211,7 +218,8 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
       params.append("search", formattedCategory);
     }
 
-    router.push(`/seragamsekolah?${params.toString()}`);
+    const qs = params.toString();
+    router.push(qs ? `/seragamsekolah?${qs}` : `/seragamsekolah`);
   };
 
   const mobileActions = (

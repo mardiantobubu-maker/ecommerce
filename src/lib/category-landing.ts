@@ -156,3 +156,71 @@ export const CATEGORY_NAME_TO_SLUG: Record<string, string> = {
   "Aksesori": "/aksesoris",
   "Aksesori Sekolah": "/aksesoris",
 };
+
+const ACCESSORY_CATEGORY_ALIASES = new Set([
+  "aksesoris",
+  "aksesori",
+  "aksesori sekolah",
+  "aksesoris sekolah",
+]);
+
+const KNOWN_CATEGORY_QUERIES = new Set([
+  "seragam sd",
+  "seragam smp",
+  "seragam sma",
+  "seragam pramuka",
+  "seragam batik",
+  "seragam olahraga",
+  ...ACCESSORY_CATEGORY_ALIASES,
+]);
+
+/** Extract category string from either a string value or category object. */
+export function extractCategoryName(category: unknown): string {
+  if (typeof category === "object" && category !== null && "name" in category) {
+    return String((category as { name?: unknown }).name || "");
+  }
+  return typeof category === "string" ? category : "";
+}
+
+/** Normalize category names (including Aksesoris/Aksesori variants) for comparison. */
+export function normalizeCategoryKey(categoryName: string): string {
+  const low = categoryName.trim().toLowerCase();
+  if (ACCESSORY_CATEGORY_ALIASES.has(low) || low.includes("aksesori")) {
+    return "aksesoris";
+  }
+  return low;
+}
+
+/**
+ * Match a product strictly against its assigned category (never by title text),
+ * while still supporting Aksesoris aliases and legacy Rok/Celana category labels.
+ */
+export function matchesProductCategory(
+  productCategory: unknown,
+  targetCategory: string
+): boolean {
+  const itemCat = normalizeCategoryKey(extractCategoryName(productCategory));
+  const targetCat = normalizeCategoryKey(targetCategory);
+  if (!itemCat || !targetCat) return false;
+  if (itemCat === targetCat) return true;
+
+  const isLegacyGarmentCategory =
+    itemCat.startsWith("rok ") || itemCat.startsWith("celana ");
+  if (
+    isLegacyGarmentCategory &&
+    !itemCat.includes("pramuka") &&
+    !itemCat.includes("batik") &&
+    !itemCat.includes("olahraga")
+  ) {
+    if (targetCat === "seragam sd") return /\bsd\b/.test(itemCat);
+    if (targetCat === "seragam smp") return /\bsmp\b/.test(itemCat);
+    if (targetCat === "seragam sma") return /\bsma\b/.test(itemCat);
+  }
+
+  return false;
+}
+
+/** Check whether a query string corresponds to a category filter name. */
+export function isCategorySearchQuery(query: string): boolean {
+  return KNOWN_CATEGORY_QUERIES.has(query.trim().toLowerCase());
+}

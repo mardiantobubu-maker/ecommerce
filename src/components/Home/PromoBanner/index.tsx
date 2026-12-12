@@ -32,11 +32,11 @@ const PromoBanner = () => {
         {/* Desktop Layout */}
         <div className="hidden lg:block">
           {/* promo banner big */}
-          <div 
-            className="relative z-1 overflow-hidden rounded-[10px] py-12.5 lg:py-17.5 xl:py-22.5 px-4 sm:px-7.5 lg:px-14 xl:px-19 mb-7.5 flex flex-col-reverse sm:block shadow-sm border border-gray-3"
+          <div
+            className="relative overflow-hidden rounded-[10px] py-10 lg:py-14 xl:py-16 px-7.5 lg:px-14 xl:px-19 mb-7.5 flex items-center justify-between gap-8 shadow-sm border border-gray-3"
             style={{ backgroundColor: bigBanner?.bg_color || "#F5F5F7" }}
           >
-            <div className="max-w-[550px] w-full relative z-10">
+            <div className="max-w-[550px] flex-1 min-w-0 relative z-10">
               <span className="block font-medium text-xl text-dark mb-3">
                 {bigBanner?.title}
               </span>
@@ -49,8 +49,6 @@ const PromoBanner = () => {
                 {bigBanner?.subtitle}
               </p>
 
-
-
               <Link
                 href={bigBanner?.button_link || "/seragamsekolah"}
                 className="inline-flex font-medium text-custom-sm text-white bg-blue py-[11px] px-9.5 rounded-md ease-out duration-200 hover:bg-blue-dark mt-7.5"
@@ -59,15 +57,14 @@ const PromoBanner = () => {
               </Link>
             </div>
 
-            <div className="relative sm:absolute sm:bottom-0 sm:right-4 lg:sm:right-10 z-0 sm:-z-1 mb-10 sm:mb-0 w-full sm:w-[450px] h-full flex items-center justify-center sm:justify-end">
+            <div className="relative w-[320px] xl:w-[380px] h-[260px] xl:h-[310px] flex-shrink-0">
               {normalizeImageSrc(bigBanner?.image_url) && (
                 <Image
                   src={normalizeImageSrc(bigBanner?.image_url)}
-                  alt={bigBanner.title}
-                  className="object-contain object-bottom"
-                  width={450}
-                  height={450}
-                  style={{ width: "auto", height: "auto" }}
+                  alt={bigBanner.title || "Promo Seragam"}
+                  fill
+                  sizes="(max-width: 1280px) 320px, 380px"
+                  className="object-contain object-center"
                 />
               )}
             </div>
@@ -75,29 +72,28 @@ const PromoBanner = () => {
 
           <div className="grid gap-7.5 grid-cols-2">
             {/* promo banner small 1 (Desktop) */}
-            <div 
-              className="relative z-1 overflow-hidden rounded-[10px] py-10 xl:py-16 px-4 sm:px-7.5 xl:px-10 flex flex-col sm:block shadow-sm border border-gray-3"
+            <div
+              className="relative overflow-hidden rounded-[10px] py-8 xl:py-10 px-6 xl:px-10 flex items-center justify-between gap-4 xl:gap-6 min-h-[290px] xl:min-h-[320px] shadow-sm border border-gray-3"
               style={{ backgroundColor: smallBanner1?.bg_color || "#DBF4F3" }}
             >
-              <div className="relative sm:absolute sm:top-1/2 sm:-translate-y-1/2 sm:left-3 lg:-left-6 xl:left-10 z-0 sm:-z-1 mt-6 sm:mt-0">
+              <div className="relative w-[46%] h-[230px] xl:h-[265px] flex-shrink-0">
                 {normalizeImageSrc(smallBanner1?.image_url) && (
                   <Image
                     src={normalizeImageSrc(smallBanner1?.image_url)}
-                    alt={smallBanner1.title}
-                    className="mx-auto sm:mx-0"
-                    width={200}
-                    height={200}
-                    style={{ width: "auto", height: "auto" }}
+                    alt={smallBanner1.title || "Promo Seragam"}
+                    fill
+                    sizes="(max-width: 1280px) 220px, 270px"
+                    className="object-contain object-center"
                   />
                 )}
               </div>
 
-              <div className="text-center sm:text-right relative z-10 max-w-[250px] sm:max-w-[280px] lg:max-w-[260px] xl:max-w-[320px] ml-auto">
-                <span className="block text-lg text-dark mb-1.5">
+              <div className="text-right flex-1 min-w-0 relative z-10">
+                <span className="block text-base xl:text-lg text-dark mb-1.5">
                   {smallBanner1?.subtitle}
                 </span>
 
-                <h2 className="font-bold text-xl lg:text-heading-4 text-dark mb-2.5">
+                <h2 className="font-bold text-xl lg:text-heading-4 text-dark mb-2.5 leading-tight">
                   {smallBanner1?.title}
                 </h2>
 
@@ -107,7 +103,7 @@ const PromoBanner = () => {
 
                 <Link
                   href={smallBanner1?.button_link || "/seragamsekolah"}
-                  className="inline-flex font-medium text-custom-sm text-white bg-teal py-2.5 px-8.5 rounded-md ease-out duration-200 hover:bg-teal-dark mt-9"
+                  className="inline-flex font-medium text-custom-sm text-white bg-teal py-2.5 px-7.5 xl:px-8.5 rounded-md ease-out duration-200 hover:bg-teal-dark mt-6 xl:mt-8"
                 >
                   {smallBanner1?.button_text}
                 </Link>
@@ -115,38 +111,38 @@ const PromoBanner = () => {
             </div>
 
             {/* promo banner small 2 (Desktop) */}
-            <div 
-              className="relative z-1 overflow-hidden rounded-[10px] py-10 xl:py-16 px-4 sm:px-7.5 xl:px-10 flex flex-col sm:block shadow-sm border border-gray-3"
+            <div
+              className="relative overflow-hidden rounded-[10px] py-8 xl:py-10 px-6 xl:px-10 flex items-center justify-between gap-4 xl:gap-6 min-h-[290px] xl:min-h-[320px] shadow-sm border border-gray-3"
               style={{ backgroundColor: smallBanner2?.bg_color || "#FFECE1" }}
             >
-              <div className="relative sm:absolute sm:top-1/2 sm:-translate-y-1/2 sm:right-3 lg:-right-6 xl:right-8.5 z-0 sm:-z-1 mt-6 sm:mt-0">
-                {normalizeImageSrc(smallBanner2?.image_url) && (
-                  <Image
-                    src={normalizeImageSrc(smallBanner2?.image_url)}
-                    alt={smallBanner2.title}
-                    className="mx-auto sm:mx-0"
-                    width={200}
-                    height={200}
-                    style={{ width: "auto", height: "auto" }}
-                  />
-                )}
-              </div>
-
-              <div className="relative z-10 max-w-[250px] sm:max-w-[280px] lg:max-w-[260px] xl:max-w-[320px]">
-                <span className="block text-lg text-dark mb-1.5">
+              <div className="flex-1 min-w-0 relative z-10">
+                <span className="block text-base xl:text-lg text-dark mb-1.5">
                   {smallBanner2?.subtitle}
                 </span>
 
-                <h2 className="font-bold text-xl lg:text-heading-4 text-dark mb-2.5">
-                  {smallBanner2?.title} <span className="text-orange text-[22px]">{smallBanner2?.discount_text}</span>
+                <h2 className="font-bold text-xl lg:text-heading-4 text-dark mb-2.5 leading-tight">
+                  {smallBanner2?.title}{" "}
+                  <span className="text-orange text-[22px]">{smallBanner2?.discount_text}</span>
                 </h2>
 
                 <Link
                   href={smallBanner2?.button_link || "/seragamsekolah"}
-                  className="inline-flex font-medium text-custom-sm text-white bg-orange py-2.5 px-8.5 rounded-md ease-out duration-200 hover:bg-orange-dark mt-7.5"
+                  className="inline-flex font-medium text-custom-sm text-white bg-orange py-2.5 px-7.5 xl:px-8.5 rounded-md ease-out duration-200 hover:bg-orange-dark mt-6 xl:mt-7.5"
                 >
                   {smallBanner2?.button_text}
                 </Link>
+              </div>
+
+              <div className="relative w-[42%] h-[220px] xl:h-[250px] flex-shrink-0">
+                {normalizeImageSrc(smallBanner2?.image_url) && (
+                  <Image
+                    src={normalizeImageSrc(smallBanner2?.image_url)}
+                    alt={smallBanner2.title || "Mitra Kerjasama"}
+                    fill
+                    sizes="(max-width: 1280px) 200px, 250px"
+                    className="object-contain object-center"
+                  />
+                )}
               </div>
             </div>
           </div>

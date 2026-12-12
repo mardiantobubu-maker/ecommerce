@@ -16,7 +16,13 @@ import { supabase } from "@/lib/supabase";
 import { useSearchParams } from "next/navigation";
 
 import { CATEGORIES } from "@/utils/constants";
-import type { CategoryLandingConfig } from "@/lib/category-landing";
+import {
+  extractCategoryName,
+  isCategorySearchQuery,
+  matchesProductCategory,
+  normalizeCategoryKey,
+  type CategoryLandingConfig,
+} from "@/lib/category-landing";
 const CATEGORY_ORDER = CATEGORIES;
 
 const ShopWithSidebar = ({
@@ -156,54 +162,24 @@ const ShopWithSidebar = ({
     return () => { isMounted = false; };
   }, []);
 
-  const getCategoryName = (c: any) => (typeof c === 'object' ? c?.name : c) || "";
-
-  const isAccessoryProduct = (item: any) => {
-    const itemCat = getCategoryName(item.category).toLowerCase().trim();
-    const itemTitle = (item.title || "").toLowerCase();
-    return itemCat.includes("aksesori") || itemTitle.includes("aksesori");
-  };
-
-  const matchesCategoryName = (item: any, categoryName: string) => {
-    const itemCat = getCategoryName(item.category).toLowerCase().trim();
-    const itemTitle = (item.title || "").toLowerCase();
-    const targetCat = categoryName.trim().toLowerCase();
-    const isAksesori = isAccessoryProduct(item);
-
-    if (targetCat === "seragam sd") return (itemCat.includes("sd") || itemTitle.includes("sd")) && !isAksesori;
-    if (targetCat === "seragam smp") return (itemCat.includes("smp") || itemTitle.includes("smp")) && !isAksesori;
-    if (targetCat === "seragam sma") return (itemCat.includes("sma") || itemTitle.includes("sma")) && !isAksesori;
-    if (
-      targetCat === "aksesoris" ||
-      targetCat === "aksesori" ||
-      targetCat === "aksesori sekolah" ||
-      targetCat === "aksesoris sekolah"
-    ) {
-      return isAksesori;
-    }
-
-    return itemCat === targetCat;
-  };
+  const matchesCategoryName = (item: any, categoryName: string) =>
+    matchesProductCategory(item.category, categoryName);
 
   const checkMatchesSearch = (item: any, q: string) => {
     if (!q) return true;
     const lowQ = q.toLowerCase().trim();
-    const itemTitle = (item.title || "").toLowerCase();
-    const itemCat = getCategoryName(item.category).toLowerCase().trim();
-    const isAksesori = isAccessoryProduct(item);
+    const isKnownCategory =
+      isCategorySearchQuery(lowQ) ||
+      categoriesFromDB.some(
+        (cat) => normalizeCategoryKey(cat.name) === normalizeCategoryKey(lowQ)
+      );
 
-    if (lowQ === "seragam sd") return (itemCat.includes("sd") || itemTitle.includes("sd")) && !isAksesori;
-    if (lowQ === "seragam smp") return (itemCat.includes("smp") || itemTitle.includes("smp")) && !isAksesori;
-    if (lowQ === "seragam sma") return (itemCat.includes("sma") || itemTitle.includes("sma")) && !isAksesori;
-    if (
-      lowQ === "aksesoris" ||
-      lowQ === "aksesori" ||
-      lowQ === "aksesori sekolah" ||
-      lowQ === "aksesoris sekolah"
-    ) {
-      return isAksesori;
+    if (isKnownCategory) {
+      return matchesCategoryName(item, lowQ);
     }
 
+    const itemTitle = (item.title || "").toLowerCase();
+    const itemCat = extractCategoryName(item.category).toLowerCase().trim();
     return itemTitle.includes(lowQ) || itemCat.includes(lowQ);
   };
 

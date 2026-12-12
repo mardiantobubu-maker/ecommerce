@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { normalizeCategoryKey } from "@/lib/category-landing";
 
 const CategoryItem = ({ category, isSelected, toggleCategory }) => {
   return (
@@ -52,8 +53,15 @@ const CategoryDropdown = ({ categories, selectedCategories, setSelectedCategorie
   const [toggleDropdown, setToggleDropdown] = useState(true);
 
   const handleToggleCategory = (categoryName: string) => {
-    if (selectedCategories.includes(categoryName)) {
-      setSelectedCategories(selectedCategories.filter(c => c !== categoryName));
+    const targetKey = normalizeCategoryKey(categoryName);
+    const alreadySelected = selectedCategories.some(
+      (c) => normalizeCategoryKey(c) === targetKey
+    );
+
+    if (alreadySelected) {
+      setSelectedCategories(
+        selectedCategories.filter((c) => normalizeCategoryKey(c) !== targetKey)
+      );
     } else {
       setSelectedCategories([...selectedCategories, categoryName]);
     }
@@ -106,7 +114,9 @@ const CategoryDropdown = ({ categories, selectedCategories, setSelectedCategorie
           <CategoryItem 
             key={key} 
             category={category} 
-            isSelected={selectedCategories.includes(category.name)}
+            isSelected={selectedCategories.some(
+              (c) => normalizeCategoryKey(c) === normalizeCategoryKey(category.name)
+            )}
             toggleCategory={() => handleToggleCategory(category.name)}
           />
         ))}
