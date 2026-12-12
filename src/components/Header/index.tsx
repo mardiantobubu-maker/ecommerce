@@ -31,6 +31,17 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
   const { session, signOut } = useAuth();
   const [userLocation, setUserLocation] = useState<string>("Indonesia");
   const [showLocationModal, setShowLocationModal] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+
+  const userAvatarUrl =
+    session?.user?.user_metadata?.custom_avatar_url ||
+    session?.user?.user_metadata?.avatar_url ||
+    session?.user?.user_metadata?.picture ||
+    "";
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [userAvatarUrl]);
 
   // Fungsi untuk mendapatkan koordinat → nama kota
   const fetchCityFromCoords = async (latitude: number, longitude: number) => {
@@ -359,21 +370,17 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
                 <div className="flex items-center gap-3">
                   <div className="hidden xl:flex items-center gap-2.5">
                     <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-blue/20 bg-blue/5 flex items-center justify-center transition-all hover:border-blue/50">
-                      {session ? (
-                        session.user.user_metadata?.custom_avatar_url || session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture ? (
-                          <Image
-                            src={session.user.user_metadata.custom_avatar_url || session.user.user_metadata.avatar_url || session.user.user_metadata.picture}
-                            alt="Profile"
-                            width={40}
-                            height={40}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3C50E0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                          </svg>
-                        )
+                      {session && userAvatarUrl && !avatarError ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={userAvatarUrl}
+                          alt="Profile"
+                          width={40}
+                          height={40}
+                          referrerPolicy="no-referrer"
+                          onError={() => setAvatarError(true)}
+                          className="w-full h-full object-cover"
+                        />
                       ) : (
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3C50E0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>

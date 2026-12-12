@@ -54,13 +54,14 @@ const MyAccountContent = () => {
     const user = data?.user;
 
     if (user) {
+      setPhotoError(false);
       setProfile({
-        name: user.user_metadata?.full_name || "",
+        name: user.user_metadata?.full_name || user.user_metadata?.name || "",
         email: user.email || "",
         companyName: user.user_metadata?.company_name || "",
         businessType: user.user_metadata?.business_type || "",
         whatsapp: user.user_metadata?.whatsapp || "",
-        photo: user.user_metadata?.custom_avatar_url || user.user_metadata?.avatar_url || "",
+        photo: user.user_metadata?.custom_avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture || "",
         storePhoto: user.user_metadata?.store_photo_url || "",
         joinedDate: new Date(user.created_at).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
       });
@@ -185,12 +186,12 @@ const MyAccountContent = () => {
     e.preventDefault();
     setLoading(true);
 
+    const { data: { user: currentUser } } = await supabase.auth.getUser();
     let finalAvatarUrl = profile.photo;
 
     // 1. Upload Avatar (Profile Photo)
     if (tempPhotoFile) {
       const fileExt = tempPhotoFile.name.split('.').pop();
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
       const fileName = `avatar-${currentUser?.id}-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
@@ -211,8 +212,7 @@ const MyAccountContent = () => {
     // 2. Upload Store Photo
     if (tempStorePhotoFile) {
       const fileExt = tempStorePhotoFile.name.split('.').pop();
-      const { data: { user: currentUser2 } } = await supabase.auth.getUser();
-      const fileName = `store-${currentUser2?.id}-${Date.now()}.${fileExt}`;
+      const fileName = `store-${currentUser?.id}-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('avatar')
@@ -227,9 +227,13 @@ const MyAccountContent = () => {
       finalStorePhotoUrl = urlData.publicUrl;
     }
 
+    const trimmedEmail = profile.email.trim();
+    const shouldUpdateEmail =
+      Boolean(trimmedEmail) &&
+      trimmedEmail.toLowerCase() !== (currentUser?.email || "").trim().toLowerCase();
 
     const { error } = await supabase.auth.updateUser({
-      email: profile.email,
+      ...(shouldUpdateEmail ? { email: trimmedEmail } : {}),
       data: {
         full_name: profile.name,
         company_name: profile.companyName,
@@ -242,20 +246,18 @@ const MyAccountContent = () => {
 
     // Sync to public.profiles table for Admin visibility
     // Kolom avatar_url & store_photo_url ditambahkan via supabase_fix_photo_upload.sql
-    if (!error) {
+    if (!error && currentUser) {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          await supabase.from('profiles').upsert({
-            id: user.id,
-            full_name: profile.name,
-            company_name: profile.companyName,
-            business_type: profile.businessType,
-            whatsapp: profile.whatsapp,
-            ...(finalStorePhotoUrl && { store_photo_url: finalStorePhotoUrl }),
-            ...(finalAvatarUrl && { avatar_url: finalAvatarUrl }),
-          }, { onConflict: 'id' });
-        }
+        await supabase.from('profiles').upsert({
+          id: currentUser.id,
+          full_name: profile.name,
+          ...(trimmedEmail && { email: trimmedEmail }),
+          company_name: profile.companyName,
+          business_type: profile.businessType,
+          whatsapp: profile.whatsapp,
+          ...(finalStorePhotoUrl && { store_photo_url: finalStorePhotoUrl }),
+          ...(finalAvatarUrl && { avatar_url: finalAvatarUrl }),
+        }, { onConflict: 'id' });
       } catch (profileSyncErr) {
         // Jangan block save utama jika sync profiles gagal
         console.warn('profiles sync warning:', profileSyncErr);
@@ -559,6 +561,7 @@ const MyAccountContent = () => {
                           <img
                             src={tempPhoto || profile.photo}
                             alt="Profile photo"
+                            referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
                             onError={() => setPhotoError(true)}
                           />

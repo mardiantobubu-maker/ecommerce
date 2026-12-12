@@ -26,12 +26,14 @@ const OAuthSuccessHandler = () => {
         .from("profiles")
         .select("company_name, whatsapp")
         .eq("id", user.id)
-        .single();
+        .maybeSingle();
 
       if (!isMounted) return;
 
       // Jika data penting masih kosong, tampilkan modal
-      const isIncomplete = !profile?.company_name || !profile?.whatsapp;
+      const hasCompany = Boolean(profile?.company_name || user.user_metadata?.company_name);
+      const hasWhatsapp = Boolean(profile?.whatsapp || user.user_metadata?.whatsapp);
+      const isIncomplete = !hasCompany || !hasWhatsapp;
       
       const alreadyShown = sessionStorage.getItem("oauth_modal_shown");
       if (isIncomplete && !alreadyShown) {
@@ -75,7 +77,7 @@ const OAuthSuccessHandler = () => {
           <button
             onClick={() => {
               setShowModal(false);
-              router.push("/dashboard/settings");
+              router.push("/my-account?tab=account-details");
             }}
             className="w-full bg-gray-1 text-dark font-black py-4 px-6 rounded-xl border border-gray-3 hover:bg-gray-2 active:scale-[0.98] transition-all uppercase tracking-widest text-xs"
           >
