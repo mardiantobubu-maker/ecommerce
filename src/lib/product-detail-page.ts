@@ -121,34 +121,35 @@ export async function loadProductPageData({
     .from("testimonials")
     .select("name, rating, comment, created_at")
     .eq("product_id", product.id)
-    .order("created_at", { ascending: false })
-    .limit(10);
+    .order("created_at", { ascending: false });
 
   const initialProduct = normalizeProduct(product);
   const seoDetails = buildProductSeoDetails(initialProduct);
-  const formattedReviews = (testimonialsData || [])
-    .filter((r: any) => r.name && r.rating > 0 && r.comment)
+  const allValidReviews = (testimonialsData || [])
     .map((r: any) => ({
-      author: r.name,
+      author: String(r.name || "").trim(),
       rating: Number(r.rating),
-      comment: r.comment,
+      comment: String(r.comment || "").replace(/\s+/g, " ").trim(),
       datePublished: r.created_at
         ? new Date(r.created_at).toISOString().split("T")[0]
         : undefined,
-    }));
+    }))
+    .filter((r) => Boolean(r.author) && r.rating >= 1 && r.rating <= 5 && Boolean(r.comment));
+
+  const formattedReviews = allValidReviews.slice(0, 10);
 
   const reviewCount =
-    formattedReviews.length > 0
-      ? formattedReviews.length
+    allValidReviews.length > 0
+      ? allValidReviews.length
       : Number(product.reviews || 0);
   const ratingValue =
-    formattedReviews.length > 0
+    allValidReviews.length > 0
       ? Number(
           (
-            formattedReviews.reduce(
-              (sum: number, r: any) => sum + r.rating,
+            allValidReviews.reduce(
+              (sum: number, r) => sum + r.rating,
               0
-            ) / formattedReviews.length
+            ) / allValidReviews.length
           ).toFixed(1)
         )
       : Number(product.rating || 0);

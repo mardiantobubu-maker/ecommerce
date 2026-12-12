@@ -10,6 +10,32 @@ const AdminTestimonials = () => {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
+  const [showUnreviewedProducts, setShowUnreviewedProducts] = useState(false);
+
+  const reviewedProductIds = new Set(
+    testimonials
+      .filter((t) => t.product_id)
+      .map((t) => Number(t.product_id))
+  );
+  const unreviewedProducts = products.filter(
+    (p) => !reviewedProductIds.has(Number(p.id))
+  );
+
+  const startNewReviewForProduct = (productId: number) => {
+    setEditingItem(null);
+    setFormData({
+      name: "",
+      role: "Pembeli Terverifikasi",
+      comment: "",
+      rating: "5",
+      image_url: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100",
+      product_id: String(productId),
+    });
+    setShowForm(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const [formData, setFormData] = useState({
     name: "",
@@ -182,6 +208,53 @@ const AdminTestimonials = () => {
           {showForm ? "Batal" : "+ Tambah Testimoni"}
         </button>
       </div>
+
+      {!loading && products.length > 0 && (
+        <div className="mb-8 p-5 bg-blue/5 border border-blue/20 rounded-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-bold text-dark">
+                Cakupan Ulasan Produk (Rich Results / Search Console):{" "}
+                <span className="text-blue">
+                  {products.length - unreviewedProducts.length} / {products.length} produk
+                </span>{" "}
+                sudah memiliki ulasan
+              </p>
+              <p className="text-xs text-dark-4 mt-1">
+                {unreviewedProducts.length > 0
+                  ? `${unreviewedProducts.length} produk belum memiliki ulasan pembeli sehingga kolom review & aggregateRating di Search Console masih kosong (peringatan non-kritis). Tambahkan hanya ulasan nyata dari pembeli.`
+                  : "Semua produk sudah memiliki minimal 1 ulasan pembeli."}
+              </p>
+            </div>
+            {unreviewedProducts.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowUnreviewedProducts((prev) => !prev)}
+                className="text-xs font-bold text-blue hover:underline whitespace-nowrap text-left sm:text-right"
+              >
+                {showUnreviewedProducts
+                  ? "Sembunyikan Daftar"
+                  : `Lihat ${unreviewedProducts.length} Produk Belum Diulas`}
+              </button>
+            )}
+          </div>
+
+          {showUnreviewedProducts && unreviewedProducts.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-blue/15 flex flex-wrap gap-2">
+              {unreviewedProducts.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => startNewReviewForProduct(p.id)}
+                  className="text-xs bg-white border border-gray-3 hover:border-blue hover:text-blue px-3 py-1.5 rounded-lg font-medium transition-colors"
+                >
+                  + {p.title}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {showForm && (
         <form onSubmit={handleSubmit} className="mb-12 p-8 bg-gray-1 rounded-xl border border-gray-3">
