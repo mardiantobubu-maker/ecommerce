@@ -1,7 +1,47 @@
 import React from "react";
-import toast from "react-hot-toast";
+import CameraProofCapture from "./CameraProofCapture";
 
 const OrderDetails = ({ orderItem, toggleModal }: any) => {
+  const handleUploadProof = async (file: Blob) => {
+    const { supabase } = await import("@/lib/supabase");
+    const toast = (await import("react-hot-toast")).default;
+
+    const loadingToast = toast.loading("Sedang mengunggah bukti...");
+
+    try {
+      const fileName = `payment-proofs/${orderItem.orderId}-${Date.now()}.jpg`;
+      const { data, error } = await supabase.storage
+        .from('payment-proofs')
+        .upload(fileName, file, { contentType: 'image/jpeg' });
+
+      if (error) throw error;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('payment-proofs')
+        .getPublicUrl(data.path);
+
+      const { error: updateError } = await supabase
+        .from('orders')
+        .update({ payment_proof: publicUrl })
+        .eq('id', orderItem.orderId);
+
+      if (updateError) throw updateError;
+
+      toast.dismiss(loadingToast);
+
+      // Clear the ID from URL to prevent auto-pop on next refresh
+      const url = new URL(window.location.href);
+      url.searchParams.delete('id');
+      window.history.replaceState({}, '', url.pathname + url.search);
+
+      // Close modal automatically
+      if (toggleModal) toggleModal(false);
+    } catch (err: any) {
+      toast.dismiss(loadingToast);
+      toast.error("Gagal mengunggah: " + err.message);
+      throw err;
+    }
+  };
   return (
     <>
       <div className="items-center justify-between py-4.5 px-7.5 hidden md:flex ">
@@ -183,63 +223,7 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
           )}
 
           <div className="mt-5">
-            <label 
-              htmlFor={`upload-proof-${orderItem.orderId}`}
-              className="w-full inline-flex items-center justify-center gap-3 bg-blue py-4 px-8 rounded-xl text-white text-base font-black cursor-pointer hover:bg-blue-dark transition-all shadow-lg active:scale-[0.98] group"
-            >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="group-hover:scale-110 transition-transform">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
-              </svg>
-              <span>Ambil foto</span>
-              <input 
-                id={`upload-proof-${orderItem.orderId}`}
-                type="file" 
-                className="hidden" 
-                accept="image/*"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  
-                  const { supabase } = await import("@/lib/supabase");
-                  const toast = (await import("react-hot-toast")).default;
-                  
-                  const loadingToast = toast.loading("Sedang mengunggah bukti...");
-                  
-                  try {
-                    const fileName = `payment-proofs/${orderItem.orderId}-${Date.now()}`;
-                    const { data, error } = await supabase.storage
-                      .from('payment-proofs')
-                      .upload(fileName, file);
-                      
-                    if (error) throw error;
-                    
-                    const { data: { publicUrl } } = supabase.storage
-                      .from('payment-proofs')
-                      .getPublicUrl(data.path);
-                      
-                    const { error: updateError } = await supabase
-                      .from('orders')
-                      .update({ payment_proof: publicUrl })
-                      .eq('id', orderItem.orderId);
-                      
-                    if (updateError) throw updateError;
-                    
-                    toast.dismiss(loadingToast);
-                    
-                    // Clear the ID from URL to prevent auto-pop on next refresh
-                    const url = new URL(window.location.href);
-                    url.searchParams.delete('id');
-                    window.history.replaceState({}, '', url.pathname + url.search);
-
-                    // Close modal automatically
-                    if (toggleModal) toggleModal(false);
-                  } catch (err: any) {
-                    toast.dismiss(loadingToast);
-                    toast.error("Gagal mengunggah: " + err.message);
-                  }
-                }}
-              />
-            </label>
+            <CameraProofCapture onUpload={handleUploadProof} />
             <div className="flex items-center gap-2 mt-3 text-dark-5">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
