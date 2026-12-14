@@ -39,9 +39,53 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
     session?.user?.user_metadata?.picture ||
     "";
 
+  const userDisplayName =
+    session?.user?.user_metadata?.full_name ||
+    session?.user?.user_metadata?.name ||
+    session?.user?.email?.split("@")[0] ||
+    "Profil Saya";
+
+  const userInitial = (
+    session?.user?.user_metadata?.full_name ||
+    session?.user?.user_metadata?.name ||
+    session?.user?.email ||
+    "P"
+  )
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+
   useEffect(() => {
     setAvatarError(false);
   }, [userAvatarUrl]);
+
+  const renderAccountAvatar = () => (
+    <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-blue/20 bg-blue/5 flex items-center justify-center transition-all hover:border-blue/50 shrink-0">
+      {session ? (
+        userAvatarUrl && !avatarError ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={userAvatarUrl}
+            alt={userDisplayName}
+            width={40}
+            height={40}
+            referrerPolicy="no-referrer"
+            onError={() => setAvatarError(true)}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <span className="w-full h-full bg-blue text-white font-bold text-base flex items-center justify-center uppercase select-none">
+            {userInitial}
+          </span>
+        )
+      ) : (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3C50E0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      )}
+    </div>
+  );
 
   // Fungsi untuk mendapatkan koordinat → nama kota
   const fetchCityFromCoords = async (latitude: number, longitude: number) => {
@@ -377,25 +421,12 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
               <div className="flex w-full lg:w-auto justify-between items-center gap-3">
                 <div className="flex items-center gap-3">
                   <div className="hidden xl:flex items-center gap-2.5">
-                    <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-blue/20 bg-blue/5 flex items-center justify-center transition-all hover:border-blue/50">
-                      {session && userAvatarUrl && !avatarError ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={userAvatarUrl}
-                          alt="Profile"
-                          width={40}
-                          height={40}
-                          referrerPolicy="no-referrer"
-                          onError={() => setAvatarError(true)}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3C50E0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                          <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                      )}
-                    </div>
+                    <Link
+                      href={session ? "/my-account" : "/signin"}
+                      aria-label={session ? "Profil Saya" : "Masuk ke Akun"}
+                    >
+                      {renderAccountAvatar()}
+                    </Link>
 
                     <div>
                       <span className="block text-2xs text-dark-4 uppercase">
@@ -404,7 +435,7 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
                       <div className="font-medium text-custom-sm text-dark whitespace-nowrap">
                         {session ? (
                           <Link href="/my-account" className="hover:text-blue transition-colors">
-                            {session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || "Profil Saya"}
+                            {userDisplayName}
                           </Link>
                         ) : (
                           <div className="flex items-center gap-1">
@@ -704,14 +735,12 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
               </div>
 
               <Link
-                href="/signin"
+                href={session ? "/my-account" : "/signin"}
                 onClick={() => setNavigationOpen(false)}
                 className="flex items-center gap-3 p-2 text-dark text-custom-sm font-semibold hover:text-blue transition-colors"
               >
-                <div className="w-10 h-10 rounded-full bg-blue/5 flex items-center justify-center text-blue">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
-                </div>
-                <span>Masuk / Daftar</span>
+                {renderAccountAvatar()}
+                <span>{session ? userDisplayName : "Masuk / Daftar"}</span>
               </Link>
             </li>
           </ul>

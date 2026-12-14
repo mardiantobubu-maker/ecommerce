@@ -566,10 +566,9 @@ const MyAccountContent = () => {
                             onError={() => setPhotoError(true)}
                           />
                         ) : (
-                          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3C50E0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                          </svg>
+                          <span className="w-full h-full bg-blue text-white font-bold text-3xl flex items-center justify-center uppercase select-none">
+                            {(profile.name || profile.email || "P").trim().charAt(0).toUpperCase()}
+                          </span>
                         )}
                       </div>
                       <button type="button" onClick={() => fileInputRef.current?.click()} className="text-blue text-sm font-bold hover:underline">Ubah Foto</button>
