@@ -3,11 +3,14 @@ import React from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useAppSelector } from "@/redux/store";
+import { useAuth } from "@/app/context/AuthContext";
+import UserAvatar from "./UserAvatar";
 
 const BottomNav = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const wishlistItems = useAppSelector((state) => state.wishlistReducer.items);
+  const { session } = useAuth();
 
   const navItems = [
     {
@@ -60,12 +63,20 @@ const BottomNav = () => {
     },
     {
       name: "Akun",
-      href: "/my-account",
+      href: session ? "/my-account" : "/signin",
       icon: (isActive: boolean) => (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill={isActive ? "currentColor" : "none"} stroke="currentColor" strokeWidth={isActive ? "1" : "2"} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-          <circle cx="12" cy="7" r="4"></circle>
-        </svg>
+        <UserAvatar
+          user={session?.user}
+          sizePx={24}
+          className={`w-6 h-6 ring-2 transition-all ${isActive ? "ring-blue" : "ring-blue/20"}`}
+          initialClassName="text-[11px]"
+          fallbackIcon={
+            <svg width="24" height="24" viewBox="0 0 24 24" fill={isActive ? "currentColor" : "none"} stroke="currentColor" strokeWidth={isActive ? "1" : "2"} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          }
+        />
       ),
     },
   ];
@@ -80,7 +91,9 @@ const BottomNav = () => {
           const currentTab = searchParams.get("tab");
           const isActive = item.href.includes("tab=")
             ? (pathname === item.href.split("?")[0] && currentTab === item.href.split("=")[1])
-            : (pathname === item.href && (item.name !== "Akun" || !currentTab)) || (item.name === "Akun" && pathname === "/signin");
+            : item.name === "Akun"
+              ? ((pathname === "/my-account" && !currentTab) || pathname === "/signin")
+              : pathname === item.href;
 
           return (
             <li key={idx} className="flex-1">

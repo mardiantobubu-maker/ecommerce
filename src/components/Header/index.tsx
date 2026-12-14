@@ -15,6 +15,7 @@ import dynamic from "next/dynamic";
 const NotificationDropdown = dynamic(() => import("./NotificationDropdown"), { ssr: false });
 const LocationPermissionModal = dynamic(() => import("./LocationPermissionModal"), { ssr: false });
 import { supabase } from "@/lib/supabase";
+import UserAvatar, { getUserDisplayInfo } from "@/components/Common/UserAvatar";
 
 import { CATEGORIES } from "@/utils/constants";
 import { CATEGORY_NAME_TO_SLUG } from "@/lib/category-landing";
@@ -31,60 +32,24 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
   const { session, signOut } = useAuth();
   const [userLocation, setUserLocation] = useState<string>("Indonesia");
   const [showLocationModal, setShowLocationModal] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
 
-  const userAvatarUrl =
-    session?.user?.user_metadata?.custom_avatar_url ||
-    session?.user?.user_metadata?.avatar_url ||
-    session?.user?.user_metadata?.picture ||
-    "";
-
-  const userDisplayName =
-    session?.user?.user_metadata?.full_name ||
-    session?.user?.user_metadata?.name ||
-    session?.user?.email?.split("@")[0] ||
-    "Profil Saya";
-
-  const userInitial = (
-    session?.user?.user_metadata?.full_name ||
-    session?.user?.user_metadata?.name ||
-    session?.user?.email ||
-    "P"
-  )
-    .trim()
-    .charAt(0)
-    .toUpperCase();
-
-  useEffect(() => {
-    setAvatarError(false);
-  }, [userAvatarUrl]);
+  const { displayName: userDisplayName } = getUserDisplayInfo(session?.user);
 
   const renderAccountAvatar = () => (
-    <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-blue/20 bg-blue/5 flex items-center justify-center transition-all hover:border-blue/50 shrink-0">
-      {session ? (
-        userAvatarUrl && !avatarError ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={userAvatarUrl}
-            alt={userDisplayName}
-            width={40}
-            height={40}
-            referrerPolicy="no-referrer"
-            onError={() => setAvatarError(true)}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <span className="w-full h-full bg-blue text-white font-bold text-base flex items-center justify-center uppercase select-none">
-            {userInitial}
-          </span>
-        )
-      ) : (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3C50E0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-          <circle cx="12" cy="7" r="4"></circle>
-        </svg>
-      )}
-    </div>
+    <UserAvatar
+      user={session?.user}
+      sizePx={40}
+      className="w-10 h-10 border-2 border-blue/20 bg-blue/5 transition-all hover:border-blue/50"
+      initialClassName="text-base"
+      fallbackIcon={
+        <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-blue/20 bg-blue/5 flex items-center justify-center transition-all hover:border-blue/50 shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3C50E0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
+      }
+    />
   );
 
   // Fungsi untuk mendapatkan koordinat → nama kota
