@@ -262,7 +262,7 @@ const AdminProductSpecifications = () => {
                     disabled={saving}
                     className="bg-blue text-white py-2.5 px-6 rounded-lg font-bold text-sm hover:bg-blue-dark transition-all disabled:opacity-50 shrink-0"
                   >
-                    {saving ? "Menyimpan..." : "Simpan ke Database"}
+                    {saving ? "Menyimpan..." : "Simpan"}
                   </button>
                 </div>
 

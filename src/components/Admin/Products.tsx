@@ -5,15 +5,6 @@ import { adminDb, revalidateProductCaches } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { formatRupiah, getDiscountTiers, calculateKodiPrice, KODI_SIZE } from "@/utils/kodiPricing";
-import {
-  buildProductSeoDetails,
-  buildSpecificationsPayload,
-  parseProductSpecifications,
-  ProductSpecifications,
-} from "@/lib/product-seo";
-import ProductSpecificationsEditor, {
-  ExtendedDescriptionField,
-} from "./ProductSpecificationsEditor";
 
 import { CATEGORIES, COLOR_OPTIONS, SIZE_OPTIONS, VARIATION_OPTIONS } from "@/utils/constants";
 
@@ -95,9 +86,7 @@ const AdminProducts = () => {
     weight: "250",
     profit_margin: "",
     profit_margin_panjang: "",
-    size_prices: {} as any,
-    specifications: {} as ProductSpecifications,
-    extended_description: ""
+    size_prices: {} as any
   };
 
   const [formData, setFormData] = useState(initialFormData);
@@ -232,23 +221,8 @@ const AdminProducts = () => {
       const parsedPrice = formData.price ? (parseFloat(formData.price.replace(/\./g, '')) / KODI_SIZE) : 0;
       const parsedDiscounted = formData.discounted_price ? (parseFloat(formData.discounted_price.replace(/\./g, '')) / KODI_SIZE) : null;
 
-      const defaultExtendedDescription = buildProductSeoDetails({
-        title: formData.title,
-        category: formData.category,
-        gender: formData.gender,
-        colors: parsedColors,
-        sizes: parsedSizes,
-        sleeves: parsedSleeves,
-        stock: parsedStock,
-        price: parsedPrice,
-        discountedPrice: parsedDiscounted || 0,
-        specifications: {},
-      }).paragraphs.join("\n\n");
-
-      const { extended_description: _unusedExt, ...restFormData } = formData;
-
       const productData = {
-        ...restFormData,
+        ...formData,
         price: parsedPrice,
         discounted_price: parsedDiscounted,
         price_panjang: formData.price_panjang ? (parseFloat(formData.price_panjang.replace(/\./g, '')) / KODI_SIZE) : null,
@@ -270,12 +244,7 @@ const AdminProducts = () => {
             return varAcc;
           }, {} as any);
           return acc;
-        }, {} as any),
-        specifications: buildSpecificationsPayload(
-          formData.specifications,
-          formData.extended_description || "",
-          defaultExtendedDescription
-        )
+        }, {} as any)
       };
 
       let error: { message: string } | null = null;
@@ -341,27 +310,11 @@ const AdminProducts = () => {
       weight: "250",
       profit_margin: "",
       profit_margin_panjang: "",
-      size_prices: {},
-      specifications: {},
-      extended_description: ""
+      size_prices: {}
     });
   };
 
   const buildFormFromProduct = (p: any, isCopy = false) => {
-    const { specsMap, extendedDescription } = parseProductSpecifications(p.specifications);
-    const defaultExt = buildProductSeoDetails({
-      title: isCopy ? `${p.title} (Copy)` : p.title,
-      category: p.category,
-      gender: p.gender || "Uniseks",
-      colors: p.colors || [],
-      sizes: p.sizes || [],
-      sleeves: p.sleeves || [],
-      stock: p.stock || 0,
-      price: p.price || 0,
-      discountedPrice: p.discounted_price || p.price || 0,
-      specifications: {},
-    }).paragraphs.join("\n\n");
-
     setFormData({
       title: isCopy ? `${p.title} (Copy)` : p.title,
       category: p.category,
@@ -383,8 +336,6 @@ const AdminProducts = () => {
       profit_margin: p.discounted_price ? (p.profit_margin?.toString() || "") : "",
       profit_margin_panjang: p.discounted_price_panjang ? (p.profit_margin_panjang?.toString() || "") : "",
       size_prices: p.size_prices || {},
-      specifications: specsMap,
-      extended_description: extendedDescription || defaultExt,
     });
 
     const savedPrices = p.size_prices || {};
@@ -832,44 +783,6 @@ const AdminProducts = () => {
                 className="p-3 border border-gray-3 rounded-md outline-none focus:border-blue"
               ></textarea>
             </div>
-
-            {(() => {
-              const currentProductContext = {
-                title: formData.title,
-                category: formData.category,
-                gender: formData.gender,
-                colors: formData.colors.split(";").map((s: string) => s.trim()).filter(Boolean),
-                sizes: formData.sizes.split(";").map((s: string) => s.trim()).filter(Boolean),
-                sleeves: formData.sleeves.split(";").map((s: string) => s.trim()).filter(Boolean),
-                stock: (parseInt(String(formData.stock || "0").replace(/\./g, "")) || 0) * KODI_SIZE,
-                price: formData.price ? parseFloat(formData.price.replace(/\./g, "")) / KODI_SIZE : 0,
-                discountedPrice: formData.discounted_price ? parseFloat(formData.discounted_price.replace(/\./g, "")) / KODI_SIZE : 0,
-              };
-
-              return (
-                <>
-                  <div className="md:col-span-2">
-                    <ExtendedDescriptionField
-                      value={formData.extended_description || ""}
-                      productContext={currentProductContext}
-                      onChange={(nextVal) =>
-                        setFormData({ ...formData, extended_description: nextVal })
-                      }
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <ProductSpecificationsEditor
-                      specifications={formData.specifications || {}}
-                      productContext={currentProductContext}
-                      onChange={(nextSpecs) =>
-                        setFormData({ ...formData, specifications: nextSpecs })
-                      }
-                      showPreview={false}
-                    />
-                  </div>
-                </>
-              );
-            })()}
 
             <div className="flex flex-col gap-2">
               <label className="text-sm font-medium text-dark-4">Berat Produk (Gram)</label>
