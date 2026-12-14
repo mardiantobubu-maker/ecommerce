@@ -39,7 +39,7 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
     <UserAvatar
       user={session?.user}
       sizePx={40}
-      className="w-10 h-10 border-2 border-blue/20 bg-blue/5 transition-all hover:border-blue/50"
+      className="w-10 h-10"
       initialClassName="text-base"
       fallbackIcon={
         <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-blue/20 bg-blue/5 flex items-center justify-center transition-all hover:border-blue/50 shrink-0">

@@ -68,7 +68,7 @@ const BottomNav = () => {
         <UserAvatar
           user={session?.user}
           sizePx={24}
-          className={`w-6 h-6 ring-2 transition-all ${isActive ? "ring-blue" : "ring-blue/20"}`}
+          className="w-6 h-6"
           initialClassName="text-[11px]"
           fallbackIcon={
             <svg width="24" height="24" viewBox="0 0 24 24" fill={isActive ? "currentColor" : "none"} stroke="currentColor" strokeWidth={isActive ? "1" : "2"} strokeLinecap="round" strokeLinejoin="round">
