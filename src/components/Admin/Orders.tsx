@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
+import { playNotificationChime } from "@/utils/notificationSound";
 import { translateError } from "@/lib/error-translator";
 
 const AdminOrders = () => {
@@ -83,10 +84,7 @@ const AdminOrders = () => {
                 fontWeight: 'bold'
               }
             });
-            try {
-              const audio = new Audio('/sounds/notification.mp3');
-              audio.play().catch(() => {});
-            } catch (e) {}
+            playNotificationChime(0.25);
           }
           
           fetchOrdersSafe(true);

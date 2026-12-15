@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Product } from "@/types/product";
 import { useModalContext } from "@/app/context/QuickViewModalContext";
 import { updateQuickView } from "@/redux/features/quickView-slice";
@@ -14,6 +14,15 @@ import { normalizeImageSrc } from "@/lib/image-url";
 import { getProductPath } from "@/lib/product-url";
 
 const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: boolean }) => {
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const imageSrc = normalizeImageSrc(item.imgs?.previews?.[0], "/images/products/terbaru-seragam-sd.png");
+
+  useEffect(() => {
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setImgLoaded(true);
+    }
+  }, [imageSrc]);
   const { openModal } = useModalContext();
 
   const dispatch = useAppDispatch();
@@ -59,19 +68,25 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
 
   return (
     <div className="group bg-white transition-all hover:shadow-xl rounded-[10px] p-3 pb-6 border border-transparent hover:border-gray-100">
-      <div className="relative aspect-square w-full bg-white rounded-[8px] mb-4">
+      <div className="relative aspect-square w-full bg-white rounded-[8px] mb-4 overflow-hidden">
+        {!imgLoaded && (
+          <div className="absolute inset-4 rounded-[8px] bg-gray-100 animate-pulse pointer-events-none" />
+        )}
         <Link
             href={getProductPath(item.id, item.title)}
           onClick={handleProductDetails}
           className="w-full h-full flex items-center justify-center"
         >
           <Image 
-            src={normalizeImageSrc(item.imgs?.previews?.[0], "/images/products/terbaru-seragam-sd.png")} 
+            ref={imgRef}
+            src={imageSrc} 
             alt={item.title} 
             width={400} 
             height={400} 
             priority={priority}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
+            onLoad={() => setImgLoaded(true)}
+            onError={() => setImgLoaded(true)}
             className="object-contain"
           />
         </Link>

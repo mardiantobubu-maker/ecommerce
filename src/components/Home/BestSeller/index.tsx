@@ -98,8 +98,8 @@ const BestSeller = ({ initialBestSellers }: { initialBestSellers?: Product[] }) 
             ))
           ) : products.length > 0 ? (
             products.map((item, key) => (
-              <div key={key}>
-                <SingleItem item={item} />
+              <div key={item.id ?? key}>
+                <SingleItem item={item} priority={key < 2} />
               </div>
             ))
           ) : (

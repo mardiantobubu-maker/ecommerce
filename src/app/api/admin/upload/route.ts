@@ -20,11 +20,12 @@ export async function POST(req: Request) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    const { data, error } = await supabaseAdmin.storage
+    const { error } = await supabaseAdmin.storage
       .from(bucket)
       .upload(path, buffer, {
         contentType: file.type,
-        upsert: true
+        cacheControl: "31536000",
+        upsert: true,
       });
 
     if (error) throw error;

@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
+import { playNotificationChime } from "@/utils/notificationSound";
 
 interface NotificationItem {
   id: string;
@@ -23,19 +24,10 @@ const NotificationDropdown = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [shouldWiggle, setShouldWiggle] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const suppressPollRef = useRef(false);
 
-  // Initialize audio on mount
-  useEffect(() => {
-    audioRef.current = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
-    audioRef.current.volume = 0.5;
-  }, []);
-
   const playNotificationSound = () => {
-    if (audioRef.current) {
-      audioRef.current.play().catch(err => console.warn("Audio play failed:", err));
-    }
+    playNotificationChime(0.25);
   };
 
   const triggerWiggle = () => {

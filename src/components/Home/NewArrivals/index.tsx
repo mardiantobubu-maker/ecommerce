@@ -100,8 +100,8 @@ const NewArrival = ({ initialNewArrivals }: { initialNewArrivals?: Product[] }) 
             ))
           ) : products.length > 0 ? (
             products.map((item, key) => (
-              <div key={key}>
-                <ProductItem item={item} />
+              <div key={item.id ?? key}>
+                <ProductItem item={item} priority={key < 2} />
               </div>
             ))
           ) : (
