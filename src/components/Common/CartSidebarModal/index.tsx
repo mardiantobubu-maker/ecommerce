@@ -23,6 +23,8 @@ const CartSidebarModal = () => {
   const dispatch = useDispatch();
 
   const totalPrice = useSelector(selectTotalPrice);
+  const totalUnits = cartItems.reduce((acc, curr) => acc + (curr.quantity || 0), 0);
+  const isCartEmpty = cartItems.length === 0 || totalUnits <= 0;
 
   useEffect(() => {
     dispatch(hydrateCart());
@@ -70,7 +72,7 @@ const CartSidebarModal = () => {
                 Keranjang Belanja
               </h2>
               <span className="bg-blue/10 text-blue text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-widest">
-                {cartItems.reduce((acc, curr) => acc + (curr.quantity || 0), 0)} Unit
+                {totalUnits} Unit
               </span>
             </div>
             <button
@@ -109,10 +111,10 @@ const CartSidebarModal = () => {
                 <p className="text-[12px] font-black text-[#212121] uppercase tracking-[0.2em]">Total Pesanan</p>
                 <div className="text-right">
                   <p className="text-xs font-black text-dark uppercase tracking-widest">
-                    {cartItems.reduce((acc, curr) => acc + (curr.quantity || 0), 0).toLocaleString("id-ID")} Unit
+                    {totalUnits.toLocaleString("id-ID")} Unit
                   </p>
                   <p className="text-xs font-bold text-blue uppercase tracking-tighter">
-                    ({(cartItems.reduce((acc, curr) => acc + (curr.quantity || 0), 0) / 20).toLocaleString("id-ID")} Kodi)
+                    ({(totalUnits / 20).toLocaleString("id-ID")} Kodi)
                   </p>
                 </div>
               </div>
@@ -133,7 +135,9 @@ const CartSidebarModal = () => {
 
               <button
                 type="button"
+                disabled={isCartEmpty}
                 onClick={async () => {
+                  if (isCartEmpty) return;
                   closeCartModal();
                   const { data: { session } } = await supabase.auth.getSession();
                   if (!session?.user) {
@@ -143,7 +147,11 @@ const CartSidebarModal = () => {
                   }
                   router.push("/checkout");
                 }}
-                className="w-full flex justify-center items-center h-14 font-black text-white bg-blue rounded-2xl ease-out duration-300 hover:bg-blue-dark hover:shadow-xl hover:-translate-y-0.5 shadow-md uppercase tracking-widest text-sm"
+                className={`w-full flex justify-center items-center h-14 font-black rounded-2xl ease-out duration-300 uppercase tracking-widest text-sm ${
+                  isCartEmpty
+                    ? "bg-gray-2 text-gray-5 border border-gray-3 cursor-not-allowed shadow-none"
+                    : "text-white bg-blue hover:bg-blue-dark hover:shadow-xl hover:-translate-y-0.5 shadow-md"
+                }`}
               >
                 Lanjutkan Pembayaran
                 <svg className="ml-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>

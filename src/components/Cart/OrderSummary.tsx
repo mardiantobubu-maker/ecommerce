@@ -11,6 +11,8 @@ const OrderSummary = ({ appliedCoupon, appliedCode }: any) => {
   const router = useRouter();
   const totalPrice = useAppSelector(selectTotalPrice);
   const totalKodi = useAppSelector(selectTotalKodi);
+  const cartItems = useAppSelector((state) => state.cartReducer.items);
+  const isCartEmpty = cartItems.length === 0 || totalPrice <= 0;
   
   const discountInfo = getKodiDiscount(totalKodi);
   const subtotalBeforeDiscount = totalPrice / (1 - (discountInfo?.discount || 0));
@@ -61,7 +63,9 @@ const OrderSummary = ({ appliedCoupon, appliedCode }: any) => {
 
         <button
           type="button"
+          disabled={isCartEmpty}
           onClick={async () => {
+            if (isCartEmpty) return;
             const { data: { session } } = await supabase.auth.getSession();
             if (!session?.user) {
               toast.success("Silakan masuk atau daftar sekarang terlebih dahulu untuk melanjutkan pembelian.");
@@ -70,7 +74,11 @@ const OrderSummary = ({ appliedCoupon, appliedCode }: any) => {
             }
             router.push("/checkout");
           }}
-          className="w-full flex justify-center font-bold text-white bg-blue py-4 rounded-md hover:bg-blue-dark shadow-md transition-all uppercase tracking-wide"
+          className={`w-full flex justify-center font-bold py-4 rounded-md transition-all uppercase tracking-wide ${
+            isCartEmpty
+              ? "bg-gray-2 text-gray-5 border border-gray-3 cursor-not-allowed shadow-none"
+              : "text-white bg-blue hover:bg-blue-dark shadow-md"
+          }`}
         >
           Lanjut ke Pembayaran
         </button>
