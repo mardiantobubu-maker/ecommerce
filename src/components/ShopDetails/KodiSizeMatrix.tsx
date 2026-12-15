@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { KODI_SIZE, pcsToNextKodi, pcsToKodi, isValidKodiQuantity, formatRupiah, detectVariationKey, resolveVariantUnitPrice } from "@/utils/kodiPricing";
+import { KODI_SIZE, pcsToNextKodi, pcsToKodi, isValidKodiQuantity, formatRupiah } from "@/utils/kodiPricing";
 
 export interface ColorVariant {
   label: string;    // e.g. "Putih (Baju)"
@@ -61,11 +61,22 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
             <span className="text-[16px] font-black text-blue">1. Pilih Warna & Jenis</span>
             <div className="relative">
               <select 
-                value={activeColorItem.label} 
+                value={activeColorLabel} 
                 onChange={(e) => {
                   const newVal = e.target.value;
                   setActiveColorLabel(newVal);
-                  setSleeveType(detectVariationKey(newVal));
+                  
+                  // Determine variation type dynamically from label
+                  const labelLower = newVal.toLowerCase();
+                  let newType = "pendek";
+                  if (labelLower.includes("panjang")) newType = "panjang";
+                  else if (labelLower.includes("sd")) newType = "sd";
+                  else if (labelLower.includes("smp")) newType = "smp";
+                  else if (labelLower.includes("sma")) newType = "sma";
+                  else if (labelLower.includes("smk")) newType = "smk";
+                  else if (labelLower.includes("pramuka")) newType = "pramuka";
+                  
+                  setSleeveType(newType);
                 }}
                 className="w-full bg-white border-2 border-gray-2 rounded-xl px-4 py-3.5 font-bold text-sm text-dark outline-none focus:border-blue focus:ring-4 focus:ring-blue/10 transition-all shadow-sm cursor-pointer appearance-none"
               >
@@ -183,15 +194,20 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
                         <span className="w-8.5 h-8.5 rounded-lg bg-gray-2 flex items-center justify-center text-[12px] font-black text-blue">{size}</span>
                       </div>
                       <span className="text-[18px] font-bold text-blue">
-                        {formatRupiah(
-                          resolveVariantUnitPrice({
-                            size,
-                            variationLabel: color,
-                            sizePrices,
-                            unitPricePendek,
-                            unitPricePanjang,
-                          }) * val
-                        )}
+                        {(() => {
+                          const labelLower = color.toLowerCase();
+                          let type = "pendek";
+                          if (labelLower.includes("panjang")) type = "panjang";
+                          else if (labelLower.includes("sd")) type = "sd";
+                          else if (labelLower.includes("smp")) type = "smp";
+                          else if (labelLower.includes("sma")) type = "sma";
+                          else if (labelLower.includes("smk")) type = "smk";
+                          else if (labelLower.includes("pramuka")) type = "pramuka";
+
+                          const customPrice = sizePrices?.[size]?.[type];
+                          const activeUnitPrice = customPrice ? customPrice : (type === "panjang" ? unitPricePanjang : unitPricePendek);
+                          return formatRupiah(activeUnitPrice * val);
+                        })()}
                       </span>
                     </div>
                   </div>

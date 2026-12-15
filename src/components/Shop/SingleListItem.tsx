@@ -132,12 +132,8 @@ const SingleListItem = ({ item, priority = false }: { item: Product; priority?: 
                 <span className="text-[14px] text-blue font-medium uppercase tracking-tighter">/ Kodi</span>
               </div>
               <div className="flex items-center gap-2 text-[14px]">
-                {item.price > item.discountedPrice && (
-                  <span className="text-[#212121] line-through">{formatRupiah(calculateKodiPrice(item.price))}</span>
-                )}
-                {item.price > item.discountedPrice && (
-                  <span className="text-green font-bold">Hemat {formatRupiah(calculateKodiPrice(item.price - item.discountedPrice))}/Kodi</span>
-                )}
+                <span className="text-[#212121] line-through">{formatRupiah(item.price)}</span>
+                <span className="text-green font-bold">Hemat {formatRupiah((item.price - item.discountedPrice) * 20)}/Kodi</span>
               </div>
             </div>
 

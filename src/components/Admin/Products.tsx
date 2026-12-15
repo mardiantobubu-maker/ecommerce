@@ -285,22 +285,15 @@ const AdminProducts = () => {
         weight: parseInt(formData.weight) || 250,
         profit_margin: formData.profit_margin ? parseFloat(formData.profit_margin) : 0,
         profit_margin_panjang: formData.profit_margin_panjang ? parseFloat(formData.profit_margin_panjang) : 0,
-        size_prices: parsedSizes.reduce((acc, sz) => {
+        size_prices: Object.keys(sizePrices).reduce((acc, sz) => {
           const row = sizePrices[sz];
           if (!row || typeof row !== "object") return acc;
-          const activeVariations = parsedSleeves.map((s: string) => s.toLowerCase());
-          const sizeRow = activeVariations.reduce((varAcc, varKey) => {
-            const price = row[varKey];
+          acc[sz] = Object.keys(row).reduce((varAcc, v) => {
+            const price = row[v];
             const cleanedPrice = price !== null && price !== undefined ? String(price).replace(/\./g, '') : "";
-            const numericKodiPrice = cleanedPrice ? parseFloat(cleanedPrice) : NaN;
-            if (Number.isFinite(numericKodiPrice) && numericKodiPrice > 0) {
-              varAcc[varKey] = numericKodiPrice / KODI_SIZE;
-            }
+            varAcc[v.toLowerCase()] = cleanedPrice ? (parseFloat(cleanedPrice) / KODI_SIZE) : null;
             return varAcc;
           }, {} as any);
-          if (Object.keys(sizeRow).length > 0) {
-            acc[sz] = sizeRow;
-          }
           return acc;
         }, {} as any)
       };
@@ -955,29 +948,20 @@ const AdminProducts = () => {
                     {formData.sizes.split(";").map(s => s.trim()).filter(Boolean).map(size => (
                       <tr key={size} className="border-b border-gray-2 last:border-0">
                         <td className="py-3 px-2 font-black text-blue">{size}</td>
-                        {formData.sleeves.split(";").map(s => s.trim()).filter(Boolean).map(v => {
-                          const rawCellPrice = sizePrices[size]?.[v.toLowerCase()] || "";
-                          const parsedCellPrice = rawCellPrice ? parseFloat(String(rawCellPrice).replace(/\./g, '')) : 0;
-                          return (
-                            <td key={v} className="py-2 px-2 align-top">
-                              <input 
-                                type="text" 
-                                placeholder="Harga / Kodi..."
-                                value={rawCellPrice}
-                                onChange={(e) => setSizePrices({
-                                  ...sizePrices, 
-                                  [size]: { ...sizePrices[size], [v.toLowerCase()]: formatInput(e.target.value) }
-                                })}
-                                className="w-full p-2 border border-gray-3 rounded outline-none focus:border-blue bg-white"
-                              />
-                              {parsedCellPrice > 0 && (
-                                <span className="mt-1 block text-[10px] font-bold text-blue">
-                                  = {formatRupiah(parsedCellPrice / KODI_SIZE)} / Unit
-                                </span>
-                              )}
-                            </td>
-                          );
-                        })}
+                        {formData.sleeves.split(";").map(s => s.trim()).filter(Boolean).map(v => (
+                          <td key={v} className="py-2 px-2">
+                            <input 
+                              type="text" 
+                              placeholder="Ketik Harga..."
+                              value={sizePrices[size]?.[v.toLowerCase()] || ""}
+                              onChange={(e) => setSizePrices({
+                                ...sizePrices, 
+                                [size]: { ...sizePrices[size], [v.toLowerCase()]: formatInput(e.target.value) }
+                              })}
+                              className="w-full p-2 border border-gray-3 rounded outline-none focus:border-blue bg-white"
+                            />
+                          </td>
+                        ))}
                       </tr>
                     ))}
                   </tbody>
@@ -993,30 +977,21 @@ const AdminProducts = () => {
                       <span className="text-sm font-black text-blue">{size}</span>
                     </div>
                     <div className="space-y-4">
-                      {formData.sleeves.split(";").map(s => s.trim()).filter(Boolean).map(v => {
-                        const rawCellPrice = sizePrices[size]?.[v.toLowerCase()] || "";
-                        const parsedCellPrice = rawCellPrice ? parseFloat(String(rawCellPrice).replace(/\./g, '')) : 0;
-                        return (
-                          <div key={v} className="flex flex-col gap-2">
-                            <label className="text-[10px] font-bold text-dark uppercase">Harga Kodi ({v})</label>
-                            <input 
-                              type="text" 
-                              placeholder="Harga / Kodi..."
-                              value={rawCellPrice}
-                              onChange={(e) => setSizePrices({
-                                ...sizePrices, 
-                                [size]: { ...sizePrices[size], [v.toLowerCase()]: formatInput(e.target.value) }
-                              })}
-                              className="w-full p-3 border border-gray-3 rounded-lg outline-none focus:border-blue bg-gray-1 text-sm font-medium"
-                            />
-                            {parsedCellPrice > 0 && (
-                              <span className="text-[10px] font-bold text-blue">
-                                = {formatRupiah(parsedCellPrice / KODI_SIZE)} / Unit
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
+                      {formData.sleeves.split(";").map(s => s.trim()).filter(Boolean).map(v => (
+                        <div key={v} className="flex flex-col gap-2">
+                          <label className="text-[10px] font-bold text-dark uppercase">Harga Kodi ({v})</label>
+                          <input 
+                            type="text" 
+                            placeholder="Ketik Harga..."
+                            value={sizePrices[size]?.[v.toLowerCase()] || ""}
+                            onChange={(e) => setSizePrices({
+                              ...sizePrices, 
+                              [size]: { ...sizePrices[size], [v.toLowerCase()]: formatInput(e.target.value) }
+                            })}
+                            className="w-full p-3 border border-gray-3 rounded-lg outline-none focus:border-blue bg-gray-1 text-sm font-medium"
+                          />
+                        </div>
+                      ))}
                     </div>
                   </div>
                 ))}
@@ -1080,14 +1055,14 @@ const AdminProducts = () => {
                                   
                                   const customPriceStr = sizePrices[sz]?.[type];
                                   
-                                  const basePriceStr =
-                                    type === "panjang"
-                                      ? (formData.price_panjang || formData.price)
-                                      : (formData.price && formData.price !== "0" ? formData.price : formData.price_panjang);
-                                  const discPriceStr =
-                                    type === "panjang"
-                                      ? (formData.discounted_price_panjang || formData.discounted_price)
-                                      : (formData.discounted_price || formData.discounted_price_panjang);
+                                  // Fallback logic
+                                  let basePriceStr = formData.price;
+                                  let discPriceStr = formData.discounted_price;
+                                  
+                                  if (type === 'panjang' && formData.price_panjang) {
+                                    basePriceStr = formData.price_panjang;
+                                    discPriceStr = formData.discounted_price_panjang;
+                                  }
 
                                   const activePrice = customPriceStr 
                                     ? (parseFloat(customPriceStr.replace(/\./g, '')) / KODI_SIZE)
