@@ -6,7 +6,51 @@ import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { formatRupiah, getDiscountTiers, calculateKodiPrice, KODI_SIZE } from "@/utils/kodiPricing";
 
-import { CATEGORIES, COLOR_OPTIONS, SIZE_OPTIONS, VARIATION_OPTIONS } from "@/utils/constants";
+import { CATEGORIES, COLOR_OPTIONS, GENDER_OPTIONS, SIZE_OPTIONS, VARIATION_OPTIONS } from "@/utils/constants";
+
+const normalizeProductCategory = (category: unknown): string => {
+  const raw = String(category || "").trim();
+  if (!raw) return "";
+  if (raw.toLowerCase() === "aksesoris") return "Aksesori";
+  const matched = CATEGORIES.find((c) => c.toLowerCase() === raw.toLowerCase());
+  return matched || raw;
+};
+
+const normalizeProductGender = (gender: unknown): string => {
+  const raw = String(gender || "").trim().toLowerCase();
+  const matched = GENDER_OPTIONS.find((g) => g.toLowerCase() === raw);
+  return matched || "Uniseks";
+};
+
+const toSemicolonString = (value: unknown): string => {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item || "").trim()).filter(Boolean).join("; ");
+  }
+  if (typeof value === "string") {
+    return value
+      .split(/[;,]/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .join("; ");
+  }
+  return "";
+};
+
+const getUniqueDuplicateTitle = (baseTitle: string, existingProducts: any[]): string => {
+  const cleanTitle = String(baseTitle || "Produk").trim();
+  const existingTitles = new Set(
+    existingProducts.map((item) => String(item?.title || "").trim().toLowerCase())
+  );
+  const firstCandidate = `${cleanTitle} (Copy)`;
+  if (!existingTitles.has(firstCandidate.toLowerCase())) {
+    return firstCandidate;
+  }
+  let index = 2;
+  while (existingTitles.has(`${cleanTitle} (Copy ${index})`.toLowerCase())) {
+    index += 1;
+  }
+  return `${cleanTitle} (Copy ${index})`;
+};
 
 const MultiSelect = ({ label, options, selected, onChange }: { label: string, options: string[], selected: string, onChange: (val: string) => void }) => {
   const selectedArray = selected ? selected.split(";").map(s => s.trim()).filter(Boolean) : [];
@@ -143,12 +187,16 @@ const AdminProducts = () => {
 
   const fetchProducts = async () => {
     setLoading(true);
-    const { data } = await adminDb({
+    const { data, error } = await adminDb({
       table: 'products',
       action: 'select',
       orderBy: { column: 'created_at', ascending: false }
     });
-    if (data) setProducts(data);
+    if (error) {
+      toast.error(translateError(error.message));
+    } else if (data) {
+      setProducts(data);
+    }
     setLoading(false);
   };
 
@@ -238,9 +286,12 @@ const AdminProducts = () => {
         profit_margin: formData.profit_margin ? parseFloat(formData.profit_margin) : 0,
         profit_margin_panjang: formData.profit_margin_panjang ? parseFloat(formData.profit_margin_panjang) : 0,
         size_prices: Object.keys(sizePrices).reduce((acc, sz) => {
-          acc[sz] = Object.keys(sizePrices[sz]).reduce((varAcc, v) => {
-            const price = sizePrices[sz][v];
-            varAcc[v.toLowerCase()] = price ? (parseFloat(price.replace(/\./g, '')) / KODI_SIZE) : null;
+          const row = sizePrices[sz];
+          if (!row || typeof row !== "object") return acc;
+          acc[sz] = Object.keys(row).reduce((varAcc, v) => {
+            const price = row[v];
+            const cleanedPrice = price !== null && price !== undefined ? String(price).replace(/\./g, '') : "";
+            varAcc[v.toLowerCase()] = cleanedPrice ? (parseFloat(cleanedPrice) / KODI_SIZE) : null;
             return varAcc;
           }, {} as any);
           return acc;
@@ -248,6 +299,7 @@ const AdminProducts = () => {
       };
 
       let error: { message: string } | null = null;
+      let savedData: any = null;
       if (editingProduct) {
         const res = await fetch('/api/admin/products', {
           method: 'PATCH',
@@ -257,6 +309,8 @@ const AdminProducts = () => {
         const result = await res.json();
         if (!res.ok) {
           error = { message: result.error || "Gagal memperbarui produk" };
+        } else {
+          savedData = result.data;
         }
       } else {
         const res = await fetch('/api/admin/products', {
@@ -267,20 +321,39 @@ const AdminProducts = () => {
         const result = await res.json();
         if (!res.ok) {
           error = { message: result.error || "Gagal menambahkan produk" };
+        } else {
+          savedData = result.data;
         }
       }
 
       if (error) {
         toast.error(translateError(error.message));
       } else {
+        if (editingProduct && savedData) {
+          setProducts((prev) =>
+            prev.map((item) => (item.id === editingProduct.id ? savedData : item))
+          );
+        } else if (!editingProduct) {
+          const insertedRows = Array.isArray(savedData)
+            ? savedData
+            : savedData
+              ? [savedData]
+              : [];
+          if (insertedRows.length > 0) {
+            setProducts((prev) => {
+              const insertedIds = new Set(insertedRows.map((row: any) => row.id));
+              return [...insertedRows, ...prev.filter((item) => !insertedIds.has(item.id))];
+            });
+          }
+        }
+
         toast.success(editingProduct ? "Produk diperbarui!" : "Produk ditambahkan!");
         setShowForm(false);
         setEditingProduct(null);
         resetForm();
-        
+
         await revalidateProductCaches();
-        
-        fetchProducts();
+        await fetchProducts();
       }
     } catch (err: any) {
       toast.error("Terjadi kesalahan: " + err.message);
@@ -312,26 +385,33 @@ const AdminProducts = () => {
       profit_margin_panjang: "",
       size_prices: {}
     });
+    setSizePrices({});
   };
 
   const buildFormFromProduct = (p: any, isCopy = false) => {
+    const normalizedSizes = toSemicolonString(p.sizes)
+      .split(";")
+      .map((sz) => sz.trim())
+      .filter((sz) => SIZE_OPTIONS.includes(sz))
+      .join("; ");
+
     setFormData({
-      title: isCopy ? `${p.title} (Copy)` : p.title,
-      category: p.category,
-      gender: p.gender || "Uniseks",
-      price: formatInput(((p.price || 0) * KODI_SIZE).toString()),
-      discounted_price: p.discounted_price ? formatInput((p.discounted_price * KODI_SIZE).toString()) : "",
-      price_panjang: p.price_panjang ? formatInput((p.price_panjang * KODI_SIZE).toString()) : "",
-      discounted_price_panjang: p.discounted_price_panjang ? formatInput((p.discounted_price_panjang * KODI_SIZE).toString()) : "",
+      title: isCopy ? getUniqueDuplicateTitle(p.title, products) : (p.title || ""),
+      category: normalizeProductCategory(p.category),
+      gender: normalizeProductGender(p.gender),
+      price: formatInput(Math.round((Number(p.price) || 0) * KODI_SIZE).toString()),
+      discounted_price: p.discounted_price ? formatInput(Math.round(Number(p.discounted_price) * KODI_SIZE).toString()) : "",
+      price_panjang: p.price_panjang ? formatInput(Math.round(Number(p.price_panjang) * KODI_SIZE).toString()) : "",
+      discounted_price_panjang: p.discounted_price_panjang ? formatInput(Math.round(Number(p.discounted_price_panjang) * KODI_SIZE).toString()) : "",
       description: p.description || "",
       image_url: p.image_url || "",
-      stock: formatInput(Math.floor((p.stock || 0) / KODI_SIZE).toString()),
+      stock: formatInput(Math.floor((Number(p.stock) || 0) / KODI_SIZE).toString()),
       is_new: p.is_new || false,
       is_best: p.is_best || false,
-      colors: p.colors?.join("; ") || "",
-      sizes: (p.sizes || []).filter((sz: string) => SIZE_OPTIONS.includes(sz)).join("; ") || "",
-      sleeves: p.sleeves?.join("; ") || "",
-      fits: p.fits?.join("; ") || "",
+      colors: toSemicolonString(p.colors),
+      sizes: normalizedSizes,
+      sleeves: toSemicolonString(p.sleeves),
+      fits: toSemicolonString(p.fits),
       weight: (p.weight || 250).toString(),
       profit_margin: p.discounted_price ? (p.profit_margin?.toString() || "") : "",
       profit_margin_panjang: p.discounted_price_panjang ? (p.profit_margin_panjang?.toString() || "") : "",
@@ -340,15 +420,19 @@ const AdminProducts = () => {
 
     const savedPrices = p.size_prices || {};
     const formattedPrices: any = {};
-    Object.keys(savedPrices).forEach(sz => {
-      formattedPrices[sz] = {};
-      Object.keys(savedPrices[sz]).forEach(v => {
-        const price = savedPrices[sz][v];
-        if (price) {
-          formattedPrices[sz][v] = (price * KODI_SIZE).toLocaleString('id-ID');
-        }
+    if (savedPrices && typeof savedPrices === "object") {
+      Object.keys(savedPrices).forEach(sz => {
+        const sizeRow = savedPrices[sz];
+        if (!sizeRow || typeof sizeRow !== "object") return;
+        formattedPrices[sz] = {};
+        Object.keys(sizeRow).forEach(v => {
+          const price = sizeRow[v];
+          if (price) {
+            formattedPrices[sz][v] = Math.round(Number(price) * KODI_SIZE).toLocaleString('id-ID');
+          }
+        });
       });
-    });
+    }
     setSizePrices(formattedPrices);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -561,6 +645,9 @@ const AdminProducts = () => {
                 {CATEGORIES.map(cat => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
+                {formData.category && !CATEGORIES.includes(formData.category) && (
+                  <option value={formData.category}>{formData.category}</option>
+                )}
               </select>
             </div>
             <div className="flex flex-col gap-2">
