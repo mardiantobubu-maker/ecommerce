@@ -435,14 +435,16 @@ const QuickViewModal = () => {
                     </span>
                     <span className="text-[14px] sm:text-sm font-medium text-blue uppercase tracking-tighter">/ Kodi</span>
                   </span>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[14px] sm:text-xs text-dark line-through">
-                      {formatRupiah(product.price)}
-                    </span>
-                    <span className="text-[14px] sm:text-sm text-green font-bold">
-                      Hemat {formatRupiah((product.price - product.discountedPrice) * 20)}/Kodi
-                    </span>
-                  </div>
+                  {product.price > product.discountedPrice && (
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-[14px] sm:text-xs text-dark line-through">
+                        {formatRupiah(calculateKodiPrice(product.price))}
+                      </span>
+                      <span className="text-[14px] sm:text-sm text-green font-bold">
+                        Hemat {formatRupiah(calculateKodiPrice(product.price - product.discountedPrice))}/Kodi
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div>

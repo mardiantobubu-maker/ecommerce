@@ -16,7 +16,7 @@ import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import KodiSizeMatrix, { ColorVariant } from "./KodiSizeMatrix";
-import { calculateKodiPrice, isValidKodiQuantity, formatRupiah, getDiscountTiers, KODI_SIZE, MIN_ORDER_PCS, getKodiDiscount, pcsToKodi } from "@/utils/kodiPricing";
+import { calculateKodiPrice, isValidKodiQuantity, formatRupiah, getDiscountTiers, KODI_SIZE, MIN_ORDER_PCS, getKodiDiscount, pcsToKodi, resolveVariantUnitPrice } from "@/utils/kodiPricing";
 import { buildProductSeoDetails, sanitizeSpecificationsObject } from "@/lib/product-seo";
 import { normalizeImageSrc } from "@/lib/image-url";
 
@@ -402,17 +402,17 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
   const totalPcs = Object.values(variantBreakdown).reduce((sum, v) => sum + v, 0);
   const isKodiValid = isValidKodiQuantity(totalPcs);
   const isLongSleeve = type.toLowerCase().includes("panjang");
+  const unitPricePendek = product.discountedPrice || product.price || 0;
+  const unitPricePanjang = (product as any).discountedPriceLong || (product as any).priceLong || unitPricePendek;
 
-  // New: Check for size-specific price for the main header
-  const customPrice = product.size_prices?.[selectedSize]?.[isLongSleeve ? 'panjang' : 'pendek'];
-
-  const currentUnitPrice = customPrice
-    ? customPrice
-    : (isLongSleeve && product.discountedPriceLong
-      ? product.discountedPriceLong
-      : (isLongSleeve && product.priceLong
-        ? product.priceLong
-        : (product.discountedPrice || product.price)));
+  // Check for size-specific price for the main header
+  const currentUnitPrice = resolveVariantUnitPrice({
+    size: selectedSize,
+    variationLabel: type,
+    sizePrices: product.size_prices,
+    unitPricePendek,
+    unitPricePanjang,
+  });
 
   const currentNormalUnitPrice = isLongSleeve && product.priceLong
     ? product.priceLong
@@ -421,22 +421,24 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
   const kodiPriceValue = calculateKodiPrice(currentUnitPrice);
   const normalKodiPriceValue = calculateKodiPrice(currentNormalUnitPrice);
 
+  const calculateBreakdownTotal = () =>
+    Object.entries(variantBreakdown).reduce((total, [key, val]) => {
+      const [size, ...colorParts] = key.split("-");
+      const colorLabel = colorParts.join("-");
+      const activePrice = resolveVariantUnitPrice({
+        size,
+        variationLabel: colorLabel,
+        sizePrices: (product as any).size_prices,
+        unitPricePendek,
+        unitPricePanjang,
+      });
+      return total + activePrice * val;
+    }, 0);
+
   const handleAddToCart = async () => {
     if (!isKodiValid) return;
 
-    // Calculate total value based on the specific price of each variant in the breakdown
-    const totalVal = Object.entries(variantBreakdown).reduce((total, [key, val]) => {
-      const [size, ...colorParts] = key.split("-");
-      const colorLabel = colorParts.join("-");
-      const isPanjang = colorLabel.toLowerCase().includes("panjang");
-      const customPrice = (product as any).size_prices?.[size]?.[isPanjang ? 'panjang' : 'pendek'];
-
-      const upPendek = product.discountedPrice || product.price || 0;
-      const upPanjang = (product as any).discountedPriceLong || (product as any).priceLong || upPendek;
-
-      const activePrice = customPrice ? customPrice : (isPanjang ? upPanjang : upPendek);
-      return total + (activePrice * val);
-    }, 0);
+    const totalVal = calculateBreakdownTotal();
 
     const totalKodiCount = pcsToKodi(totalPcs);
     const volumeDiscount = getKodiDiscount(totalKodiCount);
@@ -487,19 +489,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
       return;
     }
 
-    // Calculate total value based on the specific price of each variant in the breakdown
-    const totalVal = Object.entries(variantBreakdown).reduce((total, [key, val]) => {
-      const [size, ...colorParts] = key.split("-");
-      const colorLabel = colorParts.join("-");
-      const isPanjang = colorLabel.toLowerCase().includes("panjang");
-      const customPrice = (product as any).size_prices?.[size]?.[isPanjang ? 'panjang' : 'pendek'];
-
-      const upPendek = product.discountedPrice || product.price || 0;
-      const upPanjang = (product as any).discountedPriceLong || (product as any).priceLong || upPendek;
-
-      const activePrice = customPrice ? customPrice : (isPanjang ? upPanjang : upPendek);
-      return total + (activePrice * val);
-    }, 0);
+    const totalVal = calculateBreakdownTotal();
 
     const totalKodiCount = pcsToKodi(totalPcs);
     const volumeDiscount = getKodiDiscount(totalKodiCount);
@@ -660,18 +650,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                   <span className="text-[14px] font-black text-dark">Estimasi Harga</span>
                   <span className={`text-2xl font-black ${isKodiValid ? 'text-blue' : 'text-dark-4 opacity-50'}`}>
                     {(() => {
-                      const totalVal = Object.entries(variantBreakdown).reduce((total, [key, val]) => {
-                        const [size, ...colorParts] = key.split("-");
-                        const colorLabel = colorParts.join("-");
-                        const isPanjang = colorLabel.toLowerCase().includes("panjang");
-                        const customPrice = (product as any).size_prices?.[size]?.[isPanjang ? 'panjang' : 'pendek'];
-
-                        const upPendek = product.discountedPrice || product.price || 0;
-                        const upPanjang = (product as any).discountedPriceLong || (product as any).priceLong || upPendek;
-
-                        const activePrice = customPrice ? customPrice : (isPanjang ? upPanjang : upPendek);
-                        return total + (activePrice * val);
-                      }, 0);
+                      const totalVal = calculateBreakdownTotal();
 
                       const totalKodi = pcsToKodi(totalPcs);
                       const volumeDiscount = getKodiDiscount(totalKodi);
@@ -685,16 +664,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                   const totalKodi = pcsToKodi(totalPcs);
                   const volumeDiscount = getKodiDiscount(totalKodi);
                   if (volumeDiscount && isKodiValid) {
-                    const originalTotal = Object.entries(variantBreakdown).reduce((total, [key, val]) => {
-                      const [size, ...colorParts] = key.split("-");
-                      const colorLabel = colorParts.join("-");
-                      const isPanjang = colorLabel.toLowerCase().includes("panjang");
-                      const customPrice = (product as any).size_prices?.[size]?.[isPanjang ? 'panjang' : 'pendek'];
-                      const upPendek = product.discountedPrice || product.price || 0;
-                      const upPanjang = (product as any).discountedPriceLong || (product as any).priceLong || upPendek;
-                      const activePrice = customPrice ? customPrice : (isPanjang ? upPanjang : upPendek);
-                      return total + (activePrice * val);
-                    }, 0);
+                    const originalTotal = calculateBreakdownTotal();
 
                     return (
                       <div className="flex flex-col items-end gap-1">

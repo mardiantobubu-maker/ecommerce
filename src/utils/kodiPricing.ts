@@ -86,3 +86,43 @@ export function formatRupiah(amount: number): string {
   if (isNaN(safeAmount)) return "Rp0";
   return `Rp${safeAmount.toLocaleString("id-ID")}`;
 }
+
+const VARIATION_KEYS = ["panjang", "pendek", "pramuka", "sd", "smp", "sma", "smk"] as const;
+
+/**
+ * Extract normalized variation key (e.g. 'panjang', 'pendek', 'pramuka') from a label.
+ */
+export function detectVariationKey(label: string): string {
+  const lower = String(label || "").toLowerCase();
+  for (const key of VARIATION_KEYS) {
+    if (lower.includes(key)) return key;
+  }
+  return lower.trim() || "pendek";
+}
+
+/**
+ * Resolve the effective unit price for a given size and variation label,
+ * checking size-specific prices first and falling back to variation base prices.
+ */
+export function resolveVariantUnitPrice(params: {
+  size?: string;
+  variationLabel?: string;
+  sizePrices?: { [size: string]: { [variation: string]: number } } | null;
+  unitPricePendek: number;
+  unitPricePanjang: number;
+}): number {
+  const { size, variationLabel, sizePrices, unitPricePendek, unitPricePanjang } = params;
+  const variationKey = detectVariationKey(variationLabel || "");
+  const isLong = variationKey === "panjang";
+  const fallbackKey = isLong ? "panjang" : "pendek";
+
+  const customPrice =
+    (size ? sizePrices?.[size]?.[variationKey] : undefined) ??
+    (size ? sizePrices?.[size]?.[fallbackKey] : undefined);
+
+  if (customPrice && customPrice > 0) {
+    return customPrice;
+  }
+
+  return isLong ? unitPricePanjang : unitPricePendek;
+}
