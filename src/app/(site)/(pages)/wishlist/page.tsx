@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 
 const WishlistPage = () => {
   return (
-    <main>
+    <div className="min-h-screen bg-white">
       <Wishlist />
-    </main>
+    </div>
   );
 };
 
