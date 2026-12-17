@@ -4,6 +4,7 @@ import type { BlogItem } from "@/types/blogItem";
 import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const toSlug = (str: string) =>
   str
@@ -13,9 +14,24 @@ const toSlug = (str: string) =>
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
 
-const BlogItem = ({ blog, priority }: { blog: BlogItem; priority?: boolean }) => {
+const BlogItem = ({
+  blog,
+  priority,
+  headingAs = "h2",
+  compact = false,
+}: {
+  blog: BlogItem;
+  priority?: boolean;
+  headingAs?: "h2" | "h3";
+  compact?: boolean;
+}) => {
   const [currentViews, setCurrentViews] = React.useState(blog.views || 0);
   const slug = blog.slug && !blog.slug.includes(" ") ? blog.slug : toSlug(blog.slug || blog.title || "");
+  const HeadingTag = headingAs;
+  const imageSrc = normalizeImageSrc(
+    blog.img || (blog as any).image_url,
+    "/images/products/terbaru-seragam-sd.png"
+  );
 
   React.useEffect(() => {
     setCurrentViews(blog.views || 0);
@@ -51,20 +67,20 @@ const BlogItem = ({ blog, priority }: { blog: BlogItem; priority?: boolean }) =>
   }, [blog.id]);
 
   return (
-    <div className="shadow-1 bg-white rounded-xl px-4 sm:px-5 pt-5 pb-4 transition-all hover:shadow-lg group">
-      <Link href={`/blogs/${slug}`} className="rounded-md overflow-hidden block relative aspect-[330/210] bg-gray-50">
+    <div className="shadow-1 bg-white rounded-xl px-4 sm:px-5 pt-5 pb-4 transition-all hover:shadow-lg group h-full flex flex-col">
+      <Link href={`/blogs/${slug}`} className="rounded-md overflow-hidden block relative aspect-[330/210] bg-gray-1 shrink-0">
         <Image
-          src={blog.img || (blog as any).image_url || "/images/products/terbaru-seragam-sd.png"}
-          alt="blog"
+          src={imageSrc}
+          alt={blog.title || "Artikel Seragam Sekolah"}
           fill
           priority={priority}
           loading={priority ? "eager" : "lazy"}
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          sizes="(max-width: 768px) 80vw, (max-width: 1200px) 45vw, 32vw"
           className="rounded-md object-contain p-2 group-hover:scale-105 transition-all duration-300"
         />
       </Link>
 
-      <div className="mt-5.5">
+      <div className="mt-5.5 flex-1 flex flex-col">
         <span className="flex items-center gap-3 mb-2.5">
           <span className="text-custom-sm text-dark-4 font-medium whitespace-nowrap">
             {(() => {
@@ -95,13 +111,13 @@ const BlogItem = ({ blog, priority }: { blog: BlogItem; priority?: boolean }) =>
           </div>
         </span>
 
-        <h2 className="font-medium text-dark text-base sm:text-xl ease-out duration-200 mb-4 hover:text-blue">
+        <HeadingTag className={`font-medium text-dark text-base sm:text-xl ease-out duration-200 mb-4 hover:text-blue ${compact ? "line-clamp-2" : ""}`}>
           <Link href={`/blogs/${slug}`}>{blog.title}</Link>
-        </h2>
+        </HeadingTag>
 
         <Link
           href={`/blogs/${slug}`}
-          className="text-custom-sm inline-flex items-center gap-2 py-2 ease-out duration-200 hover:text-blue"
+          className="mt-auto text-custom-sm inline-flex items-center gap-2 py-2 ease-out duration-200 hover:text-blue"
         >
           Baca Selengkapnya
           <svg

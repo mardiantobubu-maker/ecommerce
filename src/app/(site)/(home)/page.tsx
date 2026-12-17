@@ -49,12 +49,14 @@ export default async function HomePage() {
     { data: categoriesData },
     { data: bestSellersData },
     { data: newArrivalsData },
-    { data: bannersData }
+    { data: bannersData },
+    { data: blogsData }
   ] = await Promise.all([
     supabase.from('categories').select('*').order('name', { ascending: true }),
     supabase.from('products').select('*').eq('is_best', true).order('rating', { ascending: false }).limit(6),
     supabase.from('products').select('*').eq('is_new', true).order('created_at', { ascending: false }).limit(4),
-    supabase.from('home_banners').select('*').order('id', { ascending: true })
+    supabase.from('home_banners').select('*').order('id', { ascending: true }),
+    supabase.from('blogs').select('id, title, slug, category, date, views, img, created_at').order('created_at', { ascending: false }).limit(8)
   ]);
 
   const fixImageUrl = (url: string) => normalizeImageSrc(url);
@@ -118,6 +120,7 @@ export default async function HomePage() {
         initialCategories={categories}
         initialBestSellers={bestSellers}
         initialNewArrivals={newArrivals}
+        initialBlogs={blogsData || []}
       />
     </>
   );

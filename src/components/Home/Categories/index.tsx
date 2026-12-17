@@ -1,7 +1,7 @@
 "use client";
-import { useCallback, useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import Image from "next/image";
+import Link from "next/link";
 import CategorySkeleton from "@/components/Common/CategorySkeleton";
 
 import SingleItem from "./SingleItem";
@@ -9,7 +9,8 @@ import { CATEGORIES } from "@/utils/constants";
 import { normalizeImageSrc } from "@/lib/image-url";
 
 const Categories = ({ initialCategories }: { initialCategories?: any[] }) => {
-  const sliderRef = useRef(null);
+  const sliderRef = useRef<HTMLDivElement>(null);
+  const dragState = useRef({ isDown: false, startX: 0, scrollLeft: 0, moved: false });
   const [categories, setCategories] = useState<any[]>(initialCategories || []);
   const [loading, setLoading] = useState(!initialCategories || initialCategories.length === 0);
 
@@ -44,19 +45,35 @@ const Categories = ({ initialCategories }: { initialCategories?: any[] }) => {
     fetchCategories();
   }, []);
 
-  const handlePrev = useCallback(() => {
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!sliderRef.current) return;
-    const container = sliderRef.current;
-    const scrollAmount = container.clientWidth * 0.8;
-    container.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
-  }, []);
+    dragState.current = {
+      isDown: true,
+      startX: e.pageX - sliderRef.current.offsetLeft,
+      scrollLeft: sliderRef.current.scrollLeft,
+      moved: false,
+    };
+  };
 
-  const handleNext = useCallback(() => {
-    if (!sliderRef.current) return;
-    const container = sliderRef.current;
-    const scrollAmount = container.clientWidth * 0.8;
-    container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-  }, []);
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragState.current.isDown || !sliderRef.current) return;
+    const x = e.pageX - sliderRef.current.offsetLeft;
+    const walk = x - dragState.current.startX;
+    if (Math.abs(walk) > 5) dragState.current.moved = true;
+    sliderRef.current.scrollLeft = dragState.current.scrollLeft - walk;
+  };
+
+  const handleMouseUpOrLeave = () => {
+    dragState.current.isDown = false;
+  };
+
+  const handleClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (dragState.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+      dragState.current.moved = false;
+    }
+  };
 
 
 
@@ -109,56 +126,22 @@ const Categories = ({ initialCategories }: { initialCategories?: any[] }) => {
               </h2>
             </div>
 
-            <div className="flex items-center gap-3">
-              <button
-                onClick={handlePrev}
-                aria-label="Previous slide"
-                className="flex items-center justify-center w-11 h-11 rounded-full bg-[#E6E9FD] text-dark hover:bg-blue hover:text-white transition-all shadow-sm"
-              >
-                <svg
-                  className="fill-current"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    fillRule="evenodd"
-                    clipRule="evenodd"
-                    d="M15.4881 4.43057C15.8026 4.70014 15.839 5.17361 15.5694 5.48811L9.98781 12L15.5694 18.5119C15.839 18.8264 15.8026 19.2999 15.4881 19.5695C15.1736 19.839 14.7001 19.8026 14.4306 19.4881L8.43056 12.4881C8.18981 12.2072 8.18981 11.7928 8.43056 11.5119L14.4306 4.51192C14.7001 4.19743 15.1736 4.161 15.4881 4.43057Z"
-                    fill=""
-                  />
-                </svg>
-              </button>
-
-              <button
-                onClick={handleNext}
-                aria-label="Next slide"
-                className="flex items-center justify-center w-11 h-11 rounded-full bg-[#E6E9FD] text-dark hover:bg-blue hover:text-white transition-all shadow-sm"
-              >
-                <svg
-                  className="fill-current"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    fillRule="evenodd"
-                    clipRule="evenodd"
-                    d="M8.51192 4.43057C8.82641 4.161 9.29989 4.19743 9.56946 4.51192L15.5695 11.5119C15.8102 11.7928 15.8102 12.2072 15.5695 12.4881L9.56946 19.4881C9.29989 19.8026 8.82641 19.839 8.51192 19.5695C8.19743 19.2999 8.161 18.8264 8.43057 18.5119L14.0122 12L8.43057 5.48811C8.161 5.17361 8.19743 4.70014 8.51192 4.43057Z"
-                    fill=""
-                  />
-                </svg>
-              </button>
-            </div>
+            <Link
+              href="/seragamsekolah"
+              className="inline-flex font-medium text-custom-sm py-2.5 px-7 rounded-md border-gray-3 border bg-gray-1 text-dark ease-out duration-200 hover:bg-blue hover:text-white hover:border-blue whitespace-nowrap shrink-0"
+            >
+              Lihat Semua
+            </Link>
           </div>
 
           <div 
             ref={sliderRef}
-            className="flex gap-4 md:gap-8 lg:gap-14 xl:gap-20 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-4"
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUpOrLeave}
+            onMouseLeave={handleMouseUpOrLeave}
+            onClickCapture={handleClickCapture}
+            className="flex gap-4 md:gap-8 lg:gap-14 xl:gap-20 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-4 cursor-grab active:cursor-grabbing select-none"
           >
             {loading ? (
               Array(6).fill(0).map((_, i) => (
