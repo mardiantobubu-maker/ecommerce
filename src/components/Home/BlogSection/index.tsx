@@ -13,8 +13,6 @@ const BlogSection = ({ initialBlogs }: { initialBlogs?: BlogItemType[] }) => {
   const [loading, setLoading] = useState(!initialBlogs || initialBlogs.length === 0);
 
   useEffect(() => {
-    if (initialBlogs && initialBlogs.length > 0) return;
-
     let isMounted = true;
     const fetchBlogsSafe = async () => {
       const { data } = await supabase
@@ -29,10 +27,23 @@ const BlogSection = ({ initialBlogs }: { initialBlogs?: BlogItemType[] }) => {
     };
 
     fetchBlogsSafe();
+
+    const channel = supabase
+      .channel("home-blogs-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "blogs" },
+        () => {
+          if (isMounted) fetchBlogsSafe();
+        }
+      )
+      .subscribe();
+
     return () => {
       isMounted = false;
+      supabase.removeChannel(channel);
     };
-  }, [initialBlogs]);
+  }, []);
 
   if (!loading && blogs.length === 0) return null;
 

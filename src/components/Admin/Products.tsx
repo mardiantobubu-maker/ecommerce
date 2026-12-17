@@ -5,6 +5,7 @@ import { adminDb, revalidateProductCaches } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { formatRupiah, getDiscountTiers, calculateKodiPrice, KODI_SIZE } from "@/utils/kodiPricing";
+import { compressImageToWebP } from "@/utils/imageCompression";
 
 import { CATEGORIES, COLOR_OPTIONS, GENDER_OPTIONS, SIZE_OPTIONS, VARIATION_OPTIONS } from "@/utils/constants";
 
@@ -221,59 +222,6 @@ const AdminProducts = () => {
   const formatInput = (val: string) => {
     const numeric = val.replace(/\D/g, "");
     return numeric ? parseInt(numeric).toLocaleString("id-ID") : "";
-  };
-
-  const compressImageToWebP = async (file: File): Promise<File> => {
-    const compressibleTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
-    if (!compressibleTypes.includes(file.type.toLowerCase())) {
-      return file;
-    }
-
-    return new Promise((resolve) => {
-      const img = new window.Image();
-      const objectUrl = URL.createObjectURL(file);
-      img.onload = () => {
-        try {
-          const maxDim = 1200;
-          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-          const width = Math.max(1, Math.round(img.width * scale));
-          const height = Math.max(1, Math.round(img.height * scale));
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) {
-            URL.revokeObjectURL(objectUrl);
-            resolve(file);
-            return;
-          }
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillRect(0, 0, width, height);
-          ctx.drawImage(img, 0, 0, width, height);
-          canvas.toBlob(
-            (blob) => {
-              URL.revokeObjectURL(objectUrl);
-              if (blob && blob.size < file.size) {
-                const webpName = file.name.replace(/\.[^.]+$/, "") + ".webp";
-                resolve(new File([blob], webpName, { type: "image/webp" }));
-              } else {
-                resolve(file);
-              }
-            },
-            "image/webp",
-            0.85
-          );
-        } catch {
-          URL.revokeObjectURL(objectUrl);
-          resolve(file);
-        }
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
-        resolve(file);
-      };
-      img.src = objectUrl;
-    });
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -25,6 +25,8 @@ const PromoBanner = () => {
   const bigBanner = banners.find(b => b.type === 'BIG') || banners[0];
   const smallBanner1 = banners.find(b => b.type === 'SMALL_1') || banners[1];
   const smallBanner2 = banners.find(b => b.type === 'SMALL_2') || banners[2];
+  const promoOnlyBanners = banners.filter(b => b.type === 'BIG' || b.type === 'SMALL_1' || b.type === 'SMALL_2');
+  const mobileBanners = promoOnlyBanners.length > 0 ? promoOnlyBanners : banners;
 
   return (
     <section className="mt-0 pt-4 pb-0 lg:py-20 bg-white">
@@ -150,7 +152,7 @@ const PromoBanner = () => {
 
         {/* Unified Mobile Swipe Carousel */}
         <div className="lg:hidden -mx-4 px-4 overflow-x-auto no-scrollbar flex gap-4 snap-x snap-mandatory pb-4">
-          {banners.map((item) => (
+          {mobileBanners.map((item) => (
             <div 
               key={item.id} 
               className="min-w-[85%] snap-center relative z-1 overflow-hidden rounded-lg p-6 flex flex-col items-center text-center shadow-sm"
@@ -172,6 +174,7 @@ const PromoBanner = () => {
                       src={normalizeImageSrc(item.image_url)} 
                       alt={item.title} 
                       fill 
+                      loading={item.type?.startsWith('HERO') ? 'eager' : undefined}
                       sizes="(max-width: 768px) 100vw, 350px"
                       className="object-contain object-center" 
                     />

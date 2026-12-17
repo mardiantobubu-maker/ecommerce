@@ -1,9 +1,10 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { adminDb } from "@/lib/admin-db";
+import { adminDb, revalidateBlogCaches } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
+import { compressImageToWebP } from "@/utils/imageCompression";
 import blogData from "../BlogGrid/blogData";
 
 const AdminBlogs = () => {
@@ -76,14 +77,15 @@ const AdminBlogs = () => {
   }, []);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
     setIsUploading(true);
-    const toastId = toast.loading("Mengunggah gambar sampul...");
+    const toastId = toast.loading("Mengompresi & mengunggah gambar sampul...");
 
     try {
-      const fileExt = file.name.split('.').pop();
+      const file = await compressImageToWebP(rawFile);
+      const fileExt = file.name.split('.').pop() || 'webp';
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
       const filePath = `thumbnails/${fileName}`;
 
@@ -156,6 +158,7 @@ const AdminBlogs = () => {
         toast.success("Blog baru berhasil diterbitkan");
       }
 
+      await revalidateBlogCaches();
       resetForm();
       fetchBlogs();
     } catch (error: any) {
@@ -188,6 +191,7 @@ const AdminBlogs = () => {
       });
 
       if (error) throw error;
+      await revalidateBlogCaches();
       toast.success("Blog berhasil dihapus");
       fetchBlogs();
     } catch (err: any) {

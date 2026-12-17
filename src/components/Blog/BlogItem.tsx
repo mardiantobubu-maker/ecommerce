@@ -76,7 +76,7 @@ const BlogItem = ({
           priority={priority}
           loading={priority ? "eager" : "lazy"}
           sizes="(max-width: 768px) 80vw, (max-width: 1200px) 45vw, 32vw"
-          className="rounded-md object-contain p-2 group-hover:scale-105 transition-all duration-300"
+          className="rounded-md object-cover group-hover:scale-105 transition-all duration-300"
         />
       </Link>
 

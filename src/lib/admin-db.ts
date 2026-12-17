@@ -38,11 +38,16 @@ const PRODUCT_REVALIDATE_PATHS = [
   "/shop-without-sidebar",
 ];
 
-/** Revalidate public storefront and product detail caches after an admin product mutation. */
-export async function revalidateProductCaches() {
+const BLOG_REVALIDATE_PATHS = [
+  "/",
+  "/blogs/seragamsekolah",
+  "/blogs",
+];
+
+async function revalidatePaths(paths: string[]) {
   try {
     await Promise.all(
-      PRODUCT_REVALIDATE_PATHS.map((path) =>
+      paths.map((path) =>
         fetch("/api/revalidate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -53,4 +58,14 @@ export async function revalidateProductCaches() {
   } catch (err) {
     console.error("Failed to revalidate cache:", err);
   }
+}
+
+/** Revalidate public storefront and product detail caches after an admin product mutation. */
+export async function revalidateProductCaches() {
+  await revalidatePaths(PRODUCT_REVALIDATE_PATHS);
+}
+
+/** Revalidate homepage and blog caches after an admin blog mutation. */
+export async function revalidateBlogCaches() {
+  await revalidatePaths(BLOG_REVALIDATE_PATHS);
 }
