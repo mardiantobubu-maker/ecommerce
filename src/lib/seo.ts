@@ -6,7 +6,10 @@ export function generateOrganizationSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "Toko Seragam Sekolah",
+    name: "Seragam Grosir - Toko Seragam Sekolah",
+    alternateName: "Grosir Sekolah SD SMP SMA",
+    description:
+      "Pusat grosir sekolah tangan pertama langsung konveksi. Melayani grosir sekolah SD, grosir sekolah SMP, dan grosir sekolah SMA harga pabrik.",
     url: domain,
     logo: `${domain}/images/logo/logo.svg`,
     contactPoint: {
@@ -22,12 +25,106 @@ export function generateWebSiteSchema() {
     "@context": "https://schema.org",
     "@type": "WebSite",
     url: domain,
-    name: "Seragam Sekolah Terbaik | Toko Seragam Lengkap",
+    name: "Seragam Grosir | Seragam Sekolah & Grosir Sekolah SD, SMP, SMA",
+    alternateName: "Seragam Sekolah - Grosir Sekolah SD SMP SMA",
     potentialAction: {
       "@type": "SearchAction",
       target: `${domain}/seragamsekolah?search={search_term_string}`,
       "query-input": "required name=search_term_string"
     }
+  };
+}
+
+export function generateStoreSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WholesaleStore",
+    name: "Seragam Grosir - Pusat Seragam Sekolah",
+    alternateName: "Grosir Sekolah SD SMP SMA",
+    description:
+      "Supplier dan konveksi seragam sekolah tangan pertama di Jakarta. Menyediakan grosir sekolah SD, grosir sekolah SMP, grosir sekolah SMA, seragam pramuka, batik sekolah, dan aksesoris harga kodian.",
+    url: domain,
+    image: `${domain}/images/hero/seragam-sekolah-kualitas-terbaik.png`,
+    telephone: "+6288211346422",
+    email: "cs@seragamsekolah.co.id",
+    priceRange: "Rp25.000 - Rp1.600.000",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "Jl. Ulujami Raya, Gg. Rajai, No. 70, Blok F, RT.003/RW.04, Kel. Ulujami, Kec. Pesanggrahan",
+      addressLocality: "Jakarta Selatan",
+      addressRegion: "DKI Jakarta",
+      postalCode: "12250",
+      addressCountry: "ID",
+    },
+    areaServed: {
+      "@type": "Country",
+      name: "Indonesia",
+    },
+    openingHoursSpecification: [
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        opens: "08:00",
+        closes: "17:00",
+      },
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Saturday"],
+        opens: "08:00",
+        closes: "12:00",
+      },
+    ],
+  };
+}
+
+export function generateBreadcrumbSchema(
+  items: Array<{ name: string; url: string }>
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+export function generateCollectionPageSchema(params: {
+  name: string;
+  description: string;
+  url: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: params.name,
+    description: params.description,
+    url: params.url,
+    isPartOf: {
+      "@type": "WebSite",
+      url: domain,
+      name: "Seragam Grosir",
+    },
+  };
+}
+
+export function generateFaqSchema(
+  items: Array<{ question: string; answer: string }>
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
   };
 }
 

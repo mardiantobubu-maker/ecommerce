@@ -1,15 +1,32 @@
 import Home from "@/components/Home";
 import Hero from "@/components/Home/Hero";
 import { Metadata } from "next";
-import { domain, generateOrganizationSchema, generateWebSiteSchema } from "@/lib/seo";
+import { domain, generateOrganizationSchema, generateStoreSchema, generateWebSiteSchema } from "@/lib/seo";
 import { supabase } from "@/lib/supabase";
 import { normalizeImageSrc } from "@/lib/image-url";
 
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Grosir Seragam Sekolah SD SMP SMA - Supplier Tangan Pertama",
-  description: "Selamat datang di Supplier Seragam Sekolah Tangan Pertama. Menyediakan grosir seragam sekolah SD, SMP, SMA berkualitas premium dengan harga pabrik langsung dari konveksi.",
+  title: "Seragam Sekolah & Grosir Sekolah SD SMP SMA - Harga Pabrik",
+  description: "Pusat seragam sekolah dan grosir sekolah tangan pertama langsung konveksi. Sedia seragam sekolah SD, grosir sekolah SMP, dan grosir sekolah SMA kualitas premium dengan harga kodian termurah.",
+  keywords: [
+    "seragam sekolah",
+    "grosir sekolah",
+    "grosir sekolah sd",
+    "grosir sekolah smp",
+    "grosir sekolah sma",
+    "grosir seragam sekolah SD SMP SMA",
+    "supplier seragam sekolah tangan pertama",
+    "konveksi seragam sekolah harga pabrik",
+    "seragam sekolah kodian",
+  ],
+  openGraph: {
+    title: "Grosir Sekolah SD SMP SMA - Supplier Seragam Harga Pabrik",
+    description: "Pusat grosir sekolah SD, grosir sekolah SMP, dan grosir sekolah SMA langsung konveksi dengan harga kodian terbaik ke seluruh Indonesia.",
+    url: domain,
+    type: "website",
+  },
   alternates: {
     canonical: domain,
   },
@@ -18,6 +35,7 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   const orgSchema = generateOrganizationSchema();
   const webSchema = generateWebSiteSchema();
+  const storeSchema = generateStoreSchema();
 
   // Fetch data on the server for better LCP/FCP
   const [
@@ -79,6 +97,10 @@ export default async function HomePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(webSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(storeSchema) }}
       />
       <Hero initialBanners={bannersData || []} />
       <Home 

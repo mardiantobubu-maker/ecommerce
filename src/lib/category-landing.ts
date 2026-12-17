@@ -2,6 +2,7 @@ export interface CategoryLandingConfig {
   slug: string;
   categoryName: string;
   keyword: string;
+  keywords?: string[];
   title: string;
   description: string;
   h1: string;
@@ -15,67 +16,91 @@ export const CATEGORY_LANDING_MAP: Record<string, CategoryLandingConfig> = {
   "seragam-sd": {
     slug: "seragam-sd",
     categoryName: "Seragam SD",
-    keyword: "Grosir Seragam SD Putih Merah Harga Kodian",
-    title: "Grosir Seragam SD Putih Merah Harga Kodian | SeragamGrosir",
+    keyword: "Grosir Sekolah SD & Seragam SD Putih Merah Harga Kodian",
+    keywords: [
+      "grosir sekolah sd",
+      "grosir sekolah",
+      "grosir seragam sd",
+      "grosir seragam sekolah sd",
+      "seragam sd putih merah harga kodian",
+      "supplier seragam sekolah sd",
+    ],
+    title: "Grosir Sekolah SD & Seragam SD Putih Merah Harga Kodian | SeragamGrosir",
     description:
-      "Grosir seragam SD putih merah harga kodian langsung dari konveksi tangan pertama. Bahan Oxford & Famatex tebal, jahitan rapi, ukuran kelas 1-6 SD lengkap, siap kirim seluruh Indonesia.",
-    h1: "Grosir Seragam SD Putih Merah Harga Kodian",
+      "Pusat grosir sekolah SD dan grosir seragam SD putih merah harga kodian langsung dari konveksi tangan pertama. Bahan Oxford & Famatex tebal, jahitan rapi, ukuran kelas 1-6 SD lengkap.",
+    h1: "Grosir Sekolah SD & Seragam SD Putih Merah Harga Kodian",
     subtitle:
-      "Pusat grosir seragam SD putih merah langsung dari konveksi tangan pertama. Pilihan lengkap baju putih, celana pendek/panjang, dan rok merah hati dengan harga kodian terbaik.",
+      "Pusat grosir sekolah SD terpercaya langsung dari konveksi tangan pertama. Pilihan lengkap baju putih, celana pendek/panjang, dan rok merah hati dengan harga kodian terbaik.",
     highlights: [
       "Harga kodian langsung pabrik (min. order 1 kodi / 20 pcs)",
       "Bahan Oxford & Famatex tebal, adem, dan tidak menerawang",
       "Ukuran lengkap untuk siswa kelas 1 hingga kelas 6 SD",
       "Jahitan standar konveksi profesional, kuat & tahan cuci",
     ],
-    seoTitle: "Pusat Grosir Seragam SD Putih Merah Harga Kodian Terpercaya",
+    seoTitle: "Pusat Grosir Sekolah SD & Seragam SD Putih Merah Harga Kodian Terpercaya",
     seoParagraphs: [
-      "SeragamGrosir hadir sebagai solusi grosir seragam SD putih merah harga kodian bagi pemilik toko seragam, koperasi sekolah, maupun instansi pendidikan di seluruh Indonesia. Semua produk diproduksi langsung di konveksi kami sehingga kualitas jahitan dan ketebalan kain tetap terjaga dengan harga tangan pertama.",
-      "Tersedia atasan kemeja putih SD lengan pendek dan panjang berbahan Oxford berkualitas, serta bawahan celana pendek, celana panjang, dan rok merah hati berbahan Famatex/Nagata Drill yang awet dan tidak mudah luntur. Dapatkan potongan harga grosir tambahan untuk pembelian minimal 5 kodi dan 10 kodi.",
+      "SeragamGrosir hadir sebagai solusi grosir sekolah SD dan grosir seragam SD putih merah harga kodian bagi pemilik toko seragam, koperasi sekolah, maupun instansi pendidikan di seluruh Indonesia. Semua produk diproduksi langsung di konveksi kami sehingga kualitas jahitan dan ketebalan kain tetap terjaga dengan harga tangan pertama.",
+      "Sebagai pusat grosir sekolah terpercaya, kami menyediakan atasan kemeja putih SD lengan pendek dan panjang berbahan Oxford berkualitas, serta bawahan celana pendek, celana panjang, dan rok merah hati berbahan Famatex/Nagata Drill yang awet dan tidak mudah luntur. Dapatkan potongan harga grosir tambahan untuk pembelian minimal 5 kodi dan 10 kodi.",
     ],
   },
   "seragam-smp": {
     slug: "seragam-smp",
     categoryName: "Seragam SMP",
-    keyword: "Supplier Seragam SMP Putih Biru Bahan Oxford & Famatex",
-    title: "Supplier Seragam SMP Putih Biru Bahan Oxford & Famatex | SeragamGrosir",
+    keyword: "Grosir Sekolah SMP & Supplier Seragam SMP Putih Biru",
+    keywords: [
+      "grosir sekolah smp",
+      "grosir sekolah",
+      "grosir seragam smp",
+      "grosir seragam sekolah smp",
+      "supplier seragam smp putih biru",
+      "seragam smp bahan oxford famatex",
+    ],
+    title: "Grosir Sekolah SMP & Supplier Seragam SMP Putih Biru | SeragamGrosir",
     description:
-      "Supplier seragam SMP putih biru bahan Oxford & Famatex berkualitas tinggi. Tersedia kemeja putih, celana & rok biru SMP harga grosir kodian langsung konveksi.",
-    h1: "Supplier Seragam SMP Putih Biru Bahan Oxford & Famatex",
+      "Pusat grosir sekolah SMP & supplier seragam SMP putih biru bahan Oxford dan Famatex berkualitas tinggi. Tersedia kemeja putih, celana & rok biru SMP harga grosir kodian langsung konveksi.",
+    h1: "Grosir Sekolah SMP & Supplier Seragam SMP Putih Biru",
     subtitle:
-      "Supplier terpercaya seragam sekolah SMP putih biru menggunakan bahan Oxford dan Famatex pilihan yang adem, rapi, dan awet untuk pemakaian harian.",
+      "Pusat grosir sekolah SMP terpercaya dengan bahan Oxford dan Famatex pilihan yang adem, rapi, dan awet untuk kebutuhan toko seragam, reseller, dan koperasi sekolah.",
     highlights: [
       "Atasan kemeja putih bahan Oxford tebal & menyerap keringat",
       "Bawahan celana & rok biru dongker bahan Famatex tidak mudah pudar",
       "Tersedia model lengan pendek, lengan panjang, dan muslim",
       "Harga grosir kodian khusus reseller, toko, & koperasi sekolah",
     ],
-    seoTitle: "Supplier Seragam SMP Putih Biru Bahan Oxford & Famatex Berkualitas",
+    seoTitle: "Pusat Grosir Sekolah SMP & Supplier Seragam SMP Putih Biru Berkualitas",
     seoParagraphs: [
-      "Sebagai supplier seragam SMP putih biru bahan Oxford & Famatex, kami memahami pentingnya kenyamanan dan kerapian seragam bagi siswa sekolah menengah pertama. Kain Oxford yang kami gunakan memiliki tekstur tenunan padat namun tetap sejuk, sementara kain Famatex untuk celana dan rok biru memiliki ketahanan warna yang sangat baik.",
-      "Kami melayani pemesanan grosir kodian seragam SMP untuk kebutuhan toko pakaian sekolah, distributor daerah, hingga pengadaan koperasi sekolah dengan stok siap kirim dan ukuran lengkap.",
+      "Sebagai pusat grosir sekolah SMP dan supplier seragam SMP putih biru bahan Oxford & Famatex, kami memahami pentingnya kenyamanan dan kerapian seragam bagi siswa sekolah menengah pertama. Kain Oxford yang kami gunakan memiliki tekstur tenunan padat namun tetap sejuk, sementara kain Famatex untuk celana dan rok biru memiliki ketahanan warna yang sangat baik.",
+      "Kami melayani pemesanan grosir sekolah SMP secara kodian untuk kebutuhan toko pakaian sekolah, distributor daerah, hingga pengadaan koperasi sekolah dengan stok siap kirim dan ukuran lengkap.",
     ],
   },
   "seragam-sma": {
     slug: "seragam-sma",
     categoryName: "Seragam SMA",
-    keyword: "Distributor Seragam SMA Putih Abu-Abu Tangan Pertama",
-    title: "Distributor Seragam SMA Putih Abu-Abu Tangan Pertama | SeragamGrosir",
+    keyword: "Grosir Sekolah SMA & Distributor Seragam SMA Putih Abu-Abu",
+    keywords: [
+      "grosir sekolah sma",
+      "grosir sekolah",
+      "grosir seragam sma",
+      "grosir seragam sekolah sma",
+      "distributor seragam sma putih abu-abu",
+      "seragam sma tangan pertama",
+    ],
+    title: "Grosir Sekolah SMA & Distributor Seragam SMA Putih Abu-Abu | SeragamGrosir",
     description:
-      "Distributor seragam SMA putih abu-abu tangan pertama langsung dari pabrik konveksi. Ukuran lengkap S-XXXL, bahan Oxford & Famatex premium, harga grosir kodian termurah.",
-    h1: "Distributor Seragam SMA Putih Abu-Abu Tangan Pertama",
+      "Pusat grosir sekolah SMA & distributor seragam SMA putih abu-abu tangan pertama langsung dari pabrik konveksi. Ukuran lengkap S-XXXL, bahan Oxford & Famatex premium, harga grosir kodian termurah.",
+    h1: "Grosir Sekolah SMA & Distributor Seragam SMA Putih Abu-Abu",
     subtitle:
-      "Distributor seragam SMA/SMK putih abu-abu langsung dari pabrik konveksi. Potongan modern, bahan nyaman, dan margin keuntungan terbaik untuk mitra toko & pengadaan.",
+      "Pusat grosir sekolah SMA/SMK putih abu-abu langsung dari pabrik konveksi tangan pertama. Potongan modern, bahan nyaman, dan margin keuntungan terbaik untuk mitra toko & pengadaan.",
     highlights: [
       "Harga tangan pertama langsung dari pabrik konveksi",
       "Pilihan ukuran lengkap mulai dari S, M, L, XL hingga XXXL",
       "Tersedia baju putih SMA, celana abu-abu, dan rok span/rempel abu-abu",
       "Siap melayani pengiriman partai besar ke seluruh Indonesia",
     ],
-    seoTitle: "Distributor Seragam SMA Putih Abu-Abu Tangan Pertama Langsung Pabrik",
+    seoTitle: "Pusat Grosir Sekolah SMA & Distributor Seragam SMA Putih Abu-Abu Langsung Pabrik",
     seoParagraphs: [
-      "Mendapatkan distributor seragam SMA putih abu-abu tangan pertama adalah kunci agar usaha toko seragam atau koperasi sekolah Anda tetap kompetitif. SeragamGrosir memproduksi seragam SMA dengan pola potongan yang rapi, jahitan kokoh, dan pilihan bahan Oxford maupun Famatex/Twist berkualitas.",
-      "Tersedia variasi lengan pendek dan lengan panjang serta ukuran standar hingga jumbo untuk siswa SMA dan SMK. Hubungi tim kami atau pesan langsung secara kodian melalui website.",
+      "Menemukan pusat grosir sekolah SMA dan distributor seragam SMA putih abu-abu tangan pertama adalah kunci agar usaha toko seragam atau koperasi sekolah Anda tetap kompetitif. SeragamGrosir memproduksi seragam SMA dengan pola potongan yang rapi, jahitan kokoh, dan pilihan bahan Oxford maupun Famatex/Twist berkualitas.",
+      "Layanan grosir sekolah SMA kami mencakup variasi lengan pendek dan lengan panjang serta ukuran standar hingga jumbo untuk siswa SMA dan SMK. Hubungi tim kami atau pesan langsung secara kodian melalui website.",
     ],
   },
   "seragam-pramuka": {
