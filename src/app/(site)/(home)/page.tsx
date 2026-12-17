@@ -1,7 +1,13 @@
 import Home from "@/components/Home";
 import Hero from "@/components/Home/Hero";
 import { Metadata } from "next";
-import { domain, generateOrganizationSchema, generateStoreSchema, generateWebSiteSchema } from "@/lib/seo";
+import {
+  domain,
+  generateHomeNavigationSchema,
+  generateOrganizationSchema,
+  generateStoreSchema,
+  generateWebSiteSchema,
+} from "@/lib/seo";
 import { supabase } from "@/lib/supabase";
 import { normalizeImageSrc } from "@/lib/image-url";
 
@@ -36,6 +42,7 @@ export default async function HomePage() {
   const orgSchema = generateOrganizationSchema();
   const webSchema = generateWebSiteSchema();
   const storeSchema = generateStoreSchema();
+  const homeNavSchema = generateHomeNavigationSchema();
 
   // Fetch data on the server for better LCP/FCP
   const [
@@ -101,6 +108,10 @@ export default async function HomePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(storeSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeNavSchema) }}
       />
       <Hero initialBanners={bannersData || []} />
       <Home 

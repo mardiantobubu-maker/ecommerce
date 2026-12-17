@@ -60,6 +60,56 @@ export function generateStoreSchema() {
       "@type": "Country",
       name: "Indonesia",
     },
+    knowsAbout: [
+      "seragam sekolah",
+      "grosir sekolah",
+      "grosir sekolah sd",
+      "grosir sekolah smp",
+      "grosir sekolah sma",
+      "seragam pramuka",
+      "seragam batik sekolah",
+    ],
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Katalog Seragam Sekolah & Grosir Sekolah",
+      itemListElement: [
+        {
+          "@type": "OfferCatalog",
+          name: "Seragam Sekolah Lengkap",
+          url: `${domain}/seragamsekolah`,
+        },
+        {
+          "@type": "OfferCatalog",
+          name: "Grosir Sekolah SD (Putih Merah)",
+          url: `${domain}/seragam-sd`,
+        },
+        {
+          "@type": "OfferCatalog",
+          name: "Grosir Sekolah SMP (Putih Biru)",
+          url: `${domain}/seragam-smp`,
+        },
+        {
+          "@type": "OfferCatalog",
+          name: "Grosir Sekolah SMA (Putih Abu-Abu)",
+          url: `${domain}/seragam-sma`,
+        },
+        {
+          "@type": "OfferCatalog",
+          name: "Seragam Pramuka SD SMP SMA",
+          url: `${domain}/seragam-pramuka`,
+        },
+        {
+          "@type": "OfferCatalog",
+          name: "Konveksi Seragam Batik Sekolah",
+          url: `${domain}/seragam-batik`,
+        },
+        {
+          "@type": "OfferCatalog",
+          name: "Aksesoris Seragam Sekolah",
+          url: `${domain}/aksesoris`,
+        },
+      ],
+    },
     openingHoursSpecification: [
       {
         "@type": "OpeningHoursSpecification",
@@ -74,6 +124,31 @@ export function generateStoreSchema() {
         closes: "12:00",
       },
     ],
+  };
+}
+
+export function generateHomeNavigationSchema() {
+  const navLinks = [
+    { name: "Seragam Sekolah & Grosir Sekolah Lengkap", url: `${domain}/seragamsekolah` },
+    { name: "Grosir Sekolah SD", url: `${domain}/seragam-sd` },
+    { name: "Grosir Sekolah SMP", url: `${domain}/seragam-smp` },
+    { name: "Grosir Sekolah SMA", url: `${domain}/seragam-sma` },
+    { name: "Seragam Pramuka", url: `${domain}/seragam-pramuka` },
+    { name: "Seragam Batik Sekolah", url: `${domain}/seragam-batik` },
+    { name: "Aksesoris Sekolah", url: `${domain}/aksesoris` },
+    { name: "Panduan Seragam Sekolah", url: `${domain}/blogs/seragamsekolah` },
+  ];
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Kategori Seragam Sekolah & Grosir Sekolah",
+    itemListElement: navLinks.map((item, idx) => ({
+      "@type": "SiteNavigationElement",
+      position: idx + 1,
+      name: item.name,
+      url: item.url,
+    })),
   };
 }
 

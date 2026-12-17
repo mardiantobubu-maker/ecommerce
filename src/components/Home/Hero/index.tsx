@@ -57,7 +57,7 @@ const Hero = ({ initialBanners = [] }: { initialBanners?: any[] }) => {
           {/* Desktop Layout (lg+) */}
           <div className="hidden lg:flex flex-1 flex-row gap-5 h-[480px]">
             <div className="w-[65%] relative z-1 rounded-[10px] bg-white overflow-hidden h-full shadow-sm border border-gray-3">
-              <HeroCarousel banners={mainBanners} headingAs="h2" />
+              <HeroCarousel banners={mainBanners} />
             </div>
             <div className="w-[35%] flex flex-col gap-5 h-full">
               {[sidebarTop, sidebarBottom].map((item, idx) => (
