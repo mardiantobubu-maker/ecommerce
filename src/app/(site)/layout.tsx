@@ -68,8 +68,10 @@ export const metadata: Metadata = {
     siteName: "Seragam Grosir",
     images: [
       {
-        url: "/images/hero/seragam-sekolah-kualitas-terbaik.png",
-        alt: "Grosir Sekolah SD SMP SMA - Seragam Grosir",
+        url: "/images/hero/og-seragam-sekolah.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Seragam Sekolah & Grosir Sekolah SD SMP SMA - Seragam Grosir",
       },
     ],
   },
@@ -77,6 +79,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Grosir Sekolah SD SMP SMA - Kualitas Premium & Harga Pabrik",
     description: "Grosir sekolah SD, SMP, dan SMA kualitas terbaik langsung konveksi dengan pengiriman cepat ke seluruh Indonesia.",
+    images: ["/images/hero/og-seragam-sekolah.jpg"],
   },
   other: {
     "google": "notranslate",

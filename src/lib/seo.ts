@@ -44,7 +44,7 @@ export function generateStoreSchema() {
     description:
       "Supplier dan konveksi seragam sekolah tangan pertama di Jakarta. Menyediakan grosir sekolah SD, grosir sekolah SMP, grosir sekolah SMA, seragam pramuka, batik sekolah, dan aksesoris harga kodian.",
     url: domain,
-    image: `${domain}/images/hero/seragam-sekolah-kualitas-terbaik.png`,
+    image: `${domain}/images/hero/og-seragam-sekolah.jpg`,
     telephone: "+6288211346422",
     email: "cs@seragamsekolah.co.id",
     priceRange: "Rp25.000 - Rp1.600.000",

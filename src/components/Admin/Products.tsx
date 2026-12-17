@@ -247,6 +247,8 @@ const AdminProducts = () => {
             resolve(file);
             return;
           }
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, width, height);
           ctx.drawImage(img, 0, 0, width, height);
           canvas.toBlob(
             (blob) => {
