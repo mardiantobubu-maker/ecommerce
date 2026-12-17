@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useAppSelector } from "@/redux/store";
@@ -11,6 +11,59 @@ const BottomNav = () => {
   const searchParams = useSearchParams();
   const wishlistItems = useAppSelector((state) => state.wishlistReducer.items);
   const { session } = useAuth();
+  const navRef = useRef<HTMLDivElement>(null);
+  const bottomOffsetRef = useRef(0);
+  const [bottomOffset, setBottomOffset] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const syncBottomEdge = () => {
+      const el = navRef.current;
+      if (!el) return;
+      const vv = window.visualViewport;
+      if (vv && Math.abs(vv.scale - 1) > 0.01) {
+        if (bottomOffsetRef.current !== 0) {
+          bottomOffsetRef.current = 0;
+          setBottomOffset(0);
+        }
+        return;
+      }
+
+      const rect = el.getBoundingClientRect();
+      const naturalBottom = rect.bottom + bottomOffsetRef.current;
+      const viewportBottom = Math.max(
+        window.innerHeight,
+        vv ? vv.offsetTop + vv.height : 0
+      );
+      const gap = Math.round(viewportBottom - naturalBottom);
+      const nextOffset = gap > 1 && gap <= 80 ? -gap : 0;
+      if (bottomOffsetRef.current !== nextOffset) {
+        bottomOffsetRef.current = nextOffset;
+        setBottomOffset(nextOffset);
+      }
+    };
+
+    let rafId = 0;
+    const scheduleSync = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(syncBottomEdge);
+    };
+
+    syncBottomEdge();
+    window.addEventListener("scroll", scheduleSync, { passive: true });
+    window.addEventListener("resize", scheduleSync, { passive: true });
+    window.visualViewport?.addEventListener("resize", scheduleSync);
+    window.visualViewport?.addEventListener("scroll", scheduleSync);
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", scheduleSync);
+      window.removeEventListener("resize", scheduleSync);
+      window.visualViewport?.removeEventListener("resize", scheduleSync);
+      window.visualViewport?.removeEventListener("scroll", scheduleSync);
+    };
+  }, []);
 
   const navItems = [
     {
@@ -83,8 +136,10 @@ const BottomNav = () => {
 
   return (
     <div
+      ref={navRef}
       className="xl:hidden fixed bottom-0 left-0 right-0 z-[999] w-full bg-white/80 backdrop-blur-lg supports-[backdrop-filter]:bg-white/75 pt-2 pb-2 px-2 border-t border-gray-2/70 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]"
       style={{
+        bottom: `${bottomOffset}px`,
         paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))",
         WebkitBackdropFilter: "blur(16px)",
         backdropFilter: "blur(16px)",
