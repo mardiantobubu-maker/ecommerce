@@ -145,7 +145,14 @@ const NewArrival = ({
     !initialNewArrivals || initialNewArrivals.length === 0
   );
 
+  const sectionRef = useRef<HTMLElement>(null);
+  const stickySentinelRef = useRef<HTMLDivElement>(null);
+  const gridHeaderRef = useRef<HTMLDivElement>(null);
   const tabsContainerRef = useRef<HTMLDivElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [isSticky, setIsSticky] = useState(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const dragState = useRef({
     isDown: false,
     startX: 0,
@@ -294,50 +301,167 @@ const NewArrival = ({
     }
   };
 
-  return (
-    <section className="mt-0 pt-4 lg:pt-15">
-      <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
-        {/* Scrollable & draggable product filter tabs */}
-        <div
-          ref={tabsContainerRef}
-          role="tablist"
-          aria-label="Filter kategori produk beranda"
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseLeave}
-          onClickCapture={handleClickCapture}
-          className="mb-6 flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 select-none cursor-grab active:cursor-grabbing touch-pan-x"
-        >
-          {visibleTabs.map((tab) => {
-            const isActive = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={(e) => {
-                  setActiveTab(tab.key);
-                  e.currentTarget.scrollIntoView({
-                    behavior: "smooth",
-                    block: "nearest",
-                    inline: "center",
-                  });
-                }}
-                className={`shrink-0 whitespace-nowrap px-5 py-2.5 rounded-full border text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/40 ${
-                  isActive
-                    ? "bg-blue text-white border-blue shadow-sm"
-                    : "bg-white text-dark border-gray-3 hover:border-blue hover:text-blue"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+  useEffect(() => {
+    const updateStickyMetrics = () => {
+      const headerEl = document.querySelector("header");
+      const nextHeaderHeight = headerEl
+        ? Math.round(headerEl.getBoundingClientRect().height)
+        : 0;
+      setHeaderHeight((prev) =>
+        prev === nextHeaderHeight ? prev : nextHeaderHeight
+      );
 
-        <div className="mb-7 flex items-center justify-between gap-4">
+      const sentinel = stickySentinelRef.current;
+      const section = sectionRef.current;
+      if (!sentinel || !section) return;
+
+      const sentinelTop = sentinel.getBoundingClientRect().top;
+      const sectionBottom = section.getBoundingClientRect().bottom;
+      const pinned =
+        sentinelTop <= nextHeaderHeight + 1 &&
+        sectionBottom > nextHeaderHeight + 72;
+
+      setIsSticky((prev) => (prev === pinned ? prev : pinned));
+    };
+
+    updateStickyMetrics();
+
+    const headerEl = document.querySelector("header");
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" && headerEl
+        ? new ResizeObserver(() => updateStickyMetrics())
+        : null;
+
+    if (resizeObserver && headerEl) {
+      resizeObserver.observe(headerEl);
+    }
+
+    window.addEventListener("scroll", updateStickyMetrics, { passive: true });
+    window.addEventListener("resize", updateStickyMetrics, { passive: true });
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener("scroll", updateStickyMetrics);
+      window.removeEventListener("resize", updateStickyMetrics);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = tabsContainerRef.current;
+    if (!el) return;
+
+    const updateScrollShadows = () => {
+      const { scrollLeft, scrollWidth, clientWidth } = el;
+      setCanScrollLeft(scrollLeft > 4);
+      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 4);
+    };
+
+    updateScrollShadows();
+    el.addEventListener("scroll", updateScrollShadows, { passive: true });
+    window.addEventListener("resize", updateScrollShadows, { passive: true });
+
+    return () => {
+      el.removeEventListener("scroll", updateScrollShadows);
+      window.removeEventListener("resize", updateScrollShadows);
+    };
+  }, [visibleTabs]);
+
+  const handleTabClick = (
+    tabKey: ProductTabKey,
+    buttonEl: HTMLButtonElement
+  ) => {
+    setActiveTab(tabKey);
+    buttonEl.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+
+    // If the user switched tabs while the bar is sticky and scrolled past the header,
+    // gently bring the product heading & top row back into view below the sticky bar.
+    if (isSticky && gridHeaderRef.current) {
+      const stickyBarHeight = 64;
+      const rect = gridHeaderRef.current.getBoundingClientRect();
+      const targetOffset = headerHeight + stickyBarHeight + 12;
+      if (rect.top < targetOffset) {
+        const scrollTop = window.scrollY + rect.top - targetOffset;
+        window.scrollTo({ top: Math.max(0, scrollTop), behavior: "smooth" });
+      }
+    }
+  };
+
+  return (
+    <section ref={sectionRef} className="mt-0 pt-4 lg:pt-15">
+      <div
+        ref={stickySentinelRef}
+        className="h-px w-full pointer-events-none"
+        aria-hidden="true"
+      />
+
+      {/* Sticky frosted-glass product filter tabs */}
+      <div
+        style={{ top: `${headerHeight}px` }}
+        className={`sticky z-[40] w-full transition-all duration-300 ease-out ${
+          isSticky
+            ? "bg-white/85 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75 border-b border-gray-3/60 shadow-[0_12px_30px_-12px_rgba(28,39,76,0.16)] py-2.5 sm:py-3 mb-5"
+            : "bg-transparent border-b border-transparent py-0 mb-6"
+        }`}
+      >
+        <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0 relative">
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute left-4 sm:left-8 xl:left-6 2xl:left-0 top-0 bottom-0.5 w-8 z-10 bg-gradient-to-r from-white/95 via-white/60 to-transparent transition-opacity duration-300 ${
+              canScrollLeft ? "opacity-100" : "opacity-0"
+            }`}
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute right-4 sm:right-8 xl:right-6 2xl:right-0 top-0 bottom-0.5 w-8 z-10 bg-gradient-to-l from-white/95 via-white/60 to-transparent transition-opacity duration-300 ${
+              canScrollRight ? "opacity-100" : "opacity-0"
+            }`}
+          />
+
+          <div
+            ref={tabsContainerRef}
+            role="tablist"
+            aria-label="Filter kategori produk beranda"
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseLeave}
+            onClickCapture={handleClickCapture}
+            className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-0.5 select-none cursor-grab active:cursor-grabbing touch-pan-x"
+          >
+            {visibleTabs.map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={(e) => handleTabClick(tab.key, e.currentTarget)}
+                  className={`shrink-0 whitespace-nowrap px-5 py-2.5 rounded-full border text-sm font-medium transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/40 ${
+                    isActive
+                      ? "bg-blue text-white border-blue shadow-[0_6px_16px_-4px_rgba(60,80,224,0.45)]"
+                      : isSticky
+                        ? "bg-white/95 text-dark border-gray-3/80 hover:border-blue hover:text-blue hover:shadow-sm"
+                        : "bg-white text-dark border-gray-3 hover:border-blue hover:text-blue"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
+        <div
+          ref={gridHeaderRef}
+          className="mb-7 flex items-center justify-between gap-4"
+        >
           <div>
             <span className="flex items-center gap-2.5 font-medium text-dark mb-1.5">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
