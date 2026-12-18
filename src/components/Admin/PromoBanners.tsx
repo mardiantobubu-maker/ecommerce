@@ -6,6 +6,12 @@ import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import Image from "next/image";
 
+const HERO_BANNER_TYPES = new Set([
+  "HERO_MAIN",
+  "HERO_SIDEBAR_TOP",
+  "HERO_SIDEBAR_BOTTOM",
+]);
+
 const AdminPromoBanners = () => {
   const [banners, setBanners] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,7 +38,9 @@ const AdminPromoBanners = () => {
       orderBy: { column: 'id', ascending: true }
     });
     
-    const existingData = data || [];
+    const existingData = (data || []).filter((b: any) =>
+      HERO_BANNER_TYPES.has(b.type)
+    );
     setBanners(existingData);
     setLoading(false);
   };
@@ -295,9 +303,6 @@ const AdminPromoBanners = () => {
                 <option value="HERO_MAIN">Hero Utama (Carousel)</option>
                 <option value="HERO_SIDEBAR_TOP">Hero Sidebar Atas (Paket SD)</option>
                 <option value="HERO_SIDEBAR_BOTTOM">Hero Sidebar Bawah (SMP/SMA)</option>
-                <option value="BIG">Promo Tengah (Legasi BIG)</option>
-                <option value="SMALL_1">Promo Bawah Kiri (Legasi SMALL_1)</option>
-                <option value="SMALL_2">Promo Bawah Kanan (Legasi SMALL_2)</option>
               </select>
             </div>
 

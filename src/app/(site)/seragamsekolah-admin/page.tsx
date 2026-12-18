@@ -110,7 +110,7 @@ const AdminDashboard = () => {
                   className={`flex items-center rounded-md gap-3.5 py-2.5 xl:py-3 px-5 font-medium whitespace-nowrap transition-all ${activeTab === "promo_banners" ? "bg-blue text-white shadow-md" : "bg-gray-1 text-dark hover:bg-gray-3"
                     }`}
                 >
-                  Banner Promo
+                  Banner Hero
                 </button>
                 <button
                   onClick={() => setActiveTab("orders")}
