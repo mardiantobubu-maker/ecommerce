@@ -151,8 +151,6 @@ const NewArrival = ({
   const tabsContainerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
   const [isSticky, setIsSticky] = useState(false);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
   const dragState = useRef({
     isDown: false,
     startX: 0,
@@ -346,26 +344,6 @@ const NewArrival = ({
     };
   }, []);
 
-  useEffect(() => {
-    const el = tabsContainerRef.current;
-    if (!el) return;
-
-    const updateScrollShadows = () => {
-      const { scrollLeft, scrollWidth, clientWidth } = el;
-      setCanScrollLeft(scrollLeft > 4);
-      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 4);
-    };
-
-    updateScrollShadows();
-    el.addEventListener("scroll", updateScrollShadows, { passive: true });
-    window.addEventListener("resize", updateScrollShadows, { passive: true });
-
-    return () => {
-      el.removeEventListener("scroll", updateScrollShadows);
-      window.removeEventListener("resize", updateScrollShadows);
-    };
-  }, [visibleTabs]);
-
   const handleTabClick = (
     tabKey: ProductTabKey,
     buttonEl: HTMLButtonElement
@@ -398,29 +376,16 @@ const NewArrival = ({
         aria-hidden="true"
       />
 
-      {/* Sticky frosted-glass product filter tabs */}
+      {/* Sticky solid-background product filter tabs */}
       <div
         style={{ top: `${headerHeight}px` }}
         className={`sticky z-[40] w-full transition-all duration-300 ease-out ${
           isSticky
-            ? "bg-white/85 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75 border-b border-gray-3/60 shadow-[0_12px_30px_-12px_rgba(28,39,76,0.16)] py-2.5 sm:py-3 mb-5"
+            ? "bg-white border-b border-gray-3/70 shadow-[0_10px_26px_-10px_rgba(28,39,76,0.14)] py-2.5 sm:py-3 mb-5"
             : "bg-transparent border-b border-transparent py-0 mb-6"
         }`}
       >
-        <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0 relative">
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute left-4 sm:left-8 xl:left-6 2xl:left-0 top-0 bottom-0.5 w-8 z-10 bg-gradient-to-r from-white/95 via-white/60 to-transparent transition-opacity duration-300 ${
-              canScrollLeft ? "opacity-100" : "opacity-0"
-            }`}
-          />
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute right-4 sm:right-8 xl:right-6 2xl:right-0 top-0 bottom-0.5 w-8 z-10 bg-gradient-to-l from-white/95 via-white/60 to-transparent transition-opacity duration-300 ${
-              canScrollRight ? "opacity-100" : "opacity-0"
-            }`}
-          />
-
+        <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
           <div
             ref={tabsContainerRef}
             role="tablist"
@@ -444,9 +409,7 @@ const NewArrival = ({
                   className={`shrink-0 whitespace-nowrap px-5 py-2.5 rounded-full border text-sm font-medium transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/40 ${
                     isActive
                       ? "bg-blue text-white border-blue shadow-[0_6px_16px_-4px_rgba(60,80,224,0.45)]"
-                      : isSticky
-                        ? "bg-white/95 text-dark border-gray-3/80 hover:border-blue hover:text-blue hover:shadow-sm"
-                        : "bg-white text-dark border-gray-3 hover:border-blue hover:text-blue"
+                      : "bg-white text-dark border-gray-3 hover:border-blue hover:text-blue hover:shadow-sm"
                   }`}
                 >
                   {tab.label}
