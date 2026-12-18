@@ -381,7 +381,7 @@ const NewArrival = ({
         style={{ top: `${headerHeight}px` }}
         className={`sticky z-[40] w-full transition-all duration-300 ease-out ${
           isSticky
-            ? "bg-white py-2.5 sm:py-3 mb-5"
+            ? "bg-white shadow-[0_10px_26px_-10px_rgba(28,39,76,0.14)] py-2.5 sm:py-3 mb-5"
             : "bg-transparent py-0 mb-6"
         }`}
       >
