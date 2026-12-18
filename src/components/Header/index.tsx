@@ -272,12 +272,11 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
   return (
     <>
     <header
-      className={`fixed left-0 top-0 w-full z-[9999] bg-white transition-all ease-in-out duration-300 ${stickyMenu ? "shadow" : ""
-        }`}
+      className="fixed left-0 top-0 w-full z-[9999] bg-white transition-all ease-in-out duration-300"
     >
 
 
-      <div className="w-full border-b border-gray-3">
+      <div className={`w-full border-b transition-colors duration-200 ${stickyMenu ? "border-transparent xl:border-gray-3/30" : "border-gray-3"}`}>
         <div className="max-w-[1280px] mx-auto px-4 sm:px-7.5 xl:px-6 2xl:px-0 relative z-[60]">
           {/* <!-- header top start --> */}
           <div
@@ -554,7 +553,7 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
         </div>
       </div>
 
-      <div className={`xl:border-b ${stickyMenu ? "border-gray-3/20" : "border-gray-3"} relative z-[50]`}>
+      <div className={`xl:border-b transition-colors duration-200 ${stickyMenu ? "border-transparent" : "border-gray-3"} relative z-[50]`}>
         <div className="max-w-[1280px] mx-auto px-4 sm:px-7.5 xl:px-6 2xl:px-0">
           <div className="flex items-center justify-between">
             {/* <!--=== Main Nav Start ===--> */}
