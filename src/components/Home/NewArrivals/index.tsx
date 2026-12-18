@@ -325,7 +325,7 @@ const NewArrival = ({
                     inline: "center",
                   });
                 }}
-                className={`shrink-0 whitespace-nowrap px-4 sm:px-5 py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/40 ${
+                className={`shrink-0 whitespace-nowrap px-5 py-2.5 rounded-full border text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/40 ${
                   isActive
                     ? "bg-blue text-white border-blue shadow-sm"
                     : "bg-white text-dark border-gray-3 hover:border-blue hover:text-blue"
