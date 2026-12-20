@@ -8,6 +8,7 @@ import { translateError } from "@/lib/error-translator";
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState<any[]>([]);
+  const [returnsByOrderId, setReturnsByOrderId] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
@@ -17,13 +18,26 @@ const AdminOrders = () => {
   const fetchAllOrders = useCallback(async (isSilent = false) => {
     if (!isSilent) setLoading(true);
     try {
-      const response = await fetch('/api/admin/orders', { cache: 'no-store' });
+      const [response, returnsRes] = await Promise.all([
+        fetch('/api/admin/orders', { cache: 'no-store' }),
+        fetch('/api/admin/returns', { cache: 'no-store' }).catch(() => null),
+      ]);
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || "Gagal mengambil data");
       }
       const data = await response.json();
       setOrders(data || []);
+      if (returnsRes && returnsRes.ok) {
+        const returnsData = await returnsRes.json();
+        const mapped: Record<string, any> = {};
+        (returnsData || []).forEach((item: any) => {
+          if (item?.order_id && !mapped[item.order_id]) {
+            mapped[item.order_id] = item;
+          }
+        });
+        setReturnsByOrderId(mapped);
+      }
     } catch (err: any) {
       console.error("Fetch all orders failed:", err);
       if (!isSilent) toast.error("Gagal mengambil data pesanan: " + translateError(err.message));
@@ -38,13 +52,28 @@ const AdminOrders = () => {
     const fetchOrdersSafe = async (isSilent = false) => {
       if (!isSilent) setLoading(true);
       try {
-        const response = await fetch('/api/admin/orders', { cache: 'no-store' });
+        const [response, returnsRes] = await Promise.all([
+          fetch('/api/admin/orders', { cache: 'no-store' }),
+          fetch('/api/admin/returns', { cache: 'no-store' }).catch(() => null),
+        ]);
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Gagal mengambil data");
         }
         const data = await response.json();
-        if (isMounted) setOrders(data || []);
+        if (isMounted) {
+          setOrders(data || []);
+          if (returnsRes && returnsRes.ok) {
+            const returnsData = await returnsRes.json();
+            const mapped: Record<string, any> = {};
+            (returnsData || []).forEach((item: any) => {
+              if (item?.order_id && !mapped[item.order_id]) {
+                mapped[item.order_id] = item;
+              }
+            });
+            setReturnsByOrderId(mapped);
+          }
+        }
       } catch (err: any) {
         console.error("Fetch all orders failed:", err);
         if (!isSilent && isMounted) toast.error("Gagal mengambil data pesanan: " + translateError(err.message));
@@ -322,6 +351,23 @@ const AdminOrders = () => {
                 {o.status === 'canceled' && o.cancellation_note && (
                   <p className="text-[12px] font-bold text-red mt-0.5 leading-tight uppercase tracking-widest">{o.cancellation_note}</p>
                 )}
+                {returnsByOrderId[o.id] && (
+                  <div className="rounded-lg bg-red/5 border border-red/20 p-2 text-xs">
+                    <p className="font-black text-red uppercase">
+                      ⚠️ Komplain: {returnsByOrderId[o.id].reason}
+                    </p>
+                    {returnsByOrderId[o.id].proof_url && (
+                      <a
+                        href={returnsByOrderId[o.id].proof_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue font-bold underline mt-0.5 inline-block"
+                      >
+                        Lihat Foto Bukti
+                      </a>
+                    )}
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   <div className="flex justify-between items-start">
@@ -531,6 +577,23 @@ const AdminOrders = () => {
                       </span>
                       {o.status === 'canceled' && o.cancellation_note && (
                         <p className="text-[12px] font-bold text-red mt-0.5 leading-tight uppercase tracking-widest">{o.cancellation_note}</p>
+                      )}
+                      {returnsByOrderId[o.id] && (
+                        <div className="mt-1 rounded bg-red/5 border border-red/20 p-1.5 text-[10px]">
+                          <p className="font-black text-red uppercase leading-tight">
+                            ⚠️ Komplain: {returnsByOrderId[o.id].reason}
+                          </p>
+                          {returnsByOrderId[o.id].proof_url && (
+                            <a
+                              href={returnsByOrderId[o.id].proof_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue font-bold underline mt-0.5 inline-block"
+                            >
+                              Lihat Foto Bukti
+                            </a>
+                          )}
+                        </div>
                       )}
                     </div>
                   </td>

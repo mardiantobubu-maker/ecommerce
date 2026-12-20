@@ -8,6 +8,7 @@ const AdminLogin = dynamic(() => import("../../../components/Admin/AdminLogin"),
 const AdminProducts = dynamic(() => import("../../../components/Admin/Products"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 const AdminProductSpecifications = dynamic(() => import("../../../components/Admin/ProductSpecifications"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 const AdminOrders = dynamic(() => import("../../../components/Admin/Orders"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
+const AdminReturns = dynamic(() => import("../../../components/Admin/Returns"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 const AdminShipping = dynamic(() => import("../../../components/Admin/Shipping"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 const AdminTestimonials = dynamic(() => import("../../../components/Admin/Testimonials"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
 const AdminCoupons = dynamic(() => import("../../../components/Admin/Coupons"), { ssr: false, loading: () => <div className="py-10 text-center text-dark-4">Memuat...</div> });
@@ -23,6 +24,7 @@ const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState("products");
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [pendingReturnsCount, setPendingReturnsCount] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
@@ -33,6 +35,30 @@ const AdminDashboard = () => {
     }
     setLoading(false);
   }, []);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    let mounted = true;
+    const fetchPendingCount = async () => {
+      try {
+        const res = await fetch("/api/admin/returns", { cache: "no-store" });
+        if (!res.ok || !mounted) return;
+        const data = await res.json();
+        const count = Array.isArray(data)
+          ? data.filter((item: any) => item.status === "pending").length
+          : 0;
+        if (mounted) setPendingReturnsCount(count);
+      } catch {
+        // Ignore badge polling error
+      }
+    };
+    fetchPendingCount();
+    const timer = setInterval(fetchPendingCount, 15000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [isLoggedIn, activeTab]);
 
   const handleLogout = () => {
     localStorage.removeItem("isAdminLoggedIn");
@@ -120,6 +146,24 @@ const AdminDashboard = () => {
                   Pesanan
                 </button>
                 <button
+                  onClick={() => setActiveTab("returns")}
+                  className={`flex items-center justify-between rounded-md gap-2.5 py-2.5 xl:py-3 px-5 font-medium whitespace-nowrap transition-all ${activeTab === "returns" ? "bg-blue text-white shadow-md" : "bg-gray-1 text-dark hover:bg-gray-3"
+                    }`}
+                >
+                  <span>Komplain Barang</span>
+                  {pendingReturnsCount > 0 && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                        activeTab === "returns"
+                          ? "bg-white text-blue"
+                          : "bg-red text-white"
+                      }`}
+                    >
+                      {pendingReturnsCount}
+                    </span>
+                  )}
+                </button>
+                <button
                   onClick={() => setActiveTab("testimonials")}
                   className={`flex items-center rounded-md gap-3.5 py-2.5 xl:py-3 px-5 font-medium whitespace-nowrap transition-all ${activeTab === "testimonials" ? "bg-blue text-white shadow-md" : "bg-gray-1 text-dark hover:bg-gray-3"
                     }`}
@@ -176,6 +220,7 @@ const AdminDashboard = () => {
               {activeTab === "countdown" && <AdminCountdown />}
               {activeTab === "promo_banners" && <AdminPromoBanners />}
               {activeTab === "orders" && <AdminOrders />}
+              {activeTab === "returns" && <AdminReturns />}
               {activeTab === "testimonials" && <AdminTestimonials />}
               {activeTab === "coupons" && <AdminCoupons />}
               {activeTab === "messages" && <AdminMessages />}

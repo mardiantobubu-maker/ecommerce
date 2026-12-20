@@ -2,13 +2,18 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 interface CameraProofCaptureProps {
-  onUpload: (file: Blob) => Promise<void>;
+  onUpload?: (file: Blob) => Promise<void>;
+  onCapture?: (file: Blob | null) => void;
+  idleButtonText?: string;
+  confirmButtonText?: string;
+  previewAlt?: string;
+  permissionErrorText?: string;
 }
 
-const mapCameraError = (err: any): string => {
+const mapCameraError = (err: any, permissionErrorText: string): string => {
   const name = err?.name || "";
   if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return "Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti transfer.";
+    return permissionErrorText;
   }
   if (name === "NotFoundError" || name === "DevicesNotFoundError") {
     return "Kamera tidak ditemukan pada perangkat ini.";
@@ -19,7 +24,14 @@ const mapCameraError = (err: any): string => {
   return "Tidak dapat mengakses kamera. Pastikan browser mengizinkan akses kamera.";
 };
 
-const CameraProofCapture = ({ onUpload }: CameraProofCaptureProps) => {
+const CameraProofCapture = ({
+  onUpload,
+  onCapture,
+  idleButtonText = "Ambil foto",
+  confirmButtonText = "Kirim Bukti Pembayaran",
+  previewAlt = "Preview Bukti Pembayaran",
+  permissionErrorText = "Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti transfer.",
+}: CameraProofCaptureProps) => {
   const [mode, setMode] = useState<"idle" | "camera" | "preview" | "uploading">("idle");
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -61,6 +73,7 @@ const CameraProofCapture = ({ onUpload }: CameraProofCaptureProps) => {
     async (targetFacing: "environment" | "user" = facingMode) => {
       stopStream();
       clearPreview();
+      onCapture?.(null);
       setCameraError(null);
       setMode("camera");
 
@@ -92,17 +105,18 @@ const CameraProofCapture = ({ onUpload }: CameraProofCaptureProps) => {
           await videoRef.current.play().catch(() => {});
         }
       } catch (err) {
-        setCameraError(mapCameraError(err));
+        setCameraError(mapCameraError(err, permissionErrorText));
       } finally {
         setIsStarting(false);
       }
     },
-    [facingMode, stopStream, clearPreview]
+    [facingMode, stopStream, clearPreview, onCapture, permissionErrorText]
   );
 
   const handleCloseCamera = () => {
     stopStream();
     clearPreview();
+    onCapture?.(null);
     setCameraError(null);
     setMode("idle");
   };
@@ -136,6 +150,7 @@ const CameraProofCapture = ({ onUpload }: CameraProofCaptureProps) => {
         setCapturedBlob(blob);
         setPreviewUrl(objectUrl);
         setMode("preview");
+        onCapture?.(blob);
       },
       "image/jpeg",
       0.9
@@ -143,7 +158,7 @@ const CameraProofCapture = ({ onUpload }: CameraProofCaptureProps) => {
   };
 
   const handleConfirmUpload = async () => {
-    if (!capturedBlob) return;
+    if (!capturedBlob || !onUpload) return;
     setMode("uploading");
     try {
       await onUpload(capturedBlob);
@@ -175,7 +190,7 @@ const CameraProofCapture = ({ onUpload }: CameraProofCaptureProps) => {
           <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
           <circle cx="12" cy="13" r="4" />
         </svg>
-        <span>Ambil foto</span>
+        <span>{idleButtonText}</span>
       </button>
     );
   }
@@ -268,7 +283,7 @@ const CameraProofCapture = ({ onUpload }: CameraProofCaptureProps) => {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewUrl}
-              alt="Preview Bukti Pembayaran"
+              alt={previewAlt}
               className="w-full h-auto max-h-[280px] object-contain"
             />
           </div>
@@ -281,14 +296,20 @@ const CameraProofCapture = ({ onUpload }: CameraProofCaptureProps) => {
             >
               Foto Ulang
             </button>
-            <button
-              type="button"
-              onClick={handleConfirmUpload}
-              disabled={mode === "uploading"}
-              className="flex-1 bg-blue py-3 px-4 rounded-xl text-white text-xs sm:text-sm font-black hover:bg-blue-dark transition-all disabled:opacity-60"
-            >
-              {mode === "uploading" ? "Mengunggah..." : "Kirim Bukti Pembayaran"}
-            </button>
+            {onUpload ? (
+              <button
+                type="button"
+                onClick={handleConfirmUpload}
+                disabled={mode === "uploading"}
+                className="flex-1 bg-blue py-3 px-4 rounded-xl text-white text-xs sm:text-sm font-black hover:bg-blue-dark transition-all disabled:opacity-60"
+              >
+                {mode === "uploading" ? "Mengunggah..." : confirmButtonText}
+              </button>
+            ) : (
+              <div className="flex-1 py-3 px-4 rounded-xl bg-green/10 text-green text-xs sm:text-sm font-bold text-center border border-green/20">
+                Foto bukti kamera siap dikirim
+              </div>
+            )}
           </div>
         </>
       )}

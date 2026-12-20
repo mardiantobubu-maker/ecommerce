@@ -1,0 +1,341 @@
+"use client";
+import React, { useCallback, useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import { translateError } from "@/lib/error-translator";
+
+const STATUS_META: Record<
+  string,
+  { label: string; badgeClass: string }
+> = {
+  pending: { label: "Menunggu Tinjauan", badgeClass: "bg-orange text-white" },
+  approved: { label: "Disetujui", badgeClass: "bg-blue text-white" },
+  rejected: { label: "Ditolak", badgeClass: "bg-red text-white" },
+  completed: { label: "Selesai", badgeClass: "bg-green text-white" },
+};
+
+const AdminReturns = () => {
+  const [returnsList, setReturnsList] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [noteModalItem, setNoteModalItem] = useState<{
+    item: any;
+    targetStatus: "approved" | "rejected" | "completed";
+  } | null>(null);
+  const [adminNote, setAdminNote] = useState("");
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+
+  const fetchReturns = useCallback(async (isSilent = false) => {
+    if (!isSilent) setLoading(true);
+    try {
+      const response = await fetch("/api/admin/returns", { cache: "no-store" });
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || "Gagal mengambil data komplain");
+      }
+      const data = await response.json();
+      setReturnsList(data || []);
+    } catch (err: any) {
+      if (!isSilent) {
+        toast.error(translateError(err.message));
+      }
+    } finally {
+      if (!isSilent) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchReturns();
+    const interval = setInterval(() => fetchReturns(true), 15000);
+    return () => clearInterval(interval);
+  }, [fetchReturns]);
+
+  const handleUpdateStatus = async (
+    id: string,
+    status: "pending" | "approved" | "rejected" | "completed",
+    note?: string
+  ) => {
+    setSubmittingId(id);
+    try {
+      const response = await fetch("/api/admin/returns", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status, admin_note: note || null }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || "Gagal memperbarui status komplain");
+      }
+
+      toast.success("Status komplain diperbarui!");
+      await fetchReturns(true);
+    } catch (err: any) {
+      toast.error(translateError(err.message));
+    } finally {
+      setSubmittingId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Hapus data komplain ini?")) return;
+    try {
+      const response = await fetch(`/api/admin/returns?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || "Gagal menghapus komplain");
+      }
+      toast.success("Komplain berhasil dihapus");
+      await fetchReturns(true);
+    } catch (err: any) {
+      toast.error(translateError(err.message));
+    }
+  };
+
+  const filtered = returnsList.filter((item) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      item.order_id?.toLowerCase().includes(q) ||
+      item.customer_name?.toLowerCase().includes(q) ||
+      item.reason?.toLowerCase().includes(q) ||
+      item.detail?.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-8">
+        <div>
+          <h2 className="text-2xl font-bold text-dark">Komplain & Pengembalian Barang</h2>
+          <p className="text-sm text-dark-4 mt-1">
+            Daftar pengajuan pengembalian barang beserta foto bukti kamera dari pelanggan.
+          </p>
+        </div>
+        <button
+          onClick={() => fetchReturns()}
+          className="w-full sm:w-auto bg-gray-1 text-dark border border-gray-3 py-3 px-6 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-gray-3 transition-all shadow-sm"
+        >
+          Refresh
+        </button>
+      </div>
+
+      <div className="mb-6">
+        <input
+          type="text"
+          placeholder="Cari komplain (ID pesanan, nama pelanggan, alasan...)"
+          className="w-full bg-white border border-gray-3 rounded-xl py-3.5 px-4 text-sm font-medium text-dark focus:border-blue outline-none transition-all shadow-sm"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+      </div>
+
+      {loading ? (
+        <div className="py-16 text-center text-dark-4">Memuat data komplain...</div>
+      ) : filtered.length === 0 ? (
+        <div className="py-20 text-center bg-gray-1 rounded-xl border border-dashed border-gray-4">
+          <p className="text-dark-5 italic text-lg">
+            Belum ada komplain pengembalian barang dari pelanggan.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5">
+          {filtered.map((item) => {
+            const meta = STATUS_META[item.status] || STATUS_META.pending;
+            const waDigits = (item.customer_phone || "").replace(/\D/g, "");
+            return (
+              <div
+                key={item.id}
+                className="bg-white border border-gray-3 rounded-2xl p-5 shadow-sm flex flex-col md:flex-row gap-5"
+              >
+                {/* Evidence Photo */}
+                <div className="w-full md:w-[220px] flex-shrink-0">
+                  {item.proof_url ? (
+                    <a
+                      href={item.proof_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block group relative overflow-hidden rounded-xl border border-gray-2 bg-gray-1"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.proof_url}
+                        alt={`Bukti komplain #${item.order_id.slice(-6).toUpperCase()}`}
+                        className="w-full h-[180px] object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <span className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-dark/80 text-white text-[10px] font-bold">
+                        Lihat Foto Penuh
+                      </span>
+                    </a>
+                  ) : (
+                    <div className="w-full h-[180px] rounded-xl bg-gray-1 flex items-center justify-center text-xs text-dark-5">
+                      Tidak ada foto
+                    </div>
+                  )}
+                </div>
+
+                {/* Details & Actions */}
+                <div className="flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-black text-blue text-sm">
+                          Pesanan #{item.order_id.slice(-8).toUpperCase()}
+                        </span>
+                        <span
+                          className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${meta.badgeClass}`}
+                        >
+                          {meta.label}
+                        </span>
+                      </div>
+                      <span className="text-xs text-dark-5">
+                        {new Date(item.created_at).toLocaleString("id-ID")}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+                      <span className="font-bold text-dark">
+                        Pelanggan: {item.customer_name || "Pelanggan"}
+                      </span>
+                      {waDigits && (
+                        <a
+                          href={`https://wa.me/${waDigits.startsWith("0") ? "62" + waDigits.slice(1) : waDigits}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue font-bold hover:underline"
+                        >
+                          WA: {item.customer_phone}
+                        </a>
+                      )}
+                      {item.order?.total_amount !== undefined && (
+                        <span className="text-dark-4 font-semibold">
+                          Total Pesanan: Rp{Number(item.order.total_amount).toLocaleString("id-ID")}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="rounded-xl bg-red/5 border border-red/20 p-3.5 space-y-1">
+                      <p className="text-xs font-black uppercase tracking-wider text-red">
+                        Alasan: {item.reason}
+                      </p>
+                      {item.detail && (
+                        <p className="text-sm text-dark-3 leading-relaxed">
+                          {item.detail}
+                        </p>
+                      )}
+                    </div>
+
+                    {item.admin_note && (
+                      <div className="rounded-xl bg-blue/5 border border-blue/20 p-3 text-xs text-blue font-semibold">
+                        Catatan Admin: {item.admin_note}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-2">
+                    <button
+                      type="button"
+                      disabled={submittingId === item.id}
+                      onClick={() => {
+                        setAdminNote(item.admin_note || "");
+                        setNoteModalItem({ item, targetStatus: "approved" });
+                      }}
+                      className="px-4 py-2 rounded-lg bg-blue text-white text-xs font-black uppercase hover:bg-blue-dark transition-all disabled:opacity-50"
+                    >
+                      Setujui Retur
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submittingId === item.id}
+                      onClick={() => {
+                        setAdminNote(item.admin_note || "");
+                        setNoteModalItem({ item, targetStatus: "completed" });
+                      }}
+                      className="px-4 py-2 rounded-lg bg-green text-white text-xs font-black uppercase hover:bg-green-dark transition-all disabled:opacity-50"
+                    >
+                      Tandai Selesai
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submittingId === item.id}
+                      onClick={() => {
+                        setAdminNote(item.admin_note || "");
+                        setNoteModalItem({ item, targetStatus: "rejected" });
+                      }}
+                      className="px-4 py-2 rounded-lg bg-red/10 text-red border border-red/20 text-xs font-black uppercase hover:bg-red hover:text-white transition-all disabled:opacity-50"
+                    >
+                      Tolak
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(item.id)}
+                      className="ml-auto px-3 py-2 rounded-lg bg-gray-1 text-dark-4 text-xs font-bold hover:bg-red/10 hover:text-red transition-all"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {noteModalItem && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-dark/60 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div className="p-6 space-y-4">
+              <h3 className="text-lg font-black text-dark">
+                {noteModalItem.targetStatus === "approved"
+                  ? "Setujui Pengembalian Barang"
+                  : noteModalItem.targetStatus === "completed"
+                  ? "Selesaikan Pengembalian Barang"
+                  : "Tolak Pengembalian Barang"}
+              </h3>
+              <p className="text-xs text-dark-4">
+                Tambahkan catatan untuk pelanggan (opsional untuk disetujui/selesai, disarankan diisi jika ditolak).
+              </p>
+              <textarea
+                value={adminNote}
+                onChange={(e) => setAdminNote(e.target.value)}
+                rows={3}
+                placeholder="Contoh: Silakan kirim kembali barang ke alamat toko, pengganti akan dikirim..."
+                className="w-full rounded-xl bg-gray-1 border border-gray-3 p-3 text-sm outline-none focus:border-blue resize-none"
+              />
+            </div>
+            <div className="flex border-t border-gray-2 bg-gray-1/50 p-4 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setNoteModalItem(null);
+                  setAdminNote("");
+                }}
+                className="flex-1 py-2.5 rounded-xl font-bold text-sm text-dark-4 hover:bg-white border border-transparent hover:border-gray-3"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const current = noteModalItem;
+                  setNoteModalItem(null);
+                  await handleUpdateStatus(
+                    current.item.id,
+                    current.targetStatus,
+                    adminNote.trim()
+                  );
+                  setAdminNote("");
+                }}
+                className="flex-1 py-2.5 rounded-xl font-black text-sm text-white bg-blue hover:bg-blue-dark transition-all"
+              >
+                Simpan Status
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AdminReturns;

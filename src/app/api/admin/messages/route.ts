@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { RETURN_CONTACT_SUBJECT_PREFIX } from "@/lib/order-returns";
 
 export async function GET() {
   if (!supabaseAdmin) {
@@ -9,6 +10,7 @@ export async function GET() {
   const { data, error } = await supabaseAdmin
     .from('contacts')
     .select('*')
+    .or(`subject.is.null,subject.not.ilike.${RETURN_CONTACT_SUBJECT_PREFIX}%`)
     .order('created_at', { ascending: false });
 
   if (error) {
