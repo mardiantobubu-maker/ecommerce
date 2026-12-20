@@ -39,6 +39,7 @@ const MyAccountContent = () => {
   const [tempStorePhoto, setTempStorePhoto] = useState<string | null>(null);
   const [tempStorePhotoFile, setTempStorePhotoFile] = useState<Blob | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const profilePhotoInputRef = useRef<HTMLInputElement>(null);
 
   const handleTabChange = (tabId: string) => {
     setActiveTab(tabId);
@@ -156,6 +157,26 @@ const MyAccountContent = () => {
     setPhotoError(false);
   };
 
+  const handleProfileFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Harap pilih file gambar (JPG, PNG, atau WEBP)");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ukuran foto profil maksimal 5MB");
+      e.target.value = "";
+      return;
+    }
+
+    handlePhotoCapture(file);
+    e.target.value = "";
+  };
+
   const handleStorePhotoCapture = (blob: Blob | null) => {
     if (tempStorePhoto) URL.revokeObjectURL(tempStorePhoto);
     if (!blob) {
@@ -176,11 +197,16 @@ const MyAccountContent = () => {
 
     // 1. Upload Avatar (Profile Photo)
     if (tempPhotoFile) {
-      const fileName = `avatar-${currentUser?.id}-${Date.now()}.jpg`;
+      const fileExt =
+        tempPhotoFile instanceof File && tempPhotoFile.name.includes(".")
+          ? tempPhotoFile.name.split(".").pop()?.toLowerCase() || "jpg"
+          : "jpg";
+      const contentType = tempPhotoFile.type || "image/jpeg";
+      const fileName = `avatar-${currentUser?.id}-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('avatar')
-        .upload(fileName, tempPhotoFile, { contentType: 'image/jpeg', upsert: true });
+        .upload(fileName, tempPhotoFile, { contentType, upsert: true });
 
       if (uploadError) {
         toast.error(`Gagal upload foto profil: ${uploadError.message}`);
@@ -556,16 +582,49 @@ const MyAccountContent = () => {
                           )}
                         </div>
                         <div className="flex-1 text-left">
-                          <p className="font-bold text-sm text-dark mb-1">Foto Profil (Kamera Langsung)</p>
-                          <p className="text-xs text-dark-4 mb-3">Wajib ambil foto langsung dari kamera HP/perangkat (tidak bisa upload file).</p>
+                          <p className="font-bold text-sm text-dark mb-1">Foto Profil</p>
+                          <p className="text-xs text-dark-4 mb-3">Unggah file foto dari galeri/perangkat Anda (JPG, PNG, atau WEBP, maks. 5MB).</p>
                         </div>
                       </div>
-                      <CameraProofCapture
-                        onCapture={handlePhotoCapture}
-                        idleButtonText="Ambil Foto Profil"
-                        previewAlt="Preview Foto Profil"
-                        permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto profil."
+                      <input
+                        ref={profilePhotoInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProfileFileChange}
+                        className="hidden"
                       />
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => profilePhotoInputRef.current?.click()}
+                          className="w-full inline-flex items-center justify-center gap-3 bg-blue py-4 px-8 rounded-xl text-white text-base font-black cursor-pointer hover:bg-blue-dark transition-all shadow-lg active:scale-[0.98]"
+                        >
+                          <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                          </svg>
+                          <span>{tempPhoto ? "Ganti File Foto Profil" : "Upload Foto Profil"}</span>
+                        </button>
+                        {tempPhoto && (
+                          <button
+                            type="button"
+                            onClick={() => handlePhotoCapture(null)}
+                            className="sm:w-auto w-full py-4 px-6 rounded-xl bg-gray-1 border border-gray-3 text-dark text-sm font-bold hover:bg-gray-2 transition-colors shrink-0"
+                          >
+                            Batal
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <div className="text-left"><label className="block mb-2 font-medium text-dark">Nama Penanggung Jawab <span className="text-red">*</span></label><input type="text" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="w-full p-3 bg-gray-1 border border-gray-3 rounded-lg" onInvalid={(e) => (e.target as HTMLInputElement).setCustomValidity('Harap isi nama penanggung jawab')} onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')} /></div>
