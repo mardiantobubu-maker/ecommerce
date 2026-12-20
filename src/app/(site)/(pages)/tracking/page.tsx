@@ -472,145 +472,152 @@ const TrackingContent = () => {
         )}
 
         {/* Action Buttons */}
-        <div className="bg-white rounded-[24px] border border-gray-2 shadow-xl shadow-blue/5 p-6 mb-6">
-          <h3 className="text-[14px] font-black uppercase tracking-[0.2em] mb-5" style={{ color: "#212121" }}>
-            Aksi Cepat
-          </h3>
-          <div className="space-y-4">
-            {/* Konfirmasi Diterima */}
-            {(order.status === 'shipping' || order.status === 'shipped') && (
-              <button
-                onClick={async () => {
-                  const toast = (await import("react-hot-toast")).default;
-                  const confirmResult = window.confirm("Apakah pesanan sudah diterima?");
-                  if (!confirmResult) return;
+        {(order.status === "shipping" ||
+          order.status === "shipped" ||
+          order.status === "delivered" ||
+          Boolean(order.tracking_number)) && (
+          <div className="bg-white rounded-[24px] border border-gray-2 shadow-xl shadow-blue/5 p-6 mb-6">
+            <h3 className="text-[14px] font-black uppercase tracking-[0.2em] mb-5" style={{ color: "#212121" }}>
+              Aksi Cepat
+            </h3>
+            <div className="space-y-4">
+              {/* Konfirmasi Diterima */}
+              {(order.status === 'shipping' || order.status === 'shipped') && (
+                <button
+                  onClick={async () => {
+                    const toast = (await import("react-hot-toast")).default;
+                    const confirmResult = window.confirm("Apakah pesanan sudah diterima?");
+                    if (!confirmResult) return;
 
-                  const { error } = await supabase
-                    .from("orders")
-                    .update({ status: "delivered" })
-                    .eq("id", order.id);
+                    const { error } = await supabase
+                      .from("orders")
+                      .update({ status: "delivered" })
+                      .eq("id", order.id);
 
-                  if (error) {
-                    toast.error("Gagal mengubah status");
-                  } else {
-                    toast.success("Pesanan dikonfirmasi telah diterima!");
-                    setOrder((prev: any) => ({ ...prev, status: "delivered" }));
-                    setIsRatingOpen(true);
-                  }
-                }}
-                className="w-full flex items-center justify-center gap-3 py-4 bg-blue text-white font-black text-sm rounded-[18px] hover:bg-blue-dark transition-all active:scale-[0.96] shadow-lg shadow-blue/20"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
-                KONFIRMASI DITERIMA
-              </button>
-            )}
+                    if (error) {
+                      toast.error("Gagal mengubah status");
+                    } else {
+                      toast.success("Pesanan dikonfirmasi telah diterima!");
+                      setOrder((prev: any) => ({ ...prev, status: "delivered" }));
+                      setIsRatingOpen(true);
+                    }
+                  }}
+                  className="w-full flex items-center justify-center gap-3 py-4 bg-blue text-white font-black text-sm rounded-[18px] hover:bg-blue-dark transition-all active:scale-[0.96] shadow-lg shadow-blue/20"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
+                  </svg>
+                  KONFIRMASI DITERIMA
+                </button>
+              )}
 
-            {/* Cek Resi */}
-            {order.tracking_number && (
-              <a
-                href={`https://cekresi.com/?noresi=${order.tracking_number}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full flex items-center justify-center gap-3 py-4 bg-blue/5 text-blue font-black text-sm rounded-[18px] hover:bg-blue hover:text-white transition-all border border-blue/10"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                CEK RESI DI KURIR
-              </a>
-            )}
+              {/* Cek Resi */}
+              {order.tracking_number && (
+                <a
+                  href={`https://cekresi.com/?noresi=${order.tracking_number}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full flex items-center justify-center gap-3 py-4 bg-blue/5 text-blue font-black text-sm rounded-[18px] hover:bg-blue hover:text-white transition-all border border-blue/10"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  CEK RESI DI KURIR
+                </a>
+              )}
 
-            {/* Hubungi Penjual */}
-            <a
-              href={`https://wa.me/6287794945670?text=${encodeURIComponent(`Halo, saya ingin menanyakan status pesanan #${order.id.slice(-8).toUpperCase()}`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full flex items-center justify-center gap-3 py-4 bg-blue/5 text-blue font-black text-sm rounded-[18px] hover:bg-blue hover:text-white transition-all border border-blue/10"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-              </svg>
-              HUBUNGI PENJUAL (WA)
-            </a>
-
-            {/* Kembalikan Barang */}
-            {(order.status === "shipping" ||
-              order.status === "shipped" ||
-              order.status === "delivered") && (
-              <>
-                {returnRequest && returnRequest.status !== "rejected" ? (
-                  <div className="rounded-[18px] border border-blue/20 bg-blue/5 p-4 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-blue">
-                        Pengajuan Pengembalian Barang
-                      </span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                          returnRequest.status === "approved"
-                            ? "bg-green/15 text-green"
+              {/* Kembalikan Barang */}
+              {(order.status === "shipping" ||
+                order.status === "shipped" ||
+                order.status === "delivered") && (
+                <>
+                  {returnRequest && returnRequest.status !== "rejected" ? (
+                    <div className="rounded-[18px] border border-blue/20 bg-blue/5 p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-blue">
+                          Pengajuan Pengembalian Barang
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                            returnRequest.status === "approved"
+                              ? "bg-green/15 text-green"
+                              : returnRequest.status === "completed"
+                              ? "bg-blue text-white"
+                              : "bg-orange/15 text-orange"
+                          }`}
+                        >
+                          {returnRequest.status === "approved"
+                            ? "Disetujui"
                             : returnRequest.status === "completed"
-                            ? "bg-blue text-white"
-                            : "bg-orange/15 text-orange"
-                        }`}
-                      >
-                        {returnRequest.status === "approved"
-                          ? "Disetujui"
-                          : returnRequest.status === "completed"
-                          ? "Selesai"
-                          : "Menunggu Tinjauan"}
-                      </span>
-                    </div>
-                    <p className="text-xs font-bold text-dark">
-                      Alasan: {returnRequest.reason}
-                    </p>
-                    {returnRequest.detail && (
-                      <p className="text-xs text-dark-4">{returnRequest.detail}</p>
-                    )}
-                    {returnRequest.admin_note && (
-                      <p className="text-xs font-medium text-blue bg-white/80 rounded-lg p-2 border border-blue/10">
-                        Catatan Admin: {returnRequest.admin_note}
-                      </p>
-                    )}
-                    {returnRequest.proof_url && (
-                      <a
-                        href={returnRequest.proof_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-blue hover:underline"
-                      >
-                        Lihat Foto Bukti Kamera →
-                      </a>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {returnRequest?.status === "rejected" && (
-                      <div className="rounded-xl border border-red/20 bg-red/5 p-3 text-xs text-red">
-                        <span className="font-bold">Pengajuan sebelumnya ditolak.</span>
-                        {returnRequest.admin_note && ` Alasan: ${returnRequest.admin_note}`}
+                            ? "Selesai"
+                            : "Menunggu Tinjauan"}
+                        </span>
                       </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setReturnPhotoBlob(null);
-                        setIsReturnModalOpen(true);
-                      }}
-                      className="w-full flex items-center justify-center gap-3 py-4 bg-blue/5 text-blue font-black text-sm rounded-[18px] hover:bg-blue hover:text-white transition-all border border-blue/20"
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="1 4 1 10 7 10" />
-                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-                      </svg>
-                      KEMBALIKAN BARANG
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
+                      <p className="text-xs font-bold text-dark">
+                        Alasan: {returnRequest.reason}
+                      </p>
+                      {returnRequest.detail && (
+                        <p className="text-xs text-dark-4">{returnRequest.detail}</p>
+                      )}
+                      {returnRequest.admin_note && (
+                        <p className="text-xs font-medium text-blue bg-white/80 rounded-lg p-2 border border-blue/10">
+                          Catatan Admin: {returnRequest.admin_note}
+                        </p>
+                      )}
+                      {returnRequest.proof_url && (
+                        <a
+                          href={returnRequest.proof_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-blue hover:underline"
+                        >
+                          Lihat Foto Bukti Kamera →
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {returnRequest?.status === "rejected" && (
+                        <div className="rounded-xl border border-red/20 bg-red/5 p-3 text-xs text-red">
+                          <span className="font-bold">Pengajuan sebelumnya ditolak.</span>
+                          {returnRequest.admin_note && ` Alasan: ${returnRequest.admin_note}`}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReturnPhotoBlob(null);
+                          setIsReturnModalOpen(true);
+                        }}
+                        className="w-full flex items-center justify-center gap-3 py-4 bg-blue/5 text-blue font-black text-sm rounded-[18px] hover:bg-blue hover:text-white transition-all border border-blue/20"
+                      >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="1 4 1 10 7 10" />
+                          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                        </svg>
+                        KEMBALIKAN BARANG
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
+        )}
+
+        {/* Separate Card: Hubungi Penjual (WA) */}
+        <div className="bg-white rounded-[24px] border border-gray-2 shadow-xl shadow-blue/5 p-6 mb-6">
+          <a
+            href={`https://wa.me/6287794945670?text=${encodeURIComponent(`Halo, saya ingin menanyakan status pesanan #${order.id.slice(-8).toUpperCase()}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center justify-center gap-3 py-4 bg-blue/5 text-blue font-black text-sm rounded-[18px] hover:bg-blue hover:text-white transition-all border border-blue/10"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+            </svg>
+            HUBUNGI PENJUAL (WA)
+          </a>
         </div>
 
         {/* Global Back Link */}
