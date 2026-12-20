@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import PreLoader, { Spinner } from "../Common/PreLoader";
 import Skeleton from "../Common/Skeleton";
+import CameraProofCapture from "../Orders/CameraProofCapture";
 import { useCartSync } from "@/hooks/useCartSync";
 
 const Checkout = () => {
@@ -159,18 +160,15 @@ const Checkout = () => {
     };
   }, [router]);
 
-  const handleUploadMou = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const handleUploadMou = async (file: Blob) => {
     setUploadingMou(true);
-    const toastId = toast.loading("Mengunggah dokumen MOU...");
+    const toastId = toast.loading("Mengunggah foto dokumen MOU...");
 
     try {
-      const fileName = `mou/${Date.now()}-${file.name}`;
+      const fileName = `mou/${Date.now()}.jpg`;
       const { data, error } = await supabase.storage
         .from('payment-proofs')
-        .upload(fileName, file);
+        .upload(fileName, file, { contentType: 'image/jpeg' });
 
       if (error) throw error;
 
@@ -179,9 +177,10 @@ const Checkout = () => {
         .getPublicUrl(data.path);
 
       setMouUrl(publicUrl);
-      toast.success("MOU berhasil diunggah!", { id: toastId });
+      toast.success("Foto MOU berhasil diunggah!", { id: toastId });
     } catch (error: any) {
       toast.error("Gagal mengunggah MOU: " + error.message, { id: toastId });
+      throw error;
     } finally {
       setUploadingMou(false);
     }
@@ -454,44 +453,56 @@ const Checkout = () => {
                 {paymentMethod === 'invoice' && (
                   <div className="bg-white shadow-1 rounded-[10px] mt-7.5 p-6 sm:p-8 border-2 border-dashed border-blue/20">
                     <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 bg-blue/10 rounded-full flex items-center justify-center text-blue">
+                      <div className="w-10 h-10 bg-blue/10 rounded-full flex items-center justify-center text-blue shrink-0">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
                         </svg>
                       </div>
                       <div>
                         <h4 className="font-bold text-dark">Kerjasama MOU (Wajib)</h4>
-                        <p className="text-xs text-dark-4">Silakan unggah dokumen MOU instansi/sekolah Anda.</p>
+                        <p className="text-xs text-dark-4">Wajib foto langsung dokumen MOU instansi/sekolah Anda menggunakan kamera (tidak bisa upload file).</p>
                       </div>
                     </div>
 
-                    <label className={`flex flex-col items-center justify-center gap-2 py-8 border-2 border-dashed rounded-xl cursor-pointer transition-all ${mouUrl ? "border-green bg-green/5" : "border-gray-3 hover:border-blue bg-gray-50"}`}>
-                      {mouUrl ? (
-                        <>
-                          <div className="w-12 h-12 bg-green/20 rounded-full flex items-center justify-center text-green mb-2">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                    {mouUrl ? (
+                      <div className="space-y-3">
+                        <div className="flex flex-col items-center justify-center gap-2 py-5 px-4 border-2 border-green rounded-xl bg-green/5">
+                          <div className="w-11 h-11 bg-green/20 rounded-full flex items-center justify-center text-green">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
                           </div>
-                          <p className="text-sm font-bold text-green">MOU Telah Diunggah</p>
-                          <p className="text-xs text-dark-4">Klik untuk mengganti dokumen</p>
-                        </>
-                      ) : (
-                        <>
-                          <div className="w-12 h-12 bg-gray-2 rounded-full flex items-center justify-center text-dark-4 mb-2">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                          </div>
-                          <p className="text-sm font-bold text-dark">Pilih File MOU</p>
-                          <p className="text-xs text-dark-4">Format: JPG, PNG, atau PDF</p>
-                        </>
-                      )}
-                      <input 
-                        type="file" 
-                        className="hidden" 
-                        onChange={handleUploadMou}
-                        accept="image/*,application/pdf"
-                        disabled={uploadingMou}
-                      />
-                    </label>
-                    {uploadingMou && <p className="text-center text-xs text-blue mt-4 animate-pulse font-medium">Sedang memproses dokumen...</p>}
+                          <p className="text-sm font-bold text-green">Foto MOU Telah Diunggah</p>
+                          <a
+                            href={mouUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-bold text-blue hover:underline"
+                          >
+                            Lihat Foto MOU →
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setMouUrl("")}
+                            className="mt-1 text-xs font-bold text-red hover:underline"
+                          >
+                            Hapus &amp; Foto Ulang
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="rounded-xl bg-red/5 border border-red/20 p-3 text-xs text-red font-semibold">
+                          Wajib ambil foto dokumen MOU langsung dari kamera HP/perangkat (tidak diperbolehkan upload file dari galeri).
+                        </div>
+                        <CameraProofCapture
+                          onUpload={handleUploadMou}
+                          idleButtonText="Ambil Foto Dokumen MOU"
+                          confirmButtonText="Kirim Foto MOU"
+                          previewAlt="Preview Foto Dokumen MOU"
+                          permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk memfoto dokumen MOU."
+                        />
+                      </div>
+                    )}
+                    {uploadingMou && <p className="text-center text-xs text-blue mt-4 animate-pulse font-medium">Sedang memproses foto dokumen...</p>}
                   </div>
                 )}
 

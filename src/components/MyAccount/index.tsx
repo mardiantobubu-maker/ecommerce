@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { Suspense } from "react";
 import PreLoader from "../Common/PreLoader";
+import CameraProofCapture from "../Orders/CameraProofCapture";
 
 const MyAccountContent = () => {
   const router = useRouter();
@@ -34,11 +35,9 @@ const MyAccountContent = () => {
     joinedDate: ""
   });
   const [tempPhoto, setTempPhoto] = useState<string | null>(null);
-  const [tempPhotoFile, setTempPhotoFile] = useState<File | null>(null);
+  const [tempPhotoFile, setTempPhotoFile] = useState<Blob | null>(null);
   const [tempStorePhoto, setTempStorePhoto] = useState<string | null>(null);
-  const [tempStorePhotoFile, setTempStorePhotoFile] = useState<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const storePhotoInputRef = useRef<HTMLInputElement>(null);
+  const [tempStorePhotoFile, setTempStorePhotoFile] = useState<Blob | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const handleTabChange = (tabId: string) => {
@@ -145,41 +144,27 @@ const MyAccountContent = () => {
   const openAddressModal = () => setAddressModal(true);
   const closeAddressModal = () => setAddressModal(false);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Ukuran foto profil maksimal 5MB.");
-      e.target.value = "";
-      return;
-    }
-    if (!file.type.startsWith("image/")) {
-      toast.error("File harus berupa gambar (JPG, PNG, dll).");
-      e.target.value = "";
-      return;
-    }
+  const handlePhotoCapture = (blob: Blob | null) => {
     if (tempPhoto) URL.revokeObjectURL(tempPhoto);
-    setTempPhotoFile(file);
-    setTempPhoto(URL.createObjectURL(file));
-    setPhotoError(false); // Reset error state agar foto baru tampil
+    if (!blob) {
+      setTempPhotoFile(null);
+      setTempPhoto(null);
+      return;
+    }
+    setTempPhotoFile(blob);
+    setTempPhoto(URL.createObjectURL(blob));
+    setPhotoError(false);
   };
 
-  const handleStorePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Ukuran foto toko maksimal 5MB.");
-      e.target.value = "";
-      return;
-    }
-    if (!file.type.startsWith("image/")) {
-      toast.error("File harus berupa gambar (JPG, PNG, dll).");
-      e.target.value = "";
-      return;
-    }
+  const handleStorePhotoCapture = (blob: Blob | null) => {
     if (tempStorePhoto) URL.revokeObjectURL(tempStorePhoto);
-    setTempStorePhotoFile(file);
-    setTempStorePhoto(URL.createObjectURL(file));
+    if (!blob) {
+      setTempStorePhotoFile(null);
+      setTempStorePhoto(null);
+      return;
+    }
+    setTempStorePhotoFile(blob);
+    setTempStorePhoto(URL.createObjectURL(blob));
   };
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
@@ -191,12 +176,11 @@ const MyAccountContent = () => {
 
     // 1. Upload Avatar (Profile Photo)
     if (tempPhotoFile) {
-      const fileExt = tempPhotoFile.name.split('.').pop();
-      const fileName = `avatar-${currentUser?.id}-${Date.now()}.${fileExt}`;
+      const fileName = `avatar-${currentUser?.id}-${Date.now()}.jpg`;
 
       const { error: uploadError } = await supabase.storage
         .from('avatar')
-        .upload(fileName, tempPhotoFile, { upsert: true });
+        .upload(fileName, tempPhotoFile, { contentType: 'image/jpeg', upsert: true });
 
       if (uploadError) {
         toast.error(`Gagal upload foto profil: ${uploadError.message}`);
@@ -211,12 +195,11 @@ const MyAccountContent = () => {
 
     // 2. Upload Store Photo
     if (tempStorePhotoFile) {
-      const fileExt = tempStorePhotoFile.name.split('.').pop();
-      const fileName = `store-${currentUser?.id}-${Date.now()}.${fileExt}`;
+      const fileName = `store-${currentUser?.id}-${Date.now()}.jpg`;
 
       const { error: uploadError } = await supabase.storage
         .from('avatar')
-        .upload(fileName, tempStorePhotoFile, { upsert: true });
+        .upload(fileName, tempStorePhotoFile, { contentType: 'image/jpeg', upsert: true });
 
       if (uploadError) {
         toast.error(`Gagal upload foto toko: ${uploadError.message}`);
@@ -554,25 +537,35 @@ const MyAccountContent = () => {
                     </div>
                   )}
                   <form onSubmit={handleProfileSubmit} className="flex flex-col gap-6">
-                    <div className="flex items-center gap-6 mb-4">
-                      <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-gray-3 bg-blue/5 flex items-center justify-center">
-                        {(tempPhoto || profile.photo) && !photoError ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={tempPhoto || profile.photo}
-                            alt="Profile photo"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                            onError={() => setPhotoError(true)}
-                          />
-                        ) : (
-                          <span className="w-full h-full bg-blue text-white font-bold text-3xl flex items-center justify-center uppercase select-none">
-                            {(profile.name || profile.email || "P").trim().charAt(0).toUpperCase()}
-                          </span>
-                        )}
+                    <div className="space-y-3 mb-4">
+                      <div className="flex items-center gap-6">
+                        <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-gray-3 bg-blue/5 flex items-center justify-center shrink-0">
+                          {(tempPhoto || profile.photo) && !photoError ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={tempPhoto || profile.photo}
+                              alt="Profile photo"
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                              onError={() => setPhotoError(true)}
+                            />
+                          ) : (
+                            <span className="w-full h-full bg-blue text-white font-bold text-3xl flex items-center justify-center uppercase select-none">
+                              {(profile.name || profile.email || "P").trim().charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex-1 text-left">
+                          <p className="font-bold text-sm text-dark mb-1">Foto Profil (Kamera Langsung)</p>
+                          <p className="text-xs text-dark-4 mb-3">Wajib ambil foto langsung dari kamera HP/perangkat (tidak bisa upload file).</p>
+                        </div>
                       </div>
-                      <button type="button" onClick={() => fileInputRef.current?.click()} className="text-blue text-sm font-bold hover:underline">Ubah Foto</button>
-                      <input type="file" ref={fileInputRef} onChange={handlePhotoUpload} className="hidden" accept="image/jpeg,image/png,image/webp,image/gif" />
+                      <CameraProofCapture
+                        onCapture={handlePhotoCapture}
+                        idleButtonText="Ambil Foto Profil"
+                        previewAlt="Preview Foto Profil"
+                        permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto profil."
+                      />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <div className="text-left"><label className="block mb-2 font-medium text-dark">Nama Penanggung Jawab <span className="text-red">*</span></label><input type="text" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="w-full p-3 bg-gray-1 border border-gray-3 rounded-lg" onInvalid={(e) => (e.target as HTMLInputElement).setCustomValidity('Harap isi nama penanggung jawab')} onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')} /></div>
@@ -599,13 +592,10 @@ const MyAccountContent = () => {
                       <div className="text-left"><label className="block mb-2 font-medium text-dark">Nomor WhatsApp Bisnis <span className="text-red">*</span></label><input type="text" required value={profile.whatsapp} onChange={(e) => setProfile({ ...profile, whatsapp: e.target.value })} className="w-full p-3 bg-gray-1 border border-gray-3 rounded-lg" onInvalid={(e) => (e.target as HTMLInputElement).setCustomValidity('Harap isi nomor WhatsApp bisnis Anda')} onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')} /></div>
                     </div>
 
-                    <div className="text-left mt-4">
-                      <label className="block mb-3 font-medium text-dark">Foto Toko / Tempat Usaha <span className="text-dark-4 text-xs font-normal">(Opsional)</span></label>
+                    <div className="text-left mt-4 space-y-3">
+                      <label className="block font-medium text-dark">Foto Toko / Tempat Usaha <span className="text-dark-4 text-xs font-normal">(Kamera Langsung)</span></label>
                       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-                        <div
-                          className="w-full sm:w-48 h-32 rounded-lg overflow-hidden border-2 border-dashed border-gray-4 bg-gray-1 flex items-center justify-center relative group cursor-pointer"
-                          onClick={() => storePhotoInputRef.current?.click()}
-                        >
+                        <div className="w-full sm:w-48 h-32 rounded-lg overflow-hidden border-2 border-dashed border-gray-4 bg-gray-1 flex items-center justify-center relative shrink-0">
                           {(tempStorePhoto || profile.storePhoto) ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -625,33 +615,21 @@ const MyAccountContent = () => {
                             <svg className="mx-auto mb-2 text-gray-4" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
                             </svg>
-                            <p className="text-[10px] text-dark-5">Klik untuk pilih foto</p>
-                          </div>
-                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                            <span className="text-white text-xs font-bold">📷 Ubah Foto</span>
+                            <p className="text-[10px] text-dark-5">Belum ada foto toko</p>
                           </div>
                         </div>
                         <div className="flex-1">
-                          <button
-                            type="button"
-                            onClick={() => storePhotoInputRef.current?.click()}
-                            className="bg-white border border-blue text-blue py-2 px-4 rounded-md text-sm font-bold hover:bg-blue/5 transition-all mb-2"
-                          >
-                            📂 Pilih Foto Usaha
-                          </button>
-                          <p className="text-xs text-dark-4 font-medium leading-relaxed mt-1">
-                            Format: JPG, PNG, WEBP<br />
-                            <span className="text-red">*Maks. 5MB. Unggah foto fisik toko atau papan nama usaha.</span>
+                          <p className="text-xs text-dark-4 font-medium leading-relaxed">
+                            <span className="text-red font-semibold">*Wajib ambil foto langsung menggunakan kamera</span> (tidak dapat upload file dari galeri). Ambil foto fisik toko atau papan nama usaha Anda.
                           </p>
                         </div>
-                        <input
-                          type="file"
-                          ref={storePhotoInputRef}
-                          onChange={handleStorePhotoUpload}
-                          className="hidden"
-                          accept="image/jpeg,image/png,image/webp,image/gif"
-                        />
                       </div>
+                      <CameraProofCapture
+                        onCapture={handleStorePhotoCapture}
+                        idleButtonText="Ambil Foto Toko"
+                        previewAlt="Preview Foto Toko"
+                        permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto toko."
+                      />
                     </div>
 
                     <button type="submit" disabled={loading} className="bg-blue text-white py-3 px-10 rounded-lg font-bold w-fit mt-4">Simpan Profil</button>
