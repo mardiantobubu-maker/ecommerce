@@ -156,12 +156,14 @@ const TransactionStatusTabs = ({
                 }`}
               >
                 <span>{tab.label}</span>
-                {tab.value !== "all" && count > 0 && (
-                  <span
-                    className="w-2 h-2 rounded-full bg-red shrink-0"
-                    aria-label={`${count} pesanan`}
-                  />
-                )}
+                {tab.value !== "all" &&
+                  tab.value !== "delivered" &&
+                  count > 0 && (
+                    <span
+                      className="w-2 h-2 rounded-full bg-red shrink-0"
+                      aria-label={`${count} pesanan`}
+                    />
+                  )}
                 {isActive && (
                   <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue rounded-full" />
                 )}

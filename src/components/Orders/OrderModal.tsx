@@ -5,6 +5,8 @@ import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 const OrderModal = ({ showDetails, showEdit, toggleModal, order }: any) => {
   const isOpen = Boolean(showDetails || showEdit);
+  const status = String(order?.status || "").toLowerCase();
+  const isPaymentProofMode = status === "pending" || status === "on-hold";
   useLockBodyScroll(isOpen);
 
   useEffect(() => {
@@ -33,7 +35,11 @@ const OrderModal = ({ showDetails, showEdit, toggleModal, order }: any) => {
       >
         <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4 border-b border-gray-2 shrink-0 bg-white">
           <h3 className="text-base sm:text-lg font-bold text-dark">
-            {showDetails ? "Detail Pesanan" : "Edit Pesanan"}
+            {showDetails
+              ? isPaymentProofMode
+                ? "Bukti Pembayaran"
+                : "Detail Transaksi"
+              : "Edit Pesanan"}
           </h3>
           <button
             type="button"
