@@ -92,6 +92,7 @@ const TransactionStatusTabs = ({
   onChange,
   orders,
   returnedOrderIds,
+  seenOrderIdsByTab,
   showAllTabs,
   onOpenAllOrders,
   onCollapseAllOrders,
@@ -100,6 +101,7 @@ const TransactionStatusTabs = ({
   onChange: (val: string) => void;
   orders: any[];
   returnedOrderIds: Set<string>;
+  seenOrderIdsByTab: Record<string, string[]>;
   showAllTabs: boolean;
   onOpenAllOrders: () => void;
   onCollapseAllOrders: () => void;
@@ -130,12 +132,16 @@ const TransactionStatusTabs = ({
         <div className="flex items-center gap-5 sm:gap-7 px-4 sm:px-5 border-t border-gray-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FULL_STATUS_TABS.map((tab) => {
             const isActive = value === tab.value;
-            const count =
+            const tabOrders =
               tab.value === "all"
-                ? orders.length
+                ? orders
                 : orders.filter((o) =>
                     matchesStatusFilter(o, tab.value, returnedOrderIds)
-                  ).length;
+                  );
+            const seenSet = new Set(seenOrderIdsByTab?.[tab.value] || []);
+            const unseenCount = tabOrders.filter(
+              (o) => !seenSet.has(String(o.id))
+            ).length;
 
             return (
               <button
@@ -157,11 +163,11 @@ const TransactionStatusTabs = ({
               >
                 <span>{tab.label}</span>
                 {tab.value !== "all" &&
-                  tab.value !== "delivered" &&
-                  count > 0 && (
+                  !isActive &&
+                  unseenCount > 0 && (
                     <span
                       className="w-2 h-2 rounded-full bg-red shrink-0"
-                      aria-label={`${count} pesanan`}
+                      aria-label={`${unseenCount} pesanan belum dilihat`}
                     />
                   )}
                 {isActive && (
@@ -194,9 +200,20 @@ const TransactionStatusTabs = ({
       <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
         {STATUS_TABS.map((tab) => {
           const isActive = value === tab.value;
-          const count = orders.filter((o) =>
+          const matchingOrders = orders.filter((o) =>
             matchesStatusFilter(o, tab.value, returnedOrderIds)
+          );
+          const count = matchingOrders.length;
+          const seenSet = new Set(seenOrderIdsByTab?.[tab.value] || []);
+          const unseenCount = matchingOrders.filter(
+            (o) => !seenSet.has(String(o.id))
           ).length;
+          const badgeCount =
+            tab.value === "delivered"
+              ? isActive
+                ? 0
+                : unseenCount
+              : count;
 
           return (
             <button
@@ -211,13 +228,13 @@ const TransactionStatusTabs = ({
             >
               <div className="relative inline-flex items-center justify-center mb-1.5">
                 {tab.icon}
-                {tab.value !== "delivered" && count > 0 && (
+                {badgeCount > 0 && (
                   <span
                     className={`absolute -top-1.5 -right-2 inline-flex items-center justify-center rounded-full bg-red text-white text-[10px] font-black leading-none border-2 border-white ${
-                      count < 10 ? "w-[20px] h-[20px]" : "min-w-[20px] h-[20px] px-1"
+                      badgeCount < 10 ? "w-[20px] h-[20px]" : "min-w-[20px] h-[20px] px-1"
                     }`}
                   >
-                    {count}
+                    {badgeCount}
                   </span>
                 )}
               </div>
@@ -272,6 +289,7 @@ const Orders = () => {
   const isConfirmedOrder = searchParams.get("confirmed") === "1";
   const [orders, setOrders] = useState<any[]>([]);
   const [returnedOrderIds, setReturnedOrderIds] = useState<Set<string>>(() => new Set());
+  const [seenOrderIdsByTab, setSeenOrderIdsByTab] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [showAllTabs, setShowAllTabs] = useState(() =>
@@ -436,6 +454,62 @@ const Orders = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!user?.id) {
+      setSeenOrderIdsByTab({});
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(`orders_seen_tab_ids_${user.id}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          setSeenOrderIdsByTab(parsed);
+          return;
+        }
+      }
+    } catch {
+      // Ignore invalid localStorage payload
+    }
+    setSeenOrderIdsByTab({});
+  }, [user?.id]);
+
+  useEffect(() => {
+    const shouldMarkSeen =
+      statusFilter === "delivered" ||
+      (showAllTabs && statusFilter !== "all");
+
+    if (loading || !user?.id || !shouldMarkSeen) {
+      return;
+    }
+
+    const matchingIds = orders
+      .filter((o) => matchesStatusFilter(o, statusFilter, returnedOrderIds))
+      .map((o) => String(o.id))
+      .filter(Boolean);
+
+    if (matchingIds.length === 0) return;
+
+    setSeenOrderIdsByTab((prev) => {
+      const existing = prev[statusFilter] || [];
+      const existingSet = new Set(existing);
+      const hasNew = matchingIds.some((id) => !existingSet.has(id));
+      if (!hasNew) return prev;
+
+      const merged = Array.from(new Set([...existing, ...matchingIds]));
+      const next = { ...prev, [statusFilter]: merged };
+      try {
+        localStorage.setItem(
+          `orders_seen_tab_ids_${user.id}`,
+          JSON.stringify(next)
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  }, [showAllTabs, loading, user?.id, statusFilter, orders, returnedOrderIds]);
+
   const filteredOrders = orders.filter((orderItem) =>
     matchesStatusFilter(orderItem, statusFilter, returnedOrderIds)
   );
@@ -477,6 +551,7 @@ const Orders = () => {
             onChange={handleStatusChange}
             orders={orders}
             returnedOrderIds={returnedOrderIds}
+            seenOrderIdsByTab={seenOrderIdsByTab}
             showAllTabs={showAllTabs}
             onOpenAllOrders={handleOpenAllOrders}
             onCollapseAllOrders={handleCollapseAllOrders}
