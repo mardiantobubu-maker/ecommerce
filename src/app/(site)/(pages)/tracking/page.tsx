@@ -634,16 +634,15 @@ const TrackingContent = () => {
 
       {/* Return / Complaint Modal */}
       {isReturnModalOpen && (
-        <div className="fixed inset-0 z-[999] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm">
-          <div className="flex min-h-full items-center justify-center px-4 py-6">
-            <div className="bg-white rounded-[24px] w-full max-w-[480px] overflow-hidden shadow-2xl my-auto">
-            <form onSubmit={handleReturnSubmit} className="p-6 sm:p-7 space-y-5">
-              <div className="flex items-start justify-between gap-3">
+        <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-dark/60 backdrop-blur-sm p-3 sm:p-4 overscroll-contain">
+          <div className="bg-white rounded-[24px] w-full max-w-[480px] max-h-[90dvh] overflow-hidden shadow-2xl flex flex-col">
+            <form onSubmit={handleReturnSubmit} className="flex flex-col max-h-[90dvh]">
+              <div className="flex items-start justify-between gap-3 px-5 py-4 sm:px-6 border-b border-gray-2 shrink-0 bg-white">
                 <div>
                   <h3 className="text-lg sm:text-xl font-black text-dark">
                     Kembalikan Barang
                   </h3>
-                  <p className="text-xs text-dark-4 mt-1">
+                  <p className="text-xs text-dark-4 mt-0.5">
                     Pesanan #{order.id.slice(-8).toUpperCase()}
                   </p>
                 </div>
@@ -653,76 +652,79 @@ const TrackingContent = () => {
                     setIsReturnModalOpen(false);
                     setReturnPhotoBlob(null);
                   }}
-                  className="w-8 h-8 rounded-full bg-gray-1 text-dark-4 hover:text-dark flex items-center justify-center font-bold"
+                  aria-label="Tutup modal"
+                  className="w-8 h-8 rounded-full bg-gray-1 text-dark-4 hover:text-dark flex items-center justify-center font-bold shrink-0"
                 >
                   ✕
                 </button>
               </div>
 
-              <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-dark-4 mb-2">
-                  Alasan Pengembalian
-                </label>
-                <div className="flex flex-wrap gap-2 mb-2.5">
-                  {[
-                    "Barang tidak sesuai",
-                    "Ukuran / warna salah",
-                    "Barang rusak / cacat",
-                    "Jumlah kurang",
-                  ].map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => setReturnReason(option)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
-                        returnReason === option
-                          ? "bg-blue text-white border-blue"
-                          : "bg-gray-1 text-dark-4 border-gray-2 hover:border-blue/40"
-                      }`}
-                    >
-                      {option}
-                    </button>
-                  ))}
+              <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 space-y-5">
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-wider text-dark-4 mb-2">
+                    Alasan Pengembalian
+                  </label>
+                  <div className="flex flex-wrap gap-2 mb-2.5">
+                    {[
+                      "Barang tidak sesuai",
+                      "Ukuran / warna salah",
+                      "Barang rusak / cacat",
+                      "Jumlah kurang",
+                    ].map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => setReturnReason(option)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                          returnReason === option
+                            ? "bg-blue text-white border-blue"
+                            : "bg-gray-1 text-dark-4 border-gray-2 hover:border-blue/40"
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    value={returnReason}
+                    onChange={(e) => setReturnReason(e.target.value)}
+                    placeholder="Tulis alasan pengembalian..."
+                    className="w-full rounded-xl bg-gray-1 border border-gray-2 px-3.5 py-2.5 text-sm outline-none focus:border-blue"
+                    required
+                  />
                 </div>
-                <input
-                  type="text"
-                  value={returnReason}
-                  onChange={(e) => setReturnReason(e.target.value)}
-                  placeholder="Tulis alasan pengembalian..."
-                  className="w-full rounded-xl bg-gray-1 border border-gray-2 px-3.5 py-2.5 text-sm outline-none focus:border-blue"
-                  required
-                />
-              </div>
 
-              <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-dark-4 mb-2">
-                  Keterangan Tambahan
-                </label>
-                <textarea
-                  value={returnDetail}
-                  onChange={(e) => setReturnDetail(e.target.value)}
-                  placeholder="Jelaskan ketidaksesuaian barang (contoh: ukuran yang dikirim tidak sesuai pesanan)..."
-                  rows={3}
-                  className="w-full rounded-xl bg-gray-1 border border-gray-2 p-3 text-sm outline-none focus:border-blue resize-none"
-                />
-              </div>
-
-              <div className="space-y-2.5">
-                <label className="block text-xs font-black uppercase tracking-wider text-dark-4">
-                  Wajib Foto Bukti Langsung (Kamera)
-                </label>
-                <div className="rounded-xl bg-red/5 border border-red/20 p-3 text-xs text-red font-semibold">
-                  Wajib ambil foto bukti barang langsung menggunakan kamera (tidak diperbolehkan upload file dari galeri).
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-wider text-dark-4 mb-2">
+                    Keterangan Tambahan
+                  </label>
+                  <textarea
+                    value={returnDetail}
+                    onChange={(e) => setReturnDetail(e.target.value)}
+                    placeholder="Jelaskan ketidaksesuaian barang (contoh: ukuran yang dikirim tidak sesuai pesanan)..."
+                    rows={3}
+                    className="w-full rounded-xl bg-gray-1 border border-gray-2 p-3 text-sm outline-none focus:border-blue resize-none"
+                  />
                 </div>
-                <CameraProofCapture
-                  onCapture={setReturnPhotoBlob}
-                  idleButtonText="Ambil Foto Bukti Barang"
-                  previewAlt="Preview Foto Bukti Pengembalian"
-                  permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti pengembalian barang."
-                />
+
+                <div className="space-y-2.5">
+                  <label className="block text-xs font-black uppercase tracking-wider text-dark-4">
+                    Wajib Foto Bukti Langsung (Kamera)
+                  </label>
+                  <div className="rounded-xl bg-red/5 border border-red/20 p-3 text-xs text-red font-semibold">
+                    Wajib ambil foto bukti barang langsung menggunakan kamera (tidak diperbolehkan upload file dari galeri).
+                  </div>
+                  <CameraProofCapture
+                    onCapture={setReturnPhotoBlob}
+                    idleButtonText="Ambil Foto Bukti Barang"
+                    previewAlt="Preview Foto Bukti Pengembalian"
+                    permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti pengembalian barang."
+                  />
+                </div>
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex items-center gap-3 px-5 py-4 sm:px-6 border-t border-gray-2 shrink-0 bg-white">
                 <button
                   type="button"
                   onClick={() => {
@@ -730,14 +732,14 @@ const TrackingContent = () => {
                     setReturnPhotoBlob(null);
                   }}
                   disabled={isSubmittingReturn}
-                  className="px-5 py-3.5 rounded-xl bg-gray-1 text-dark-4 font-bold text-sm hover:bg-gray-2 transition-all"
+                  className="px-5 py-3 rounded-xl bg-gray-1 text-dark-4 font-bold text-sm hover:bg-gray-2 transition-all"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingReturn || !returnPhotoBlob}
-                  className="flex-1 py-3.5 px-5 rounded-xl bg-blue text-white font-black text-sm hover:bg-blue-dark transition-all shadow-lg shadow-blue/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 py-3 px-5 rounded-xl bg-blue text-white font-black text-sm hover:bg-blue-dark transition-all shadow-lg shadow-blue/20 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmittingReturn
                     ? "Mengirim Komplain..."
@@ -745,14 +747,13 @@ const TrackingContent = () => {
                 </button>
               </div>
             </form>
-            </div>
           </div>
         </div>
       )}
 
       {/* Rating Satisfaction Modal */}
       {isRatingOpen && (
-        <div className="fixed inset-0 z-[999] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm animate-fadeIn">
+        <div className="fixed inset-0 z-[100000] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm animate-fadeIn">
           <div className="flex min-h-full items-center justify-center px-4 py-6">
             <div className="bg-white rounded-[24px] sm:rounded-[32px] w-full max-w-[420px] overflow-hidden shadow-2xl animate-scaleUp my-auto">
             <div className="relative pt-8 sm:pt-12 pb-6 sm:pb-8 px-6 sm:px-8 text-center">

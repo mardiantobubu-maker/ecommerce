@@ -361,7 +361,7 @@ const ShopWithSidebar = ({
           <div className="flex gap-7.5">
             {/* <!-- Sidebar Start --> */}
             <div
-              className={`sidebar-content fixed lg:static z-[9999] lg:z-1 left-0 top-0 h-[100dvh] lg:h-auto overflow-y-auto overscroll-contain lg:overflow-visible transition-transform duration-300 lg:translate-x-0 max-w-[310px] lg:max-w-[270px] w-full bg-white lg:bg-transparent p-5 lg:p-0 border-r border-gray-3 lg:border-none shadow-xl lg:shadow-none ${productSidebar
+              className={`sidebar-content fixed lg:static z-[100001] lg:z-1 left-0 top-0 h-[100dvh] lg:h-auto overflow-y-auto overscroll-contain lg:overflow-visible transition-transform duration-300 lg:translate-x-0 max-w-[310px] lg:max-w-[270px] w-full bg-white lg:bg-transparent p-5 lg:p-0 border-r border-gray-3 lg:border-none shadow-xl lg:shadow-none ${productSidebar
                   ? "translate-x-0"
                   : "-translate-x-full lg:translate-x-0"
                 }`}

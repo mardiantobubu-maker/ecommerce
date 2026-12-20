@@ -371,7 +371,7 @@ const Signup = () => {
 
       {/* Success Modal */}
       {showSuccessModal && (
-        <div className="fixed inset-0 z-[999] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[100000] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm">
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="bg-white rounded-xl shadow-lg max-w-md w-full p-6 sm:p-8 text-center animate-fade-in-up my-auto">
             <div className="w-20 h-20 bg-blue/10 text-blue rounded-full flex items-center justify-center mx-auto mb-6">

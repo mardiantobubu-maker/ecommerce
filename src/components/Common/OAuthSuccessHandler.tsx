@@ -54,7 +54,7 @@ const OAuthSuccessHandler = () => {
   if (!showModal) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[100000] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm animate-in fade-in duration-300">
       <div className="flex min-h-full items-center justify-center p-4">
         <div className="bg-white rounded-[24px] shadow-2xl max-w-md w-full p-6 sm:p-10 text-center animate-in zoom-in-95 duration-300 my-auto">
         <div className="w-20 h-20 bg-green/10 text-green rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner">
