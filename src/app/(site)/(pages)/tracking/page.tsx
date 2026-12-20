@@ -25,6 +25,12 @@ const TrackingContent = () => {
   const [returnDetail, setReturnDetail] = useState("");
   const [returnPhotoBlob, setReturnPhotoBlob] = useState<Blob | null>(null);
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
+  const [returnCourier, setReturnCourier] = useState("");
+  const [returnTrackingNumber, setReturnTrackingNumber] = useState("");
+  const [returnReceiptFile, setReturnReceiptFile] = useState<File | null>(null);
+  const [returnReceiptPreview, setReturnReceiptPreview] = useState<string | null>(null);
+  const [isSubmittingReturnShipping, setIsSubmittingReturnShipping] = useState(false);
+  const [isEditingReturnShipping, setIsEditingReturnShipping] = useState(false);
 
   useLockBodyScroll(isReturnModalOpen || isRatingOpen);
 
@@ -54,7 +60,12 @@ const TrackingContent = () => {
           );
           if (returnRes.ok && isMounted) {
             const returnJson = await returnRes.json();
-            setReturnRequest(returnJson.returnRequest || null);
+            const reqData = returnJson.returnRequest || null;
+            setReturnRequest(reqData);
+            if (reqData) {
+              setReturnCourier(reqData.return_courier || "");
+              setReturnTrackingNumber(reqData.return_tracking_number || "");
+            }
           }
         } catch {
           // Ignore return lookup error so tracking page remains usable
@@ -154,6 +165,97 @@ const TrackingContent = () => {
       toast.error(err?.message || "Gagal mengajukan pengembalian barang");
     } finally {
       setIsSubmittingReturn(false);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (returnReceiptPreview) {
+        URL.revokeObjectURL(returnReceiptPreview);
+      }
+    };
+  }, [returnReceiptPreview]);
+
+  const handleReturnReceiptChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const toast = (await import("react-hot-toast")).default;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Harap pilih file gambar (JPG, PNG, atau WEBP)");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Ukuran foto resi maksimal 10MB");
+      e.target.value = "";
+      return;
+    }
+
+    if (returnReceiptPreview) {
+      URL.revokeObjectURL(returnReceiptPreview);
+    }
+    setReturnReceiptFile(file);
+    setReturnReceiptPreview(URL.createObjectURL(file));
+    e.target.value = "";
+  };
+
+  const handleReturnShippingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const toast = (await import("react-hot-toast")).default;
+
+    if (!returnTrackingNumber.trim()) {
+      toast.error("Masukkan nomor resi pengiriman pengembalian");
+      return;
+    }
+
+    setIsSubmittingReturnShipping(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      const formData = new FormData();
+      formData.append("orderId", order.id);
+      formData.append("return_courier", returnCourier.trim());
+      formData.append("return_tracking_number", returnTrackingNumber.trim());
+      if (returnReceiptFile) {
+        formData.append("receipt", returnReceiptFile);
+      }
+
+      const response = await fetch("/api/orders/return", {
+        method: "PATCH",
+        headers: accessToken
+          ? { Authorization: `Bearer ${accessToken}` }
+          : undefined,
+        body: formData,
+      });
+
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Gagal menyimpan nomor resi pengembalian"
+        );
+      }
+
+      setReturnRequest(result.returnRequest);
+      setReturnCourier(result.returnRequest?.return_courier || "");
+      setReturnTrackingNumber(
+        result.returnRequest?.return_tracking_number || ""
+      );
+      if (returnReceiptPreview) {
+        URL.revokeObjectURL(returnReceiptPreview);
+      }
+      setReturnReceiptFile(null);
+      setReturnReceiptPreview(null);
+      setIsEditingReturnShipping(false);
+      toast.success("Nomor resi pengembalian berhasil dikirim ke Admin!");
+    } catch (err: any) {
+      toast.error(err?.message || "Gagal mengirim nomor resi pengembalian");
+    } finally {
+      setIsSubmittingReturnShipping(false);
     }
   };
 
@@ -577,6 +679,235 @@ const TrackingContent = () => {
                           Lihat Foto Bukti Kamera →
                         </a>
                       )}
+
+                      {(returnRequest.return_tracking_number ||
+                        returnRequest.return_receipt_url) && (
+                        <div className="rounded-xl bg-white border border-blue/15 p-3.5 space-y-2 mt-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-black uppercase tracking-wider text-dark">
+                              Resi Pengiriman Pengembalian
+                            </span>
+                            {returnRequest.status === "approved" &&
+                              !isEditingReturnShipping && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReturnCourier(
+                                      returnRequest.return_courier || ""
+                                    );
+                                    setReturnTrackingNumber(
+                                      returnRequest.return_tracking_number || ""
+                                    );
+                                    setIsEditingReturnShipping(true);
+                                  }}
+                                  className="text-[11px] font-bold text-blue hover:underline"
+                                >
+                                  Ubah Resi
+                                </button>
+                              )}
+                          </div>
+                          {returnRequest.return_courier && (
+                            <p className="text-xs text-dark-4">
+                              Kurir:{" "}
+                              <span className="font-bold text-dark">
+                                {returnRequest.return_courier}
+                              </span>
+                            </p>
+                          )}
+                          {returnRequest.return_tracking_number && (
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-sm font-black text-blue tracking-wide">
+                                {returnRequest.return_tracking_number}
+                              </p>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(
+                                      returnRequest.return_tracking_number
+                                    );
+                                    import("react-hot-toast").then(
+                                      ({ default: toast }) =>
+                                        toast.success("Nomor resi disalin!")
+                                    );
+                                  }}
+                                  className="px-2.5 py-1 rounded-md bg-gray-1 text-[11px] font-bold text-dark hover:bg-blue hover:text-white transition-colors"
+                                >
+                                  Salin
+                                </button>
+                                <a
+                                  href={`https://cekresi.com/?noresi=${encodeURIComponent(returnRequest.return_tracking_number)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 rounded-md bg-blue/10 text-[11px] font-bold text-blue hover:bg-blue hover:text-white transition-colors"
+                                >
+                                  Cek Resi
+                                </a>
+                              </div>
+                            </div>
+                          )}
+                          {returnRequest.return_receipt_url && (
+                            <div className="pt-1">
+                              <a
+                                href={returnRequest.return_receipt_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue hover:underline"
+                              >
+                                Lihat Foto Bukti Resi →
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {returnRequest.status === "approved" &&
+                        (!returnRequest.return_tracking_number ||
+                          isEditingReturnShipping) && (
+                          <form
+                            onSubmit={handleReturnShippingSubmit}
+                            className="rounded-xl bg-white border border-blue/20 p-3.5 space-y-3 mt-1"
+                          >
+                            <p className="text-xs font-black uppercase tracking-wider text-dark">
+                              {returnRequest.return_tracking_number
+                                ? "Perbarui Resi Pengembalian"
+                                : "Upload Nomor Resi Pengembalian Barang"}
+                            </p>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-dark-4 mb-1.5">
+                                Kurir Pengiriman (Opsional)
+                              </label>
+                              <div className="flex flex-wrap gap-1.5 mb-2">
+                                {[
+                                  "JNE",
+                                  "J&T",
+                                  "SiCepat",
+                                  "AnterAja",
+                                  "Pos Indonesia",
+                                ].map((kurir) => (
+                                  <button
+                                    key={kurir}
+                                    type="button"
+                                    onClick={() => setReturnCourier(kurir)}
+                                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                                      returnCourier === kurir
+                                        ? "bg-blue text-white border-blue"
+                                        : "bg-gray-1 text-dark-4 border-gray-2 hover:border-blue/40"
+                                    }`}
+                                  >
+                                    {kurir}
+                                  </button>
+                                ))}
+                              </div>
+                              <input
+                                type="text"
+                                value={returnCourier}
+                                onChange={(e) =>
+                                  setReturnCourier(e.target.value)
+                                }
+                                placeholder="Nama kurir (contoh: JNE / J&T / SiCepat)"
+                                className="w-full rounded-lg bg-gray-1 border border-gray-2 px-3 py-2 text-xs text-dark outline-none focus:border-blue"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-dark-4 mb-1.5">
+                                Nomor Resi Pengembalian *
+                              </label>
+                              <input
+                                type="text"
+                                value={returnTrackingNumber}
+                                onChange={(e) =>
+                                  setReturnTrackingNumber(e.target.value)
+                                }
+                                placeholder="Masukkan nomor resi pengiriman..."
+                                className="w-full rounded-lg bg-gray-1 border border-gray-2 px-3 py-2 text-xs font-semibold text-dark outline-none focus:border-blue"
+                                required
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-dark-4 mb-1.5">
+                                Upload Foto Bukti Resi (Opsional)
+                              </label>
+                              <label className="flex items-center justify-center gap-2 w-full rounded-lg border border-dashed border-blue/40 bg-blue/5 hover:bg-blue/10 px-3 py-2.5 text-xs font-bold text-blue cursor-pointer transition-colors">
+                                <svg
+                                  width="16"
+                                  height="16"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                  <polyline points="17 8 12 3 7 8" />
+                                  <line x1="12" y1="3" x2="12" y2="15" />
+                                </svg>
+                                <span>
+                                  {returnReceiptFile
+                                    ? returnReceiptFile.name
+                                    : "Pilih Foto / Struk Resi"}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={handleReturnReceiptChange}
+                                  className="hidden"
+                                />
+                              </label>
+                              {returnReceiptPreview && (
+                                <div className="relative mt-2 rounded-lg overflow-hidden border border-gray-2 bg-gray-1">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={returnReceiptPreview}
+                                    alt="Preview Foto Resi Pengembalian"
+                                    className="w-full max-h-[180px] object-contain mx-auto"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      URL.revokeObjectURL(returnReceiptPreview);
+                                      setReturnReceiptFile(null);
+                                      setReturnReceiptPreview(null);
+                                    }}
+                                    className="absolute top-2 right-2 px-2 py-1 rounded-md bg-red text-white text-[10px] font-bold shadow"
+                                  >
+                                    Hapus
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2 pt-1">
+                              {isEditingReturnShipping && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setIsEditingReturnShipping(false)
+                                  }
+                                  disabled={isSubmittingReturnShipping}
+                                  className="px-3.5 py-2.5 rounded-lg bg-gray-1 text-dark-4 text-xs font-bold hover:bg-gray-2 transition-colors"
+                                >
+                                  Batal
+                                </button>
+                              )}
+                              <button
+                                type="submit"
+                                disabled={isSubmittingReturnShipping}
+                                className="flex-1 py-2.5 px-4 rounded-lg bg-blue text-white text-xs font-black hover:bg-blue-dark transition-all disabled:opacity-50"
+                              >
+                                {isSubmittingReturnShipping
+                                  ? "Mengirim Resi..."
+                                  : isEditingReturnShipping
+                                  ? "Simpan Perubahan Resi"
+                                  : "Kirim Nomor Resi Pengembalian"}
+                              </button>
+                            </div>
+                          </form>
+                        )}
                     </div>
                   ) : (
                     <div className="space-y-2">

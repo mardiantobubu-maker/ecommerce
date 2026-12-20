@@ -15,9 +15,17 @@ CREATE TABLE IF NOT EXISTS public.order_returns (
   proof_url TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending',
   admin_note TEXT,
+  return_courier TEXT,
+  return_tracking_number TEXT,
+  return_receipt_url TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.order_returns
+  ADD COLUMN IF NOT EXISTS return_courier TEXT,
+  ADD COLUMN IF NOT EXISTS return_tracking_number TEXT,
+  ADD COLUMN IF NOT EXISTS return_receipt_url TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_order_returns_order_id ON public.order_returns(order_id);
 CREATE INDEX IF NOT EXISTS idx_order_returns_created_at ON public.order_returns(created_at DESC);

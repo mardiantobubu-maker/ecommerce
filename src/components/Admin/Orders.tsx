@@ -352,19 +352,44 @@ const AdminOrders = () => {
                   <p className="text-[12px] font-bold text-red mt-0.5 leading-tight uppercase tracking-widest">{o.cancellation_note}</p>
                 )}
                 {returnsByOrderId[o.id] && (
-                  <div className="rounded-xl bg-red/5 border border-red/20 px-3 py-2.5 flex items-center justify-between gap-3">
-                    <p className="text-[11px] font-black text-red uppercase leading-snug">
-                      ⚠️ Komplain: {returnsByOrderId[o.id].reason}
-                    </p>
-                    {returnsByOrderId[o.id].proof_url && (
-                      <a
-                        href={returnsByOrderId[o.id].proof_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[11px] text-blue font-bold underline whitespace-nowrap shrink-0"
-                      >
-                        Lihat Foto Bukti
-                      </a>
+                  <div className="rounded-xl bg-red/5 border border-red/20 px-3 py-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-[11px] font-black text-red uppercase leading-snug">
+                        ⚠️ Komplain: {returnsByOrderId[o.id].reason}
+                      </p>
+                      {returnsByOrderId[o.id].proof_url && (
+                        <a
+                          href={returnsByOrderId[o.id].proof_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] text-blue font-bold underline whitespace-nowrap shrink-0"
+                        >
+                          Lihat Foto Bukti
+                        </a>
+                      )}
+                    </div>
+                    {returnsByOrderId[o.id].return_tracking_number && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-red/10">
+                        <span className="font-bold text-dark">
+                          Resi Retur:{" "}
+                          <span className="text-blue">
+                            {returnsByOrderId[o.id].return_courier
+                              ? `${returnsByOrderId[o.id].return_courier} · `
+                              : ""}
+                            {returnsByOrderId[o.id].return_tracking_number}
+                          </span>
+                        </span>
+                        {returnsByOrderId[o.id].return_receipt_url && (
+                          <a
+                            href={returnsByOrderId[o.id].return_receipt_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-green font-bold underline whitespace-nowrap"
+                          >
+                            Foto Resi
+                          </a>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
@@ -648,17 +673,38 @@ const AdminOrders = () => {
                               — {orderComplaint.detail}
                             </span>
                           )}
+                          {orderComplaint.return_tracking_number && (
+                            <span className="text-xs font-bold text-blue bg-white px-2.5 py-0.5 rounded-full border border-blue/20">
+                              Resi Retur:{" "}
+                              {orderComplaint.return_courier
+                                ? `${orderComplaint.return_courier} · `
+                                : ""}
+                              {orderComplaint.return_tracking_number}
+                            </span>
+                          )}
                         </div>
-                        {orderComplaint.proof_url && (
-                          <a
-                            href={orderComplaint.proof_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs text-blue font-bold hover:underline whitespace-nowrap shrink-0"
-                          >
-                            Lihat Foto Bukti →
-                          </a>
-                        )}
+                        <div className="flex items-center gap-3 shrink-0">
+                          {orderComplaint.return_receipt_url && (
+                            <a
+                              href={orderComplaint.return_receipt_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-green font-bold hover:underline whitespace-nowrap"
+                            >
+                              Lihat Foto Resi →
+                            </a>
+                          )}
+                          {orderComplaint.proof_url && (
+                            <a
+                              href={orderComplaint.proof_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-blue font-bold hover:underline whitespace-nowrap"
+                            >
+                              Lihat Foto Bukti →
+                            </a>
+                          )}
+                        </div>
                       </div>
                     </td>
                   </tr>

@@ -4,6 +4,7 @@ import {
   createOrderReturn,
   getOrderReturnByOrderId,
   listOrderReturnsByUserId,
+  updateOrderReturnShipping,
 } from "@/lib/order-returns";
 
 export const dynamic = "force-dynamic";
@@ -186,6 +187,135 @@ export async function POST(request: Request) {
     console.error("Create order return failed:", err);
     return NextResponse.json(
       { error: err?.message || "Gagal mengirim pengajuan pengembalian" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  if (!supabaseAdmin) {
+    return NextResponse.json(
+      { error: "Supabase Admin not configured" },
+      { status: 500 }
+    );
+  }
+
+  try {
+    const formData = await request.formData();
+    const orderId = String(formData.get("orderId") || "").trim();
+    const returnCourier = String(formData.get("return_courier") || "").trim();
+    const returnTrackingNumber = String(
+      formData.get("return_tracking_number") || ""
+    ).trim();
+    const receipt = formData.get("receipt") as File | null;
+
+    if (!orderId) {
+      return NextResponse.json(
+        { error: "ID pesanan wajib diisi" },
+        { status: 400 }
+      );
+    }
+
+    if (!returnTrackingNumber) {
+      return NextResponse.json(
+        { error: "Nomor resi pengiriman pengembalian wajib diisi" },
+        { status: 400 }
+      );
+    }
+
+    const existingReturn = await getOrderReturnByOrderId(orderId);
+    if (!existingReturn) {
+      return NextResponse.json(
+        { error: "Data pengajuan pengembalian tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    const authHeader = request.headers.get("authorization") || "";
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7).trim()
+      : "";
+    if (token) {
+      const {
+        data: { user },
+      } = await supabaseAdmin.auth.getUser(token);
+      if (
+        user &&
+        existingReturn.user_id &&
+        existingReturn.user_id !== user.id
+      ) {
+        return NextResponse.json(
+          { error: "Tidak memiliki akses untuk pesanan ini" },
+          { status: 403 }
+        );
+      }
+    }
+
+    if (existingReturn.status !== "approved") {
+      return NextResponse.json(
+        {
+          error:
+            "Nomor resi pengembalian hanya dapat diunggah setelah pengajuan disetujui admin",
+        },
+        { status: 400 }
+      );
+    }
+
+    let receiptUrl: string | null | undefined = undefined;
+    if (receipt && receipt.size > 0) {
+      if (receipt.type && !receipt.type.startsWith("image/")) {
+        return NextResponse.json(
+          { error: "Bukti resi harus berupa file gambar" },
+          { status: 400 }
+        );
+      }
+
+      if (receipt.size > 10 * 1024 * 1024) {
+        return NextResponse.json(
+          { error: "Ukuran foto resi maksimal 10MB" },
+          { status: 400 }
+        );
+      }
+
+      const ext =
+        receipt.name?.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ||
+        "jpg";
+      const fileName = `return-receipts/${orderId}-${Date.now()}.${ext}`;
+      const buffer = Buffer.from(await receipt.arrayBuffer());
+
+      const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
+        .from("payment-proofs")
+        .upload(fileName, buffer, {
+          contentType: receipt.type || "image/jpeg",
+          upsert: true,
+        });
+
+      if (uploadError || !uploadData) {
+        throw new Error(
+          uploadError?.message || "Gagal mengunggah foto bukti resi"
+        );
+      }
+
+      const {
+        data: { publicUrl },
+      } = supabaseAdmin.storage.from("payment-proofs").getPublicUrl(uploadData.path);
+      receiptUrl = publicUrl;
+    }
+
+    const updated = await updateOrderReturnShipping(existingReturn, {
+      return_courier: returnCourier || null,
+      return_tracking_number: returnTrackingNumber,
+      return_receipt_url: receiptUrl,
+    });
+
+    return NextResponse.json({ success: true, returnRequest: updated });
+  } catch (err: any) {
+    console.error("Update order return shipping failed:", err);
+    return NextResponse.json(
+      {
+        error:
+          err?.message || "Gagal mengirim nomor resi pengiriman pengembalian",
+      },
       { status: 500 }
     );
   }

@@ -230,6 +230,68 @@ const AdminReturns = () => {
                         Catatan Admin: {item.admin_note}
                       </div>
                     )}
+
+                    {(item.return_tracking_number || item.return_receipt_url) && (
+                      <div className="rounded-xl bg-green/5 border border-green/20 p-3.5 space-y-2">
+                        <p className="text-[11px] font-black uppercase tracking-wider text-green">
+                          Resi Pengembalian dari Pelanggan
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                          {item.return_courier && (
+                            <span className="text-dark-4">
+                              Kurir:{" "}
+                              <strong className="text-dark">
+                                {item.return_courier}
+                              </strong>
+                            </span>
+                          )}
+                          {item.return_tracking_number && (
+                            <span className="text-dark-4">
+                              No. Resi:{" "}
+                              <strong className="text-blue">
+                                {item.return_tracking_number}
+                              </strong>
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          {item.return_tracking_number && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(
+                                    item.return_tracking_number
+                                  );
+                                  toast.success("Nomor resi disalin!");
+                                }}
+                                className="px-2.5 py-1 rounded-md bg-white border border-gray-2 text-[11px] font-bold text-dark hover:bg-blue hover:text-white transition-colors"
+                              >
+                                Salin Resi
+                              </button>
+                              <a
+                                href={`https://cekresi.com/?noresi=${encodeURIComponent(item.return_tracking_number)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1 rounded-md bg-blue/10 text-[11px] font-bold text-blue hover:bg-blue hover:text-white transition-colors"
+                              >
+                                Cek Resi →
+                              </a>
+                            </>
+                          )}
+                          {item.return_receipt_url && (
+                            <a
+                              href={item.return_receipt_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-md bg-white border border-green/30 text-[11px] font-bold text-green hover:bg-green hover:text-white transition-colors"
+                            >
+                              Lihat Foto Resi →
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-2">
