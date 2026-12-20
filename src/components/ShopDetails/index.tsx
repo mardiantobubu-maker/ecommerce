@@ -553,6 +553,47 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
     }
   };
 
+  const handleNativeShareOrCopy = async (platformLabel: string) => {
+    const currentUrl = window.location.href;
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: product.title,
+          text: `Cek produk ini: ${product.title}`,
+          url: currentUrl,
+        });
+        return;
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+      }
+    }
+
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(currentUrl);
+        toast.success(`Link disalin! Silakan tempel di ${platformLabel} Anda.`);
+        return;
+      } catch {
+        // Fallback to execCommand below
+      }
+    }
+
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = currentUrl;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      toast.success(`Link disalin! Silakan tempel di ${platformLabel} Anda.`);
+    } catch {
+      toast.error("Gagal menyalin link.");
+    }
+  };
+
   const types = product?.sleeves?.length > 0
     ? product.sleeves.map((s: string) => ({ id: s.toLowerCase(), title: s }))
     : [{ id: "pendek", title: "Lengan Pendek" }, { id: "panjang", title: "Lengan Panjang" }];
@@ -1040,36 +1081,20 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                           Facebook
                         </button>
 
-                        {/* Instagram */}
+                        {/* Instagram (Native Share or Copy) */}
                         <button 
                           type="button"
-                          onClick={() => {
-                            const currentUrl = window.location.href;
-                            window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
-                            if (navigator.clipboard?.writeText) {
-                              navigator.clipboard.writeText(currentUrl)
-                                .then(() => toast.success("Link disalin! Silakan tempel di Instagram."))
-                                .catch(() => {});
-                            }
-                          }}
+                          onClick={() => handleNativeShareOrCopy("IG")}
                           className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#E4405F]/10 text-[#E4405F] hover:bg-[#E4405F] hover:text-white transition-all font-bold text-sm border border-[#E4405F]/20"
                         >
                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
                           Instagram
                         </button>
 
-                        {/* TikTok */}
+                        {/* TikTok (Native Share or Copy) */}
                         <button 
                           type="button"
-                          onClick={() => {
-                            const currentUrl = window.location.href;
-                            window.open('https://www.tiktok.com/', '_blank', 'noopener,noreferrer');
-                            if (navigator.clipboard?.writeText) {
-                              navigator.clipboard.writeText(currentUrl)
-                                .then(() => toast.success("Link disalin! Silakan tempel di TikTok."))
-                                .catch(() => {});
-                            }
-                          }}
+                          onClick={() => handleNativeShareOrCopy("TikTok")}
                           className="flex items-center gap-2 px-4 py-2 rounded-full bg-dark/5 text-dark hover:bg-dark hover:text-white transition-all font-bold text-sm border border-dark/10"
                         >
                           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
