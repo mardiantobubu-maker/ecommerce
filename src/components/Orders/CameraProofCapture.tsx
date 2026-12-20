@@ -29,8 +29,8 @@ const CameraProofCapture = ({
   onUpload,
   onCapture,
   idleButtonText = "Ambil foto",
-  confirmButtonText = "Kirim Bukti Pembayaran",
-  previewAlt = "Preview Bukti Pembayaran",
+  confirmButtonText = "Kirim Foto",
+  previewAlt = "Preview Foto Kamera",
   permissionErrorText = "Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti transfer.",
 }: CameraProofCaptureProps) => {
   const [mode, setMode] = useState<"idle" | "camera" | "preview" | "uploading" | "captured">("idle");
@@ -163,6 +163,21 @@ const CameraProofCapture = ({
     startCamera(nextFacing);
   };
 
+  const uploadCapturedBlob = useCallback(
+    async (blob: Blob) => {
+      if (!onUpload) return;
+      setMode("uploading");
+      try {
+        await onUpload(blob);
+        clearPreview();
+        setMode("idle");
+      } catch {
+        setMode("preview");
+      }
+    },
+    [onUpload, clearPreview]
+  );
+
   const handleCapturePhoto = () => {
     const video = videoRef.current;
     if (!video || !video.videoWidth || !video.videoHeight) return;
@@ -177,7 +192,7 @@ const CameraProofCapture = ({
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     canvas.toBlob(
-      (blob) => {
+      async (blob) => {
         if (!blob) return;
         stopStream();
         clearPreview();
@@ -185,42 +200,46 @@ const CameraProofCapture = ({
         previewUrlRef.current = objectUrl;
         setCapturedBlob(blob);
         setPreviewUrl(objectUrl);
-        setMode("preview");
+
+        if (onUpload) {
+          await uploadCapturedBlob(blob);
+          return;
+        }
+
+        onCapture?.(blob);
+        setMode("captured");
       },
       "image/jpeg",
       0.9
     );
   };
 
-  const handleConfirmUpload = async () => {
-    if (!capturedBlob || !onUpload) return;
-    setMode("uploading");
-    try {
-      await onUpload(capturedBlob);
-      clearPreview();
-      setMode("idle");
-    } catch {
-      setMode("preview");
-    }
-  };
-
-  const handleUseCapturedPhoto = () => {
-    if (!capturedBlob) return;
-    onCapture?.(capturedBlob);
-    setMode("captured");
-  };
-
   const cameraOverlay =
     mounted && isOverlayOpen
       ? createPortal(
-          <div className="fixed inset-0 z-[9999999] bg-black flex flex-col justify-between select-none">
+          <div
+            className="fixed inset-0 flex flex-col justify-between select-none"
+            style={{
+              backgroundColor: "#000000",
+              zIndex: 9999999,
+              paddingTop: "env(safe-area-inset-top, 0px)",
+              paddingBottom: "env(safe-area-inset-bottom, 0px)",
+            }}
+          >
             {/* Top Bar */}
-            <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 bg-black/80 text-white border-b border-white/10">
+            <div
+              className="flex items-center justify-between px-4 py-3.5 sm:px-6 text-white shrink-0"
+              style={{
+                backgroundColor: "#0A0A0A",
+                borderBottom: "1px solid rgba(255,255,255,0.12)",
+              }}
+            >
               <button
                 type="button"
                 onClick={handleCloseCamera}
                 disabled={mode === "uploading"}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-white text-xs sm:text-sm font-bold transition-colors disabled:opacity-50"
+                style={{ backgroundColor: "rgba(255,255,255,0.14)" }}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <line x1="18" y1="6" x2="6" y2="18" />
@@ -229,8 +248,12 @@ const CameraProofCapture = ({
                 <span>Batal</span>
               </button>
 
-              <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-white/90">
-                {mode === "camera" ? "Kamera Langsung" : "Hasil Foto Kamera"}
+              <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
+                {mode === "uploading"
+                  ? "Mengunggah Foto..."
+                  : mode === "preview"
+                  ? "Gagal Mengunggah"
+                  : "Kamera Langsung"}
               </span>
 
               {mode === "camera" && !cameraError ? (
@@ -238,7 +261,8 @@ const CameraProofCapture = ({
                   type="button"
                   onClick={handleSwitchCamera}
                   disabled={isStarting}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-white text-xs sm:text-sm font-bold transition-colors disabled:opacity-50"
+                  style={{ backgroundColor: "rgba(255,255,255,0.14)" }}
                   title="Ganti Kamera Depan/Belakang"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -254,7 +278,10 @@ const CameraProofCapture = ({
             </div>
 
             {/* Main Viewport */}
-            <div className="flex-1 relative flex items-center justify-center overflow-hidden bg-black p-2 sm:p-4">
+            <div
+              className="flex-1 relative flex items-center justify-center overflow-hidden p-2 sm:p-4"
+              style={{ backgroundColor: "#000000" }}
+            >
               {mode === "camera" ? (
                 cameraError ? (
                   <div className="max-w-sm w-full bg-white rounded-2xl p-6 text-center space-y-4 shadow-2xl">
@@ -295,7 +322,10 @@ const CameraProofCapture = ({
                       className="w-full h-full object-contain rounded-lg"
                     />
                     {isStarting && (
-                      <div className="absolute inset-0 bg-black/75 flex flex-col items-center justify-center gap-3 text-white">
+                      <div
+                        className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white"
+                        style={{ backgroundColor: "rgba(0,0,0,0.8)" }}
+                      >
                         <div className="w-9 h-9 border-4 border-white/30 border-t-white rounded-full animate-spin" />
                         <span className="text-sm font-bold">Membuka kamera...</span>
                       </div>
@@ -304,18 +334,35 @@ const CameraProofCapture = ({
                 )
               ) : (
                 previewUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={previewUrl}
-                    alt={previewAlt}
-                    className="w-full h-full object-contain rounded-lg"
-                  />
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={previewUrl}
+                      alt={previewAlt}
+                      className="w-full h-full object-contain rounded-lg"
+                    />
+                    {mode === "uploading" && (
+                      <div
+                        className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white"
+                        style={{ backgroundColor: "rgba(0,0,0,0.65)" }}
+                      >
+                        <div className="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin" />
+                        <span className="text-sm font-bold">Sedang mengunggah foto...</span>
+                      </div>
+                    )}
+                  </div>
                 )
               )}
             </div>
 
             {/* Bottom Controls */}
-            <div className="px-4 py-5 sm:px-6 bg-black/85 border-t border-white/10">
+            <div
+              className="px-4 py-5 sm:px-6 shrink-0"
+              style={{
+                backgroundColor: "#0A0A0A",
+                borderTop: "1px solid rgba(255,255,255,0.12)",
+              }}
+            >
               {mode === "camera" && !cameraError && (
                 <div className="flex flex-col items-center gap-2.5">
                   <button
@@ -323,44 +370,34 @@ const CameraProofCapture = ({
                     onClick={handleCapturePhoto}
                     disabled={isStarting}
                     aria-label="Jepret Foto"
-                    className="w-[72px] h-[72px] rounded-full border-4 border-white bg-white/15 p-1.5 flex items-center justify-center hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
+                    className="w-[72px] h-[72px] rounded-full border-4 border-white p-1.5 flex items-center justify-center hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
+                    style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
                   >
                     <span className="w-full h-full rounded-full bg-white block" />
                   </button>
-                  <p className="text-[11px] font-semibold text-white/75">
-                    Ketuk tombol bulat untuk mengambil foto (wajib kamera langsung)
+                  <p className="text-[11px] font-semibold text-white/80 text-center">
+                    Ketuk tombol bulat untuk langsung foto &amp; unggah
                   </p>
                 </div>
               )}
 
-              {(mode === "preview" || mode === "uploading") && previewUrl && (
+              {mode === "preview" && capturedBlob && onUpload && (
                 <div className="max-w-md mx-auto flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => startCamera(facingMode)}
-                    disabled={mode === "uploading"}
-                    className="px-5 py-3.5 rounded-xl bg-white/15 text-white text-xs sm:text-sm font-bold hover:bg-white/25 transition-colors disabled:opacity-50"
+                    className="px-5 py-3.5 rounded-xl text-white text-xs sm:text-sm font-bold transition-colors"
+                    style={{ backgroundColor: "rgba(255,255,255,0.16)" }}
                   >
                     Foto Ulang
                   </button>
-                  {onUpload ? (
-                    <button
-                      type="button"
-                      onClick={handleConfirmUpload}
-                      disabled={mode === "uploading"}
-                      className="flex-1 bg-blue py-3.5 px-5 rounded-xl text-white text-xs sm:text-sm font-black hover:bg-blue-dark transition-all disabled:opacity-60"
-                    >
-                      {mode === "uploading" ? "Mengunggah..." : confirmButtonText}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleUseCapturedPhoto}
-                      className="flex-1 bg-blue py-3.5 px-5 rounded-xl text-white text-xs sm:text-sm font-black hover:bg-blue-dark transition-all"
-                    >
-                      Gunakan Foto Ini
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => uploadCapturedBlob(capturedBlob)}
+                    className="flex-1 bg-blue py-3.5 px-5 rounded-xl text-white text-xs sm:text-sm font-black hover:bg-blue-dark transition-all"
+                  >
+                    {confirmButtonText}
+                  </button>
                 </div>
               )}
             </div>
