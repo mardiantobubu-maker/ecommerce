@@ -205,7 +205,6 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
             </div>
           ) : (
             <div className="space-y-3">
-              <BankTransferInfo />
               <div className="bg-red/5 border-2 border-red/40 p-5 rounded-xl animate-pulse-slow">
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 w-10 h-10 rounded-full bg-red/10 flex items-center justify-center text-red mt-0.5">
@@ -223,6 +222,7 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
                   </div>
                 </div>
               </div>
+              <BankTransferInfo />
             </div>
           )}
 
