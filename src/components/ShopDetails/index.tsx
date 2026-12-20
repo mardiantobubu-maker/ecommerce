@@ -1025,30 +1025,13 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
 
                         {/* Facebook */}
                         <button 
-                          onClick={async () => {
+                          type="button"
+                          onClick={() => {
                             const currentUrl = window.location.href;
-                            
-                            // Try native share first (works great on mobile, bypasses some FB scraper issues)
-                            if (navigator.share) {
-                              try {
-                                await navigator.share({
-                                  title: product.title,
-                                  text: `Cek produk ini di Seragam Sekolah: ${product.title}`,
-                                  url: currentUrl,
-                                });
-                                return;
-                              } catch (err) {
-                                if ((err as Error).name === 'AbortError') return;
-                                // If native share fails (other than user cancel), fall through to web share
-                              }
-                            }
-                            
-                            // Fallback to web share
                             if (currentUrl.includes('localhost')) {
                               toast.error("Facebook tidak bisa membaca link localhost. Web harus online.");
                             }
-                            
-                            const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentUrl)}`;
+                            const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentUrl)}&quote=${encodeURIComponent(`Cek produk ini di Seragam Sekolah: ${product.title}`)}`;
                             window.open(shareUrl, '_blank', 'noopener,noreferrer');
                           }}
                           className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2] hover:text-white transition-all font-bold text-sm border border-[#1877F2]/20"
@@ -1057,25 +1040,16 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                           Facebook
                         </button>
 
-                        {/* Instagram (Native Share or Copy) */}
+                        {/* Instagram */}
                         <button 
-                          onClick={async () => {
-                            if (navigator.share) {
-                              try {
-                                await navigator.share({
-                                  title: product.title,
-                                  text: `Cek produk ini: ${product.title}`,
-                                  url: window.location.href,
-                                });
-                              } catch (err) {
-                                if ((err as Error).name !== 'AbortError') {
-                                  navigator.clipboard.writeText(window.location.href);
-                                  toast.success("Link disalin! Silakan tempel di IG Anda.");
-                                }
-                              }
-                            } else {
-                              navigator.clipboard.writeText(window.location.href);
-                              toast.success("Link disalin! Silakan tempel di IG Anda.");
+                          type="button"
+                          onClick={() => {
+                            const currentUrl = window.location.href;
+                            window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
+                            if (navigator.clipboard?.writeText) {
+                              navigator.clipboard.writeText(currentUrl)
+                                .then(() => toast.success("Link disalin! Silakan tempel di Instagram."))
+                                .catch(() => {});
                             }
                           }}
                           className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#E4405F]/10 text-[#E4405F] hover:bg-[#E4405F] hover:text-white transition-all font-bold text-sm border border-[#E4405F]/20"
@@ -1084,25 +1058,16 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                           Instagram
                         </button>
 
-                        {/* TikTok (Native Share or Copy) */}
+                        {/* TikTok */}
                         <button 
-                          onClick={async () => {
-                            if (navigator.share) {
-                              try {
-                                await navigator.share({
-                                  title: product.title,
-                                  text: `Cek produk ini: ${product.title}`,
-                                  url: window.location.href,
-                                });
-                              } catch (err) {
-                                if ((err as Error).name !== 'AbortError') {
-                                  navigator.clipboard.writeText(window.location.href);
-                                  toast.success("Link disalin! Silakan tempel di TikTok Anda.");
-                                }
-                              }
-                            } else {
-                              navigator.clipboard.writeText(window.location.href);
-                              toast.success("Link disalin! Silakan tempel di TikTok Anda.");
+                          type="button"
+                          onClick={() => {
+                            const currentUrl = window.location.href;
+                            window.open('https://www.tiktok.com/', '_blank', 'noopener,noreferrer');
+                            if (navigator.clipboard?.writeText) {
+                              navigator.clipboard.writeText(currentUrl)
+                                .then(() => toast.success("Link disalin! Silakan tempel di TikTok."))
+                                .catch(() => {});
                             }
                           }}
                           className="flex items-center gap-2 px-4 py-2 rounded-full bg-dark/5 text-dark hover:bg-dark hover:text-white transition-all font-bold text-sm border border-dark/10"

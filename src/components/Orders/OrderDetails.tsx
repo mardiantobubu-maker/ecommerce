@@ -1,5 +1,6 @@
 import React from "react";
 import CameraProofCapture from "./CameraProofCapture";
+import BankTransferInfo from "../Common/BankTransferInfo";
 
 const OrderDetails = ({ orderItem, toggleModal }: any) => {
   const handleUploadProof = async (file: Blob) => {
@@ -203,20 +204,23 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
               </button>
             </div>
           ) : (
-            <div className="bg-red/5 border-2 border-red/40 p-5 rounded-xl animate-pulse-slow">
-              <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-red/10 flex items-center justify-center text-red mt-0.5">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-sm font-black text-red mb-1 leading-tight uppercase tracking-tight">
-                    Wajib foto bukti transfer setelah melakukan pemesanan agar pesanan dapat diproses
-                  </p>
-                  <p className="text-xs text-dark-4 font-medium leading-relaxed">
-                    Pembayaran menggunakan metode Transfer Bank. Pesanan Anda <span className="text-red font-bold">TIDAK AKAN DIPROSES</span> sebelum bukti transfer diunggah dan diverifikasi.
-                  </p>
+            <div className="space-y-3">
+              <BankTransferInfo />
+              <div className="bg-red/5 border-2 border-red/40 p-5 rounded-xl animate-pulse-slow">
+                <div className="flex items-start gap-3">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-full bg-red/10 flex items-center justify-center text-red mt-0.5">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-sm font-black text-red mb-1 leading-tight uppercase tracking-tight">
+                      Wajib foto bukti transfer setelah melakukan pemesanan agar pesanan dapat diproses
+                    </p>
+                    <p className="text-xs text-dark-4 font-medium leading-relaxed">
+                      Pembayaran menggunakan metode Transfer Bank. Pesanan Anda <span className="text-red font-bold">TIDAK AKAN DIPROSES</span> sebelum bukti transfer diunggah dan diverifikasi.
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import Image from "next/image";
+import BankTransferInfo from "../Common/BankTransferInfo";
 
 const PaymentMethod = ({ selected, onSelect, isBooking = false, shippingMethod = "free" }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -52,8 +53,11 @@ const PaymentMethod = ({ selected, onSelect, isBooking = false, shippingMethod =
                       <p className="font-bold text-dark">Transfer Bank Langsung</p>
                       <p className="text-xs text-dark-4">Lakukan pembayaran langsung ke rekening bank kami. Pesanan akan diproses setelah pembayaran dikonfirmasi.</p>
                       {selected === "bank" && (
-                        <div className="mt-2 bg-red/10 p-2 rounded border border-red/20">
-                          <p className="text-[14px] font-normal text-[#8D95A8]">⚠️ Wajib foto bukti transfer setelah melakukan pemesanan agar pesanan dapat diproses</p>
+                        <div className="mt-3 space-y-2.5">
+                          <BankTransferInfo compact />
+                          <div className="bg-red/10 p-2 rounded border border-red/20">
+                            <p className="text-[14px] font-normal text-[#8D95A8]">⚠️ Wajib foto bukti transfer setelah melakukan pemesanan agar pesanan dapat diproses</p>
+                          </div>
                         </div>
                       )}
                     </div>
