@@ -958,8 +958,10 @@ const TrackingContent = () => {
                               </label>
                               <CameraProofCapture
                                 compact
+                                variant="upload"
                                 onCapture={setReturnReceiptFile}
                                 idleButtonText="Foto Resi Pakai Kamera"
+                                helperText="Ketuk untuk membuka kamera dan memotret struk resi"
                                 previewAlt="Preview Foto Kamera Resi"
                                 permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti resi pengiriman."
                               />

@@ -6,10 +6,12 @@ interface CameraProofCaptureProps {
   onUpload?: (file: Blob) => Promise<void>;
   onCapture?: (file: Blob | null) => void;
   idleButtonText?: string;
+  helperText?: string;
   confirmButtonText?: string;
   previewAlt?: string;
   permissionErrorText?: string;
   compact?: boolean;
+  variant?: "solid" | "upload";
 }
 
 const mapCameraError = (err: any, permissionErrorText: string): string => {
@@ -30,10 +32,12 @@ const CameraProofCapture = ({
   onUpload,
   onCapture,
   idleButtonText = "Ambil foto",
+  helperText,
   confirmButtonText = "Kirim",
   previewAlt = "Preview Foto Kamera",
   permissionErrorText = "Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti transfer.",
   compact = false,
+  variant = "solid",
 }: CameraProofCaptureProps) => {
   const [mode, setMode] = useState<"idle" | "camera" | "captured" | "uploading">("idle");
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
@@ -355,7 +359,11 @@ const CameraProofCapture = ({
   return (
     <>
       {(mode === "captured" || mode === "uploading") && previewUrl ? (
-        <div className={`space-y-4 ${compact ? "max-w-sm" : ""}`}>
+        <div
+          className={`space-y-4 ${
+            compact && variant !== "upload" ? "max-w-sm" : ""
+          }`}
+        >
           <div className="relative group overflow-hidden rounded-xl border border-gray-2 shadow-sm bg-gray-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -400,6 +408,27 @@ const CameraProofCapture = ({
                 Ambil Foto Ulang
               </button>
             </div>
+          ) : variant === "upload" ? (
+            <button
+              type="button"
+              onClick={() => startCamera(facingMode)}
+              className="flex items-center justify-center gap-2 w-full rounded-lg border-2 border-dashed border-blue-light-3 bg-blue-light-5/40 hover:border-blue hover:bg-blue-light-5 px-3 py-2.5 text-xs font-bold text-blue cursor-pointer transition-colors"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <span>Ambil Foto Ulang</span>
+            </button>
           ) : (
             <button
               type="button"
@@ -427,6 +456,32 @@ const CameraProofCapture = ({
             </button>
           )}
         </div>
+      ) : variant === "upload" ? (
+        <button
+          type="button"
+          onClick={() => startCamera(facingMode)}
+          className="flex flex-col items-center justify-center gap-1.5 w-full rounded-xl border-2 border-dashed border-blue-light-3 bg-blue-light-5/40 hover:border-blue hover:bg-blue-light-5 px-4 py-5 text-center cursor-pointer transition-colors group"
+        >
+          <span className="w-10 h-10 rounded-full bg-white border border-blue-light-4 text-blue flex items-center justify-center shadow-sm group-hover:bg-blue group-hover:text-white group-hover:border-blue transition-colors">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </span>
+          <span className="text-xs font-bold text-blue">{idleButtonText}</span>
+          {helperText && (
+            <span className="text-[11px] text-dark-4">{helperText}</span>
+          )}
+        </button>
       ) : (
         <button
           type="button"
