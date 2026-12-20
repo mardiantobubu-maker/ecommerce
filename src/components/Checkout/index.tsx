@@ -465,28 +465,29 @@ const Checkout = () => {
                     </div>
 
                     {mouUrl ? (
-                      <div className="space-y-3">
-                        <div className="flex flex-col items-center justify-center gap-2 py-5 px-4 border-2 border-green rounded-xl bg-green/5">
-                          <div className="w-11 h-11 bg-green/20 rounded-full flex items-center justify-center text-green">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
-                          </div>
-                          <p className="text-sm font-bold text-green">Foto MOU Telah Diunggah</p>
-                          <a
-                            href={mouUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs font-bold text-blue hover:underline"
-                          >
-                            Lihat Foto MOU →
-                          </a>
+                      <div className="space-y-4">
+                        <div className="relative group overflow-hidden rounded-xl border border-gray-2 shadow-sm bg-gray-1">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={mouUrl}
+                            alt="Foto Dokumen MOU"
+                            className="w-full h-auto max-h-[350px] object-contain mx-auto"
+                          />
                           <button
                             type="button"
                             onClick={() => setMouUrl("")}
-                            className="mt-1 text-xs font-bold text-red hover:underline"
+                            className="absolute top-2 right-2 w-9 h-9 rounded-full bg-red text-white flex items-center justify-center hover:bg-red-dark transition-all shadow-xl z-20 active:scale-95 cursor-pointer"
+                            title="Hapus Foto MOU"
                           >
-                            Hapus &amp; Foto Ulang
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4">
+                              <line x1="18" y1="6" x2="6" y2="18" />
+                              <line x1="6" y1="6" x2="18" y2="18" />
+                            </svg>
                           </button>
                         </div>
+                        <p className="text-center text-xs font-bold text-green">
+                          ✓ Foto MOU berhasil dikirim dan siap diproses bersama pesanan
+                        </p>
                       </div>
                     ) : (
                       <div className="space-y-3">

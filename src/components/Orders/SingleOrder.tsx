@@ -245,17 +245,6 @@ const SingleOrder = ({ orderItem }: any) => {
                         status === "on-hold" ? "Ditahan" :
                           status === "canceled" ? "Batal" : status}
               </span>
-              {(status === 'shipped' || status === 'shipping') && orderItem.payment_method !== 'cash' && (
-                <Link
-                  href={`/tracking?id=${orderId}`}
-                  className="inline-flex items-center gap-1.5 mt-1 bg-green text-white text-[11px] font-bold px-3 py-1.5 rounded-lg hover:bg-green-dark transition-all"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" />
-                  </svg>
-                  Lacak
-                </Link>
-              )}
               {(status === 'shipped' || status === 'shipping') && orderItem.payment_method === 'cash' && (
                 <span className="inline-flex items-center gap-1.5 mt-1 bg-orange text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -344,6 +333,18 @@ const SingleOrder = ({ orderItem }: any) => {
                 Beli Lagi
               </button>
             </div>
+
+            {(status === 'shipped' || status === 'shipping') && orderItem.payment_method !== 'cash' && (
+              <Link
+                href={`/tracking?id=${orderId}`}
+                className="w-full flex items-center justify-center gap-2 bg-green text-white text-sm font-bold px-4 py-2.5 rounded-lg hover:bg-green-dark transition-all"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" />
+                </svg>
+                Lacak
+              </Link>
+            )}
           </div>
         </div>
       </div>
