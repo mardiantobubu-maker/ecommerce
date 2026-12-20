@@ -113,23 +113,30 @@ const TransactionStatusTabs = ({
               type="button"
               onClick={onCollapseAllOrders}
               aria-label="Kembali ke Status Transaksi"
-              className="inline-flex items-center justify-center w-7 h-7 -ml-1 rounded-full text-dark hover:text-blue hover:bg-blue/5 transition-colors"
+              className="inline-flex items-center justify-center w-8 h-8 -ml-1 rounded-full text-dark hover:text-blue hover:bg-blue/5 transition-colors"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M19 12H5" />
                 <path d="m12 19-7-7 7-7" />
               </svg>
             </button>
-            <h3 className="text-[15px] font-bold text-dark">Pesanan Saya</h3>
+            <h3 className="text-base font-bold text-dark">Pesanan Saya</h3>
           </div>
-          <span className="text-xs font-medium text-dark-4">
+          <span className="text-xs sm:text-[13px] font-medium text-dark-4">
             {orders.filter((o) => matchesStatusFilter(o, value, returnedOrderIds)).length} Pesanan
           </span>
         </div>
 
-        <div className="flex items-center gap-6 px-4 sm:px-5 border-t border-gray-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex items-center gap-5 sm:gap-7 px-4 sm:px-5 border-t border-gray-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FULL_STATUS_TABS.map((tab) => {
             const isActive = value === tab.value;
+            const count =
+              tab.value === "all"
+                ? orders.length
+                : orders.filter((o) =>
+                    matchesStatusFilter(o, tab.value, returnedOrderIds)
+                  ).length;
+
             return (
               <button
                 key={tab.value}
@@ -142,13 +149,19 @@ const TransactionStatusTabs = ({
                     block: "nearest",
                   });
                 }}
-                className={`relative py-3 text-xs sm:text-sm whitespace-nowrap shrink-0 transition-colors ${
+                className={`relative inline-flex items-center gap-1.5 py-3.5 text-sm sm:text-[15px] whitespace-nowrap shrink-0 transition-colors ${
                   isActive
                     ? "font-bold text-blue"
                     : "font-medium text-dark-3 hover:text-blue"
                 }`}
               >
                 <span>{tab.label}</span>
+                {tab.value !== "all" && count > 0 && (
+                  <span
+                    className="w-2 h-2 rounded-full bg-red shrink-0"
+                    aria-label={`${count} pesanan`}
+                  />
+                )}
                 {isActive && (
                   <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue rounded-full" />
                 )}
@@ -163,14 +176,14 @@ const TransactionStatusTabs = ({
   return (
     <div className="bg-white rounded-2xl border border-gray-3 shadow-sm p-4 sm:p-5">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-[14px] font-bold text-dark">Status Transaksi</h3>
+        <h3 className="text-[15px] font-bold text-dark">Status Transaksi</h3>
         <button
           type="button"
           onClick={onOpenAllOrders}
-          className="inline-flex items-center gap-1 text-xs font-bold text-dark-4 hover:text-blue transition-colors"
+          className="inline-flex items-center gap-1 text-[13px] font-bold text-dark-4 hover:text-blue transition-colors"
         >
           <span>Lihat Pesanan</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="m9 18 6-6-6-6" />
           </svg>
         </button>
@@ -207,7 +220,7 @@ const TransactionStatusTabs = ({
                 )}
               </div>
               <span
-                className={`text-[11px] sm:text-xs text-center leading-tight ${
+                className={`text-xs sm:text-[13px] text-center leading-tight ${
                   isActive ? "font-bold text-blue" : "font-medium text-dark"
                 }`}
               >

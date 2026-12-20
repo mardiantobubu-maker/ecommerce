@@ -31,26 +31,30 @@ const OrderActions = ({ toggleEdit, toggleDetails, handleDelete, handleReorder, 
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-44 bg-white border border-gray-3 rounded-xl shadow-lg z-50 overflow-hidden">
-          <button
-            onClick={() => { toggleDetails(); setOpen(false); }}
-            className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-dark hover:bg-gray-1 transition-all"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
-            </svg>
-            Lihat Detail
-          </button>
+        <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-3 rounded-xl shadow-lg z-50 overflow-hidden">
+          {status !== "processing" && status !== "shipped" && status !== "shipping" && (
+            <>
+              <button
+                onClick={() => { toggleDetails(); setOpen(false); }}
+                className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-dark hover:bg-gray-1 transition-all"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+                </svg>
+                {status === "pending" || status === "on-hold" ? "Bukti Pembayaran" : "Lihat Detail"}
+              </button>
 
-          <button
-            onClick={() => { handleReorder(); setOpen(false); }}
-            className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-dark hover:bg-gray-1 transition-all"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M3 21v-5h5" />
-            </svg>
-            Beli Lagi
-          </button>
+              <button
+                onClick={() => { handleReorder(); setOpen(false); }}
+                className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-dark hover:bg-gray-1 transition-all"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M3 21v-5h5" />
+                </svg>
+                Beli Lagi
+              </button>
+            </>
+          )}
 
           {(status === 'shipped' || status === 'shipping') && orderId && (
             <Link
