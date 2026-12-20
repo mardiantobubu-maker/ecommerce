@@ -6,6 +6,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Skeleton from "../Common/Skeleton";
 import GoogleCustomerReviewsOptIn from "../Common/GoogleCustomerReviewsOptIn";
 
+const isReturnOrder = (order: any, returnedOrderIds?: Set<string>) => {
+  const s = (order?.status || "pending").toLowerCase();
+  return (
+    Boolean(returnedOrderIds?.has(String(order?.id))) ||
+    s === "return" ||
+    s === "returned"
+  );
+};
+
 const matchesStatusFilter = (
   order: any,
   filter: string,
@@ -13,17 +22,13 @@ const matchesStatusFilter = (
 ) => {
   const s = (order?.status || "pending").toLowerCase();
   if (filter === "all") return true;
+  const returned = isReturnOrder(order, returnedOrderIds);
+  if (filter === "return") return returned;
+  if (returned) return false;
   if (filter === "pending") return s === "pending" || s === "on-hold";
   if (filter === "processing") return s === "processing";
   if (filter === "shipping") return s === "shipping" || s === "shipped";
   if (filter === "delivered") return s === "delivered" || s === "completed";
-  if (filter === "return") {
-    return (
-      Boolean(returnedOrderIds?.has(String(order?.id))) ||
-      s === "return" ||
-      s === "returned"
-    );
-  }
   if (filter === "canceled") return s === "canceled" || s === "cancelled";
   return s === filter;
 };
@@ -615,7 +620,11 @@ const Orders = () => {
               </div>
 
               {filteredOrders.map((orderItem, key) => (
-                <SingleOrder key={orderItem.id || key} orderItem={orderItem} />
+                <SingleOrder
+                  key={orderItem.id || key}
+                  orderItem={orderItem}
+                  isReturned={isReturnOrder(orderItem, returnedOrderIds)}
+                />
               ))}
             </div>
           ) : orders.length > 0 ? (

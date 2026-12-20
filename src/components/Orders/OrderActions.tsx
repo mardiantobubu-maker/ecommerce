@@ -58,7 +58,7 @@ const OrderActions = ({ toggleEdit, toggleDetails, handleDelete, handleReorder, 
             </>
           )}
 
-          {(status === 'shipped' || status === 'shipping') && orderId && (
+          {(status === 'shipped' || status === 'shipping' || status === 'return' || status === 'returned') && orderId && (
             <Link
               href={`/tracking?id=${orderId}`}
               onClick={() => setOpen(false)}

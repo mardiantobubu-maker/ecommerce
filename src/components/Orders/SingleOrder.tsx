@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useAppDispatch } from "@/redux/store";
 import { addItemToCart } from "@/redux/features/cart-slice";
 
-const SingleOrder = ({ orderItem }: any) => {
+const SingleOrder = ({ orderItem, isReturned = false }: any) => {
   const searchParams = useSearchParams();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -102,7 +102,8 @@ const SingleOrder = ({ orderItem }: any) => {
   // Handle data from Supabase (snake_case) or Mock (camelCase)
   const orderId = orderItem.id || orderItem.orderId || "";
   const createdAt = orderItem.created_at || orderItem.createdAt || "";
-  const status = orderItem.status?.toLowerCase() || "pending";
+  const rawStatus = orderItem.status?.toLowerCase() || "pending";
+  const status = isReturned ? "return" : rawStatus;
   const total = orderItem.total_amount || orderItem.total || "0";
 
   // Get product titles and counts
@@ -141,15 +142,18 @@ const SingleOrder = ({ orderItem }: any) => {
                 ? "text-green bg-green/10"
                 : status === "on-hold" || status === "pending"
                   ? "text-red bg-red/10"
-                  : status === "processing" || status === "shipped" || status === "shipping"
-                    ? "text-yellow bg-yellow/10"
-                    : "text-dark-4 bg-gray-2"
+                  : status === "return" || status === "returned"
+                    ? "text-orange bg-orange/10"
+                    : status === "processing" || status === "shipped" || status === "shipping"
+                      ? "text-yellow bg-yellow/10"
+                      : "text-dark-4 bg-gray-2"
               }`}
           >
             <span
               className={`w-2 h-2 rounded-full ${status === "delivered" || status === "completed" ? "bg-green" :
                   status === "on-hold" || status === "pending" ? "bg-red" :
-                    status === "processing" || status === "shipped" || status === "shipping" ? "bg-yellow" : "bg-dark-4"
+                    status === "return" || status === "returned" ? "bg-orange" :
+                      status === "processing" || status === "shipped" || status === "shipping" ? "bg-yellow" : "bg-dark-4"
                 }`}
               style={{ animation: 'pulse 0.8s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}
             ></span>
@@ -157,8 +161,9 @@ const SingleOrder = ({ orderItem }: any) => {
               status === "processing" ? "Diproses" :
                 status === "pending" ? "Belum Bayar" :
                   status === "shipped" || status === "shipping" ? "Dikirim" :
-                    status === "on-hold" ? "Ditahan" :
-                      status === "canceled" || status === "cancelled" ? "Batal" : status}
+                    status === "return" || status === "returned" ? "Pengembalian" :
+                      status === "on-hold" ? "Ditahan" :
+                        status === "canceled" || status === "cancelled" ? "Batal" : status}
           </p>
           {orderItem.payment_method === 'bank' && !orderItem.payment_proof && (status === 'pending' || status === 'on-hold') && (
             <span className="block text-[11px] text-red font-black mt-1.5 tracking-tighter">BUKTI BELUM DIUNGGAH</span>
@@ -168,7 +173,7 @@ const SingleOrder = ({ orderItem }: any) => {
               <p className="text-[10px] font-bold text-red uppercase tracking-tight leading-snug">Alasan: {orderItem.cancellation_note}</p>
             </div>
           )}
-          {(status === 'shipped' || status === 'shipping') && orderItem.payment_method !== 'cash' && (
+          {(rawStatus === 'shipped' || rawStatus === 'shipping' || isReturned || status === 'return' || status === 'returned') && (orderItem.payment_method !== 'cash' || isReturned || status === 'return' || status === 'returned') && (
             <Link
               href={`/tracking?id=${orderId}`}
               className="inline-flex items-center gap-1.5 mt-2 bg-green text-white text-[11px] font-bold px-3 py-1.5 rounded-lg hover:bg-green-dark transition-all"
@@ -179,7 +184,7 @@ const SingleOrder = ({ orderItem }: any) => {
               Lacak
             </Link>
           )}
-          {(status === 'shipped' || status === 'shipping') && orderItem.payment_method === 'cash' && (
+          {!isReturned && (rawStatus === 'shipped' || rawStatus === 'shipping') && orderItem.payment_method === 'cash' && (
             <span className="inline-flex items-center gap-1.5 mt-2 bg-orange text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
@@ -228,15 +233,18 @@ const SingleOrder = ({ orderItem }: any) => {
                     ? "text-green bg-green/10"
                     : status === "on-hold" || status === "pending"
                       ? "text-red bg-red/10"
-                      : status === "processing" || status === "shipped" || status === "shipping"
-                        ? "text-yellow bg-yellow/10"
-                        : "text-dark-4 bg-gray-2"
+                      : status === "return" || status === "returned"
+                        ? "text-orange bg-orange/10"
+                        : status === "processing" || status === "shipped" || status === "shipping"
+                          ? "text-yellow bg-yellow/10"
+                          : "text-dark-4 bg-gray-2"
                   }`}
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${status === "delivered" || status === "completed" ? "bg-green" :
                       status === "on-hold" || status === "pending" ? "bg-red" :
-                        status === "processing" || status === "shipped" || status === "shipping" ? "bg-yellow" : "bg-dark-4"
+                        status === "return" || status === "returned" ? "bg-orange" :
+                          status === "processing" || status === "shipped" || status === "shipping" ? "bg-yellow" : "bg-dark-4"
                     }`}
                   style={{ animation: 'pulse 0.8s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}
                 ></span>
@@ -244,10 +252,11 @@ const SingleOrder = ({ orderItem }: any) => {
                   status === "processing" ? "Diproses" :
                     status === "pending" ? "Belum Bayar" :
                       status === "shipped" || status === "shipping" ? "Dikirim" :
-                        status === "on-hold" ? "Ditahan" :
-                          status === "canceled" || status === "cancelled" ? "Batal" : status}
+                        status === "return" || status === "returned" ? "Pengembalian" :
+                          status === "on-hold" ? "Ditahan" :
+                            status === "canceled" || status === "cancelled" ? "Batal" : status}
               </span>
-              {(status === 'shipped' || status === 'shipping') && orderItem.payment_method === 'cash' && (
+              {!isReturned && (rawStatus === 'shipped' || rawStatus === 'shipping') && orderItem.payment_method === 'cash' && (
                 <span className="inline-flex items-center gap-1.5 mt-1 bg-orange text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
@@ -318,7 +327,7 @@ const SingleOrder = ({ orderItem }: any) => {
               </div>
             </div>
 
-            {status !== "processing" && status !== "shipped" && status !== "shipping" && (
+            {rawStatus !== "processing" && rawStatus !== "shipped" && rawStatus !== "shipping" && (
               <div
                 className={`grid gap-3 ${
                   status === "pending" || status === "on-hold"
@@ -346,7 +355,7 @@ const SingleOrder = ({ orderItem }: any) => {
               </div>
             )}
 
-            {(status === 'shipped' || status === 'shipping') && orderItem.payment_method !== 'cash' && (
+            {(rawStatus === 'shipped' || rawStatus === 'shipping' || isReturned || status === 'return' || status === 'returned') && (orderItem.payment_method !== 'cash' || isReturned || status === 'return' || status === 'returned') && (
               <Link
                 href={`/tracking?id=${orderId}`}
                 className="w-full flex items-center justify-center gap-2 bg-green text-white text-sm font-bold px-4 py-2.5 rounded-lg hover:bg-green-dark transition-all"
