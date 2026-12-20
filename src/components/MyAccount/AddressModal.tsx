@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 const AddressModal = ({ isOpen, closeModal, onAddressAdded, initialData = null }) => {
+  useLockBodyScroll(Boolean(isOpen));
   const [loading, setLoading] = useState(false);
   const [geoLoading, setGeoLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -215,10 +217,10 @@ const AddressModal = ({ isOpen, closeModal, onAddressAdded, initialData = null }
 
   return (
     <div
-      className={`fixed top-0 left-0 overflow-y-auto no-scrollbar w-full h-screen bg-dark/70 sm:px-8 px-4 py-10 ${isOpen ? "block z-[999999]" : "hidden"}`}
+      className={`fixed inset-0 overflow-y-auto overscroll-contain bg-dark/70 sm:px-8 px-4 py-6 sm:py-10 ${isOpen ? "block z-[999999]" : "hidden"}`}
     >
       <div className="flex items-center justify-center min-h-full text-left">
-        <div className="w-full max-w-[800px] rounded-xl shadow-3 bg-white p-6 sm:p-10 relative modal-content">
+        <div className="w-full max-w-[800px] my-auto rounded-xl shadow-3 bg-white p-5 sm:p-10 relative modal-content">
           <button
             type="button"
             onClick={closeModal}

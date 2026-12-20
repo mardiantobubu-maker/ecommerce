@@ -1,25 +1,49 @@
-import React, { useRef, useEffect } from "react";
+import React, { useEffect } from "react";
 import OrderDetails from "./OrderDetails";
 import EditOrder from "./EditOrder";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 const OrderModal = ({ showDetails, showEdit, toggleModal, order }: any) => {
-  if (!showDetails && !showEdit) {
+  const isOpen = Boolean(showDetails || showEdit);
+  useLockBodyScroll(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") toggleModal(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, toggleModal]);
+
+  if (!isOpen) {
     return null;
   }
 
   return (
-    <>
+    <div
+      className="fixed inset-0 z-[99999] flex items-center justify-center bg-[#000]/50 backdrop-blur-[2px] p-3 sm:p-6 overscroll-contain"
+      onClick={() => toggleModal(false)}
+      role="dialog"
+      aria-modal="true"
+    >
       <div
-        className={`backdrop-filter-sm visible fixed left-0 top-0 z-[99999] flex min-h-screen w-full justify-center items-center bg-[#000]/40 px-4 py-8 sm:px-8`}
+        className="shadow-7 relative w-full max-w-[600px] max-h-[90dvh] rounded-[16px] bg-white flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
       >
-        <div className="shadow-7 relative w-full max-w-[600px] h-auto scale-100 transform rounded-[15px] bg-white transition-all p-6 sm:p-8 flex flex-col">
+        <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4 border-b border-gray-2 shrink-0 bg-white">
+          <h3 className="text-base sm:text-lg font-bold text-dark">
+            {showDetails ? "Detail Pesanan" : "Edit Pesanan"}
+          </h3>
           <button
+            type="button"
             onClick={() => toggleModal(false)}
-            className="text-body absolute -right-6 -top-6 z-[9999] flex h-11.5 w-11.5 items-center justify-center rounded-full border-2 border-stroke bg-white hover:text-dark"
+            aria-label="Tutup modal"
+            className="text-body flex h-9 w-9 items-center justify-center rounded-full bg-gray-1 hover:bg-gray-2 hover:text-dark transition-colors"
           >
             <svg
-              width="24"
-              height="24"
+              width="20"
+              height="20"
               viewBox="0 0 25 24"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
@@ -30,15 +54,15 @@ const OrderModal = ({ showDetails, showEdit, toggleModal, order }: any) => {
               ></path>
             </svg>
           </button>
+        </div>
 
-          <>
-            {showDetails && <OrderDetails orderItem={order} toggleModal={toggleModal} />}
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          {showDetails && <OrderDetails orderItem={order} toggleModal={toggleModal} />}
 
-            {showEdit && <EditOrder order={order} toggleModal={toggleModal} />}
-          </>
+          {showEdit && <EditOrder order={order} toggleModal={toggleModal} />}
         </div>
       </div>
-    </>
+    </div>
   );
 };
 

@@ -16,9 +16,11 @@ import { addItemToWishlist, removeItemFromWishlist } from "@/redux/features/wish
 import { useWishlistSync } from "@/hooks/useWishlistSync";
 import { useCartSync } from "@/hooks/useCartSync";
 import { getProductPath } from "@/lib/product-url";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 const QuickViewModal = () => {
   const { isModalOpen, closeModal } = useModalContext();
+  useLockBodyScroll(isModalOpen);
   const { openPreviewModal } = usePreviewSlider();
   const [quantity, setQuantity] = useState(MIN_ORDER_PCS);
   const [isReviewDropdownOpen, setIsReviewDropdownOpen] = useState(false);
@@ -149,14 +151,14 @@ const QuickViewModal = () => {
   return (
     <div
       className={`${isModalOpen ? "z-99999" : "hidden"
-        } fixed top-0 left-0 overflow-y-auto no-scrollbar w-full h-screen sm:py-20 xl:py-25 2xl:py-[230px] bg-dark/70 sm:px-8 px-4 py-5`}
+        } fixed inset-0 overflow-y-auto overscroll-contain sm:py-10 bg-dark/70 sm:px-8 px-4 py-5`}
     >
-      <div className="flex items-center justify-center ">
-        <div className="w-full max-w-[1100px] rounded-xl shadow-3 bg-white p-7.5 relative modal-content">
+      <div className="flex items-center justify-center min-h-full">
+        <div className="w-full max-w-[1100px] my-auto rounded-xl shadow-3 bg-white p-5 sm:p-7.5 relative modal-content">
           <button
             onClick={() => closeModal()}
             aria-label="button for close modal"
-            className="absolute top-0 right-0 sm:top-6 sm:right-6 flex items-center justify-center w-10 h-10 rounded-full ease-in duration-150 bg-meta text-body hover:text-dark"
+            className="absolute top-3 right-3 sm:top-5 sm:right-5 z-50 flex items-center justify-center w-10 h-10 rounded-full ease-in duration-150 bg-meta text-body hover:text-dark"
           >
             <svg
               className="fill-current"

@@ -261,8 +261,9 @@ const Signin = () => {
 
       {/* Forgot Password Modal */}
       {showForgotModal && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-dark/60 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-lg max-w-md w-full p-8 text-center animate-fade-in-up">
+        <div className="fixed inset-0 z-[999] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm">
+          <div className="flex min-h-full items-center justify-center p-4">
+            <div className="bg-white rounded-xl shadow-lg max-w-md w-full p-6 sm:p-8 text-center animate-fade-in-up my-auto">
             <h3 className="text-2xl font-bold text-dark mb-4">Lupa Kata Sandi?</h3>
             <p className="text-dark-4 mb-6 text-sm">
               Masukkan Alamat Email Anda yang terdaftar. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi Anda.
@@ -330,6 +331,7 @@ const Signin = () => {
                 {loading && <Spinner className="h-5 w-5 border-white border-t-transparent border-r-transparent border-l-transparent" />}
                 Kirim Tautan
               </button>
+            </div>
             </div>
           </div>
         </div>

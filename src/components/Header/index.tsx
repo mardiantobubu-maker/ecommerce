@@ -623,7 +623,7 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
         onClick={() => setNavigationOpen(false)}
       />
       <div
-        className={`fixed top-0 right-0 h-screen w-[300px] sm:w-[320px] bg-white shadow-2xl z-[100001] flex flex-col transform transition-transform duration-200 cubic-bezier(0.4, 0, 0.2, 1) xl:hidden ${navigationOpen ? "translate-x-0" : "translate-x-full"
+        className={`fixed top-0 right-0 h-[100dvh] w-[300px] sm:w-[320px] bg-white shadow-2xl z-[100001] flex flex-col transform transition-transform duration-200 cubic-bezier(0.4, 0, 0.2, 1) xl:hidden ${navigationOpen ? "translate-x-0" : "translate-x-full"
           }`}
       >
         <div className="flex items-center justify-between pt-10 pb-4 px-5 border-b border-gray-3">
@@ -648,7 +648,7 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
             </svg>
           </button>
         </div>
-        <nav className="flex-1 overflow-y-auto p-5">
+        <nav className="flex-1 overflow-y-auto overscroll-contain p-5">
           <ul className="flex flex-col gap-2 pb-20">
             {menuData.map((menuItem, i) =>
               menuItem.submenu ? (

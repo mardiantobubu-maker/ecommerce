@@ -19,7 +19,7 @@ const EditOrder = ({ order, toggleModal }: any) => {
   };
 
   return (
-    <div className="w-full px-10">
+    <div className="w-full px-0 sm:px-2">
       <p className="pb-2 font-medium text-dark">Status Pesanan</p>
       <div className="w-full">
         <select

@@ -6,6 +6,7 @@ import Breadcrumb from "@/components/Common/Breadcrumb";
 import CameraProofCapture from "@/components/Orders/CameraProofCapture";
 import Link from "next/link";
 import { Suspense } from "react";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 const TrackingContent = () => {
   const searchParams = useSearchParams();
@@ -24,6 +25,8 @@ const TrackingContent = () => {
   const [returnDetail, setReturnDetail] = useState("");
   const [returnPhotoBlob, setReturnPhotoBlob] = useState<Blob | null>(null);
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
+
+  useLockBodyScroll(isReturnModalOpen || isRatingOpen);
 
   useEffect(() => {
     let isMounted = true;
@@ -631,8 +634,9 @@ const TrackingContent = () => {
 
       {/* Return / Complaint Modal */}
       {isReturnModalOpen && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center px-4 py-6 bg-dark/60 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-white rounded-[24px] w-full max-w-[480px] overflow-hidden shadow-2xl my-auto">
+        <div className="fixed inset-0 z-[999] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm">
+          <div className="flex min-h-full items-center justify-center px-4 py-6">
+            <div className="bg-white rounded-[24px] w-full max-w-[480px] overflow-hidden shadow-2xl my-auto">
             <form onSubmit={handleReturnSubmit} className="p-6 sm:p-7 space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -741,14 +745,16 @@ const TrackingContent = () => {
                 </button>
               </div>
             </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* Rating Satisfaction Modal */}
       {isRatingOpen && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center px-4 bg-dark/60 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-[24px] sm:rounded-[32px] w-full max-w-[420px] overflow-hidden shadow-2xl animate-scaleUp">
+        <div className="fixed inset-0 z-[999] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm animate-fadeIn">
+          <div className="flex min-h-full items-center justify-center px-4 py-6">
+            <div className="bg-white rounded-[24px] sm:rounded-[32px] w-full max-w-[420px] overflow-hidden shadow-2xl animate-scaleUp my-auto">
             <div className="relative pt-8 sm:pt-12 pb-6 sm:pb-8 px-6 sm:px-8 text-center">
               <div className="w-16 h-16 sm:w-20 sm:h-20 bg-green/10 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6">
                 <svg width="32" height="32" className="sm:w-10 sm:h-10" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="3">
@@ -798,6 +804,7 @@ const TrackingContent = () => {
                   Nanti Saja
                 </button>
               </div>
+            </div>
             </div>
           </div>
         </div>

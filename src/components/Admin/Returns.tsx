@@ -282,8 +282,9 @@ const AdminReturns = () => {
       )}
 
       {noteModalItem && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-dark/60 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-[9999] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm">
+          <div className="flex min-h-full items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden my-auto">
             <div className="p-6 space-y-4">
               <h3 className="text-lg font-black text-dark">
                 {noteModalItem.targetStatus === "approved"
@@ -330,6 +331,7 @@ const AdminReturns = () => {
               >
                 Simpan Status
               </button>
+            </div>
             </div>
           </div>
         </div>

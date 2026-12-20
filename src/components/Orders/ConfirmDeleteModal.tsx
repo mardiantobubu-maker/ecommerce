@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 interface ConfirmDeleteModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ const ConfirmDeleteModal = ({
   isLoading,
 }: ConfirmDeleteModalProps) => {
   const [mounted, setMounted] = useState(false);
+  useLockBodyScroll(isOpen);
 
   // Animasi masuk
   useEffect(() => {
@@ -78,7 +80,7 @@ const ConfirmDeleteModal = ({
           className="cdm-card relative w-full sm:max-w-[400px] rounded-t-[24px] sm:rounded-2xl bg-white shadow-2xl overflow-hidden"
         >
           {/* ── Inner content ── */}
-          <div className="relative z-10 px-6 sm:px-8 pt-10 pb-8 flex flex-col items-center gap-6">
+          <div className="relative z-10 max-h-[90dvh] overflow-y-auto overscroll-contain px-6 sm:px-8 pt-10 pb-8 flex flex-col items-center gap-6">
 
             {/* Icon */}
             <div className="flex items-center justify-center w-20 h-20 rounded-full bg-red/10 border-8 border-red/5">

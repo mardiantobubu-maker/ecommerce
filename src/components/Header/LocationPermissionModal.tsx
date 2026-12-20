@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 interface LocationPermissionModalProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ const LocationPermissionModal = ({
   onDeny,
 }: LocationPermissionModalProps) => {
   const [visible, setVisible] = useState(false);
+  useLockBodyScroll(isOpen);
 
   useEffect(() => {
     if (isOpen) setTimeout(() => setVisible(true), 10);
@@ -93,7 +95,7 @@ const LocationPermissionModal = ({
             }}
           />
 
-          <div className="relative z-10 px-6 pt-10 pb-8 flex flex-col items-center gap-6">
+          <div className="relative z-10 max-h-[90dvh] overflow-y-auto overscroll-contain px-6 pt-10 pb-8 flex flex-col items-center gap-6">
 
             {/* Icon with ping rings */}
             <div className="relative w-20 h-20 flex items-center justify-center lpm-float">

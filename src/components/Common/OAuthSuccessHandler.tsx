@@ -54,8 +54,9 @@ const OAuthSuccessHandler = () => {
   if (!showModal) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-dark/60 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="bg-white rounded-[24px] shadow-2xl max-w-md w-full p-8 sm:p-10 text-center animate-in zoom-in-95 duration-300">
+    <div className="fixed inset-0 z-[9999] overflow-y-auto overscroll-contain bg-dark/60 backdrop-blur-sm animate-in fade-in duration-300">
+      <div className="flex min-h-full items-center justify-center p-4">
+        <div className="bg-white rounded-[24px] shadow-2xl max-w-md w-full p-6 sm:p-10 text-center animate-in zoom-in-95 duration-300 my-auto">
         <div className="w-20 h-20 bg-green/10 text-green rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner">
           <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
@@ -83,6 +84,7 @@ const OAuthSuccessHandler = () => {
           >
             Lengkapi Profil Sekarang
           </button>
+        </div>
         </div>
       </div>
     </div>

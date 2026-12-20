@@ -45,44 +45,44 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
   };
   return (
     <>
-      <div className="items-center justify-between py-4.5 px-7.5 hidden md:flex ">
-        <div className="min-w-[113px]">
+      {/* Mobile summary strip */}
+      <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-gray-3 md:hidden">
+        <span className="text-sm font-bold text-blue">
+          #{orderItem?.orderId ? orderItem.orderId.slice(-8).toUpperCase() : '...'}
+        </span>
+        <span className="text-sm font-bold text-dark">{orderItem.total}</span>
+      </div>
+
+      <div className="items-center justify-between py-3 px-2 hidden md:flex">
+        <div className="min-w-[95px]">
           <p className="text-custom-sm text-dark">Pesanan</p>
         </div>
-        <div className="min-w-[113px]">
+        <div className="min-w-[125px]">
           <p className="text-custom-sm text-dark">Date</p>
         </div>
 
-        <div className="min-w-[113px]">
+        <div className="min-w-[110px]">
           <p className="text-custom-sm text-dark">Status</p>
         </div>
 
-        {/* <div className="min-w-[113px]">
-          <p className="text-custom-sm text-dark">Title</p>
-        </div> */}
-
-        <div className="min-w-[113px]">
+        <div className="min-w-[100px] text-right">
           <p className="text-custom-sm text-dark">Total</p>
         </div>
-
-        {/* <div className="min-w-[113px]">
-          <p className="text-custom-sm text-dark">Aksi</p>
-        </div> */}
       </div>
 
-      <div className="items-center justify-between border-t border-gray-3 py-5 px-7.5 hidden md:flex">
-        <div className="min-w-[111px]">
+      <div className="items-center justify-between border-t border-gray-3 py-4 px-2 hidden md:flex">
+        <div className="min-w-[95px]">
           <p className="text-custom-sm text-red">
             #{orderItem?.orderId ? orderItem.orderId.slice(-8) : '...'}
           </p>
         </div>
-        <div className="min-w-[175px]">
+        <div className="min-w-[125px]">
           <p className="text-custom-sm text-dark">
             {orderItem.createdAt}
           </p>
         </div>
 
-        <div className="min-w-[128px]">
+        <div className="min-w-[110px]">
           <p
             className={`inline-block text-custom-sm  py-0.5 px-2.5 rounded-[30px] capitalize ${
               orderItem.status === "delivered"
@@ -98,17 +98,13 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
           </p>
         </div>
 
-        {/* <div className="min-w-[213px]">
-          <p className="text-custom-sm text-dark">{orderItem.orderTitle}</p>
-        </div> */}
-
-        <div className="min-w-[113px]">
+        <div className="min-w-[100px] text-right">
           <p className="text-custom-sm text-dark">
             {orderItem.total}
           </p>
         </div>
       </div>
-      <div className="px-7.5 w-full mt-4 border-t border-gray-3 pt-4">
+      <div className="w-full md:mt-2 md:border-t md:border-gray-3 md:pt-4">
         <p className="font-bold text-dark mb-2">Alamat Pengiriman:</p>
         <p className="text-sm text-dark-3 mb-4">
           {orderItem.shipping_address ? (
@@ -144,7 +140,7 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
       </div>
 
       {orderItem.payment_method !== 'cash' && orderItem.payment_method !== 'invoice' && (
-        <div className="px-7.5 w-full mt-6 bg-gray-2/50 p-4 rounded-lg">
+        <div className="w-full mt-5 bg-gray-2/50 p-4 sm:p-5 rounded-xl">
           <p className="font-bold text-dark mb-3 flex items-center gap-2">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
@@ -244,7 +240,7 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
       )}
 
       {orderItem.payment_method === 'invoice' && (
-        <div className="px-7.5 w-full mt-6 bg-blue/5 p-5 rounded-lg border border-blue/20">
+        <div className="w-full mt-5 bg-blue/5 p-4 sm:p-5 rounded-xl border border-blue/20">
           <p className="font-bold text-blue mb-1 flex items-center gap-2">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
@@ -258,7 +254,7 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
       )}
 
       {orderItem.payment_method === 'cash' && (
-        <div className="px-7.5 w-full mt-6 bg-green-light-6 p-5 rounded-lg border border-green/20">
+        <div className="w-full mt-5 bg-green-light-6 p-4 sm:p-5 rounded-xl border border-green/20">
           <p className="font-bold text-green mb-1 flex items-center gap-2">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>

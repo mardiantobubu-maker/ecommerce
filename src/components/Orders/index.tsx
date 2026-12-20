@@ -3,68 +3,136 @@ import SingleOrder from "./SingleOrder";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import PreLoader from "../Common/PreLoader";
 import Skeleton from "../Common/Skeleton";
 import GoogleCustomerReviewsOptIn from "../Common/GoogleCustomerReviewsOptIn";
-const StatusDropdown = ({ value, onChange }: { value: string; onChange: (val: string) => void }) => {
-  const [isOpen, setIsOpen] = React.useState(false);
-  const containerRef = React.useRef<HTMLDivElement>(null);
 
-  React.useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+const matchesStatusFilter = (order: any, filter: string) => {
+  const s = (order?.status || "pending").toLowerCase();
+  if (filter === "all") return true;
+  if (filter === "pending") return s === "pending" || s === "on-hold";
+  if (filter === "processing") return s === "processing";
+  if (filter === "shipping") return s === "shipping" || s === "shipped";
+  if (filter === "delivered") return s === "delivered" || s === "completed";
+  return s === filter;
+};
 
-  const options = [
-    { label: "Semua Status", value: "all" },
-    { label: "Menunggu", value: "pending" },
-    { label: "Diproses", value: "processing" },
-    { label: "Dikirim", value: "shipped" },
-    { label: "Selesai", value: "delivered" },
-  ];
+const STATUS_TABS = [
+  {
+    value: "pending",
+    label: "Menunggu",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2" />
+        <path d="M3 7h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-3a2 2 0 0 1 0-4h5" />
+        <circle cx="16.5" cy="13" r="0.8" fill="currentColor" />
+      </svg>
+    ),
+  },
+  {
+    value: "processing",
+    label: "Diproses",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+        <path d="m7.5 4.27 9 5.15" />
+      </svg>
+    ),
+  },
+  {
+    value: "shipping",
+    label: "Dikirim",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+        <path d="M15 18H9" />
+        <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+        <circle cx="17" cy="18" r="2" />
+        <circle cx="7" cy="18" r="2" />
+      </svg>
+    ),
+  },
+  {
+    value: "delivered",
+    label: "Selesai",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9.5" />
+        <polygon points="12 7.2 13.45 10.15 16.7 10.62 14.35 12.91 14.9 16.15 12 14.62 9.1 16.15 9.65 12.91 7.3 10.62 10.55 10.15 12 7.2" />
+      </svg>
+    ),
+  },
+];
 
-  const currentLabel = options.find(opt => opt.value === value)?.label || "Semua Status";
-
+const TransactionStatusTabs = ({
+  value,
+  onChange,
+  orders,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  orders: any[];
+}) => {
   return (
-    <div className="relative" ref={containerRef}>
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-white border border-gray-3 rounded-lg px-4 py-3 text-sm font-medium flex items-center justify-between focus:border-blue outline-none transition-all shadow-sm active:scale-[0.99]"
-      >
-        <span className={value === "all" ? "text-dark" : "text-blue"}>{currentLabel}</span>
-        <svg 
-          width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
-          className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+    <div className="bg-white rounded-2xl border border-gray-3 shadow-sm p-4 sm:p-5">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-[14px] font-bold text-dark">Status Transaksi</h3>
+        <button
+          type="button"
+          onClick={() => onChange("all")}
+          className={`inline-flex items-center gap-1 text-xs font-bold transition-colors ${
+            value === "all"
+              ? "text-blue"
+              : "text-dark-4 hover:text-blue"
+          }`}
         >
-          <path d="m6 9 6 6 6-6"/>
-        </svg>
-      </button>
+          <span>{value === "all" ? "Semua Status" : "Lihat Semua"}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
 
-      {isOpen && (
-        <div className="absolute z-[100] mt-1.5 w-full bg-white border border-gray-3 rounded-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200 origin-top">
-          {options.map((opt) => (
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
+        {STATUS_TABS.map((tab) => {
+          const isActive = value === tab.value;
+          const count = orders.filter((o) => matchesStatusFilter(o, tab.value)).length;
+
+          return (
             <button
-              key={opt.value}
+              key={tab.value}
               type="button"
-              onClick={() => {
-                onChange(opt.value);
-                setIsOpen(false);
-              }}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors hover:bg-gray-2 ${
-                value === opt.value ? "bg-blue/5 text-blue font-bold" : "text-dark-4"
+              onClick={() => onChange(isActive ? "all" : tab.value)}
+              className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl transition-all ${
+                isActive
+                  ? "bg-blue/5 text-blue"
+                  : "text-dark hover:bg-gray-1"
               }`}
             >
-              {opt.label}
+              <div className="relative inline-flex items-center justify-center mb-1.5">
+                {tab.icon}
+                {count > 0 && (
+                  <span
+                    className={`absolute -top-1.5 -right-2 inline-flex items-center justify-center rounded-full bg-red text-white text-[10px] font-black leading-none border-2 border-white ${
+                      count < 10 ? "w-[20px] h-[20px]" : "min-w-[20px] h-[20px] px-1"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </div>
+              <span
+                className={`text-[11px] sm:text-xs text-center leading-tight ${
+                  isActive ? "font-bold text-blue" : "font-medium text-dark"
+                }`}
+              >
+                {tab.label}
+              </span>
             </button>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 };
@@ -79,56 +147,9 @@ const Orders = () => {
   const [user, setUser] = useState<any>(null);
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const fetchOrders = async () => {
-    setLoading(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
-    setUser(user);
-
-    let query = supabase
-      .from('orders')
-      .select('*, order_items(*)')
-      .eq('user_id', user.id);
-
-    if (statusFilter !== "all") {
-      query = query.eq('status', statusFilter);
-    }
-
-
-    const { data, error } = await query.order('created_at', { ascending: false });
-
-    if (error) {
-      // Fallback
-      let fallbackQuery = supabase
-        .from('orders')
-        .select('*, order_items(*)')
-        .eq('user_id', user.id);
-
-      if (statusFilter !== "all") {
-        fallbackQuery = fallbackQuery.eq('status', statusFilter);
-      }
-      
-      const { data: fallbackData } = await fallbackQuery.order('created_at', { ascending: false });
-      if (fallbackData) {
-        setOrders(fallbackData);
-        checkAndAutoPop(fallbackData);
-      }
-    } else if (data) {
-      setOrders(data);
-      checkAndAutoPop(data);
-    }
-    setLoading(false);
-  };
-
   const checkAndAutoPop = (ordersList: any[]) => {
-    // If no specific ID is already in URL
-    const searchParams = new URLSearchParams(window.location.search);
-    if (!searchParams.get('id')) {
-      // Find the most recent unpaid bank transfer order
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get('id')) {
       const unpaidOrder = ordersList.find(o => 
         o.status === 'pending' && 
         o.payment_method === 'bank' && 
@@ -136,7 +157,6 @@ const Orders = () => {
       );
 
       if (unpaidOrder) {
-        // Update URL to trigger SingleOrder's useEffect via router
         router.replace(`${window.location.pathname}?id=${unpaidOrder.id}`, { scroll: false });
       }
     }
@@ -158,16 +178,11 @@ const Orders = () => {
 
       setUser(currentUser);
 
-      let query = supabase
+      const { data, error } = await supabase
         .from('orders')
         .select('*, order_items(*)')
-        .eq('user_id', currentUser.id);
-
-      if (statusFilter !== "all") {
-        query = query.eq('status', statusFilter);
-      }
-
-      const { data, error } = await query.order('created_at', { ascending: false });
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false });
 
       if (isMounted) {
         if (data && !error) {
@@ -222,7 +237,11 @@ const Orders = () => {
       isMounted = false;
       if (channel) supabase.removeChannel(channel);
     };
-  }, [statusFilter]);
+  }, []);
+
+  const filteredOrders = orders.filter((orderItem) =>
+    matchesStatusFilter(orderItem, statusFilter)
+  );
 
   const matchingUrlOrder =
     orderIdFromUrl && user?.email
@@ -240,19 +259,23 @@ const Orders = () => {
       ? matchingUrlOrder
       : null;
 
+  const activeTabLabel =
+    STATUS_TABS.find((t) => t.value === statusFilter)?.label || "";
+
   return (
     <>
       <GoogleCustomerReviewsOptIn
         order={gcrOrder}
         customerEmail={user?.email}
       />
-      {/* Filter UI - Only show if there are orders or active filters */}
-      {user && (orders.length > 0 || statusFilter !== "all") && (
-        <div className="p-0 mb-6 px-1">
-          <div className="w-full">
-            <label className="block text-[14px] font-bold mb-1.5 ml-1" style={{color: '#212121'}}>Status Transaksi</label>
-            <StatusDropdown value={statusFilter} onChange={setStatusFilter} />
-          </div>
+      {/* Status Tabs UI */}
+      {user && orders.length > 0 && (
+        <div className="mb-6 px-1">
+          <TransactionStatusTabs
+            value={statusFilter}
+            onChange={setStatusFilter}
+            orders={orders}
+          />
         </div>
       )}
 
@@ -283,7 +306,7 @@ const Orders = () => {
         </div>
       ) : (
         <div className="w-full">
-          {orders.length > 0 ? (
+          {filteredOrders.length > 0 ? (
             <div className="md:min-w-[770px]">
               {/* <!-- order header - only desktop --> */}
               <div className="items-center justify-between py-4.5 px-7.5 hidden md:flex ">
@@ -311,9 +334,25 @@ const Orders = () => {
                 </div>
               </div>
 
-              {orders.map((orderItem, key) => (
-                <SingleOrder key={key} orderItem={orderItem} />
+              {filteredOrders.map((orderItem, key) => (
+                <SingleOrder key={orderItem.id || key} orderItem={orderItem} />
               ))}
+            </div>
+          ) : orders.length > 0 && statusFilter !== "all" ? (
+            <div className="flex flex-col items-center justify-center bg-white rounded-[10px] py-14 px-4 border border-gray-2">
+              <h3 className="text-lg font-bold text-dark mb-1.5 text-center">
+                Tidak ada pesanan dengan status {activeTabLabel}
+              </h3>
+              <p className="text-sm text-dark-4 mb-6 text-center max-w-[380px]">
+                Coba pilih tab status lain atau tampilkan semua transaksi Anda.
+              </p>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("all")}
+                className="inline-flex justify-center items-center py-2.5 px-7 text-white bg-blue font-bold text-sm rounded-full hover:bg-blue-dark transition-all"
+              >
+                Tampilkan Semua Status
+              </button>
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center bg-white rounded-[10px] py-16 px-4">

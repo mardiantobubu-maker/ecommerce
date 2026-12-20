@@ -428,7 +428,7 @@ const NotificationDropdown = () => {
               </div>
 
               {/* List */}
-              <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-10 lg:max-h-[400px] lg:pb-3">
+              <div className="flex-1 overflow-y-auto overscroll-contain overflow-x-hidden no-scrollbar pb-10 lg:max-h-[400px] lg:pb-3">
                 {filteredNotifications.length > 0 ? (
                   filteredNotifications.map((item) => (
                     <div
