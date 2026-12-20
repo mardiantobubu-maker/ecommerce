@@ -211,7 +211,7 @@ const TransactionStatusTabs = ({
             >
               <div className="relative inline-flex items-center justify-center mb-1.5">
                 {tab.icon}
-                {count > 0 && (
+                {tab.value !== "delivered" && count > 0 && (
                   <span
                     className={`absolute -top-1.5 -right-2 inline-flex items-center justify-center rounded-full bg-red text-white text-[10px] font-black leading-none border-2 border-white ${
                       count < 10 ? "w-[20px] h-[20px]" : "min-w-[20px] h-[20px] px-1"

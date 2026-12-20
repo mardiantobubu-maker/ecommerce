@@ -333,7 +333,7 @@ const AdminOrders = () => {
                     <span className="text-[10px] font-black text-dark-4 uppercase tracking-widest opacity-60">ID Pesanan</span>
                     <span className="font-bold text-blue text-sm">#{o.id.slice(-6).toUpperCase()}</span>
                   </div>
-                  <span className={`py-1.5 px-4 rounded-full text-[10px] font-black uppercase tracking-widest text-white shadow-sm text-center ${
+                  <span className={`inline-flex items-center justify-center whitespace-nowrap shrink-0 py-1.5 px-4 rounded-full text-[10px] font-black uppercase tracking-widest text-white shadow-sm text-center ${
                     o.status === 'delivered' ? 'bg-green' :
                     o.status === 'shipping' ? 'bg-blue' :
                     o.status === 'processing' ? 'bg-orange' :
@@ -467,7 +467,7 @@ const AdminOrders = () => {
               <th className="py-5 px-4 font-black text-[10px] uppercase tracking-widest text-dark-4 border-b border-gray-3 hidden md:table-cell">Pelanggan</th>
               <th className="py-5 px-4 font-black text-[10px] uppercase tracking-widest text-dark-4 border-b border-gray-3 hidden md:table-cell w-[140px]">Tipe & Unit</th>
               <th className="py-5 px-4 font-black text-[10px] uppercase tracking-widest text-dark-4 border-b border-gray-3 min-w-[180px]">Total & Bayar</th>
-              <th className="py-5 px-4 font-black text-[10px] uppercase tracking-widest text-dark-4 border-b border-gray-3 w-[120px]">Status</th>
+              <th className="py-5 px-4 font-black text-[10px] uppercase tracking-widest text-dark-4 border-b border-gray-3 min-w-[140px] whitespace-nowrap">Status</th>
               <th className="py-5 px-6 font-black text-[10px] uppercase tracking-widest text-dark-4 border-b border-gray-3 text-right">Aksi</th>
             </tr>
           </thead>
@@ -563,7 +563,7 @@ const AdminOrders = () => {
                   </td>
                   <td className="py-6 px-4 align-top">
                     <div className="flex flex-col gap-1">
-                      <span className={`inline-block py-1.5 px-3 rounded-full text-[9px] font-black uppercase tracking-widest text-white shadow-sm text-center ${
+                      <span className={`inline-flex items-center justify-center w-fit whitespace-nowrap py-1.5 px-3.5 rounded-full text-[9px] font-black uppercase tracking-widest text-white shadow-sm text-center ${
                         o.status === 'delivered' ? 'bg-green' :
                         o.status === 'shipping' ? 'bg-blue' :
                         o.status === 'processing' ? 'bg-orange' :
