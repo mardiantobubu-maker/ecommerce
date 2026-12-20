@@ -92,11 +92,28 @@ const FULL_STATUS_TABS = [
   { value: "canceled", label: "Dibatalkan" },
 ];
 
+const getOrderTabSeenKey = (
+  order: any,
+  tabValue: string,
+  returnStatusByOrderId: Record<string, string>
+) => {
+  const id = String(order?.id || "");
+  if (tabValue === "return") {
+    const returnStatus = String(
+      returnStatusByOrderId?.[id] || "return"
+    ).toLowerCase();
+    return `${id}:return:${returnStatus}`;
+  }
+  const orderStatus = String(order?.status || "pending").toLowerCase();
+  return `${id}:${orderStatus}`;
+};
+
 const TransactionStatusTabs = ({
   value,
   onChange,
   orders,
   returnedOrderIds,
+  returnStatusByOrderId,
   seenOrderIdsByTab,
   showAllTabs,
   onOpenAllOrders,
@@ -106,6 +123,7 @@ const TransactionStatusTabs = ({
   onChange: (val: string) => void;
   orders: any[];
   returnedOrderIds: Set<string>;
+  returnStatusByOrderId: Record<string, string>;
   seenOrderIdsByTab: Record<string, string[]>;
   showAllTabs: boolean;
   onOpenAllOrders: () => void;
@@ -145,7 +163,10 @@ const TransactionStatusTabs = ({
                   );
             const seenSet = new Set(seenOrderIdsByTab?.[tab.value] || []);
             const unseenCount = tabOrders.filter(
-              (o) => !seenSet.has(String(o.id))
+              (o) =>
+                !seenSet.has(
+                  getOrderTabSeenKey(o, tab.value, returnStatusByOrderId)
+                )
             ).length;
 
             return (
@@ -211,14 +232,14 @@ const TransactionStatusTabs = ({
           const count = matchingOrders.length;
           const seenSet = new Set(seenOrderIdsByTab?.[tab.value] || []);
           const unseenCount = matchingOrders.filter(
-            (o) => !seenSet.has(String(o.id))
+            (o) =>
+              !seenSet.has(
+                getOrderTabSeenKey(o, tab.value, returnStatusByOrderId)
+              )
           ).length;
-          const badgeCount =
-            tab.value === "delivered"
-              ? isActive
-                ? 0
-                : unseenCount
-              : count;
+          const showDeliveredDot =
+            tab.value === "delivered" && !isActive && unseenCount > 0;
+          const badgeCount = tab.value === "delivered" ? 0 : count;
 
           return (
             <button
@@ -233,6 +254,12 @@ const TransactionStatusTabs = ({
             >
               <div className="relative inline-flex items-center justify-center mb-1.5">
                 {tab.icon}
+                {showDeliveredDot && (
+                  <span
+                    className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red border-2 border-white"
+                    aria-label={`${unseenCount} pesanan selesai belum dilihat`}
+                  />
+                )}
                 {badgeCount > 0 && (
                   <span
                     className={`absolute -top-1.5 -right-2 inline-flex items-center justify-center rounded-full bg-red text-white text-[10px] font-black leading-none border-2 border-white ${
@@ -294,7 +321,9 @@ const Orders = () => {
   const isConfirmedOrder = searchParams.get("confirmed") === "1";
   const [orders, setOrders] = useState<any[]>([]);
   const [returnedOrderIds, setReturnedOrderIds] = useState<Set<string>>(() => new Set());
+  const [returnStatusByOrderId, setReturnStatusByOrderId] = useState<Record<string, string>>({});
   const [seenOrderIdsByTab, setSeenOrderIdsByTab] = useState<Record<string, string[]>>({});
+  const [seenLoadedUserId, setSeenLoadedUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [showAllTabs, setShowAllTabs] = useState(() =>
@@ -370,6 +399,7 @@ const Orders = () => {
       ]);
 
       let nextReturnedIds = new Set<string>();
+      const nextReturnStatusByOrderId: Record<string, string> = {};
       const accessToken = sessionData?.session?.access_token;
       if (accessToken) {
         try {
@@ -381,9 +411,16 @@ const Orders = () => {
             const list = Array.isArray(returnJson?.returnRequests)
               ? returnJson.returnRequests
               : [];
-            nextReturnedIds = new Set(
-              list.map((item: any) => String(item.order_id))
-            );
+            list.forEach((item: any) => {
+              const oid = String(item.order_id || "");
+              if (!oid) return;
+              nextReturnedIds.add(oid);
+              if (!(oid in nextReturnStatusByOrderId)) {
+                nextReturnStatusByOrderId[oid] = String(
+                  item.status || "return"
+                ).toLowerCase();
+              }
+            });
           }
         } catch (err) {
           console.warn("Gagal mengambil riwayat pengembalian:", err);
@@ -392,6 +429,7 @@ const Orders = () => {
 
       if (isMounted) {
         setReturnedOrderIds(nextReturnedIds);
+        setReturnStatusByOrderId(nextReturnStatusByOrderId);
         if (data && !error) {
           const urlStatus = new URLSearchParams(window.location.search).get("status");
           const urlOrderId = new URLSearchParams(window.location.search).get("id");
@@ -462,14 +500,16 @@ const Orders = () => {
   useEffect(() => {
     if (!user?.id) {
       setSeenOrderIdsByTab({});
+      setSeenLoadedUserId(null);
       return;
     }
     try {
-      const raw = localStorage.getItem(`orders_seen_tab_ids_${user.id}`);
+      const raw = localStorage.getItem(`orders_seen_tab_keys_v2_${user.id}`);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
           setSeenOrderIdsByTab(parsed);
+          setSeenLoadedUserId(user.id);
           return;
         }
       }
@@ -477,6 +517,7 @@ const Orders = () => {
       // Ignore invalid localStorage payload
     }
     setSeenOrderIdsByTab({});
+    setSeenLoadedUserId(user.id);
   }, [user?.id]);
 
   useEffect(() => {
@@ -484,28 +525,33 @@ const Orders = () => {
       statusFilter === "delivered" ||
       (showAllTabs && statusFilter !== "all");
 
-    if (loading || !user?.id || !shouldMarkSeen) {
+    if (
+      loading ||
+      !user?.id ||
+      seenLoadedUserId !== user.id ||
+      !shouldMarkSeen
+    ) {
       return;
     }
 
-    const matchingIds = orders
+    const matchingKeys = orders
       .filter((o) => matchesStatusFilter(o, statusFilter, returnedOrderIds))
-      .map((o) => String(o.id))
+      .map((o) => getOrderTabSeenKey(o, statusFilter, returnStatusByOrderId))
       .filter(Boolean);
 
-    if (matchingIds.length === 0) return;
+    if (matchingKeys.length === 0) return;
 
     setSeenOrderIdsByTab((prev) => {
       const existing = prev[statusFilter] || [];
       const existingSet = new Set(existing);
-      const hasNew = matchingIds.some((id) => !existingSet.has(id));
+      const hasNew = matchingKeys.some((key) => !existingSet.has(key));
       if (!hasNew) return prev;
 
-      const merged = Array.from(new Set([...existing, ...matchingIds]));
+      const merged = Array.from(new Set([...existing, ...matchingKeys]));
       const next = { ...prev, [statusFilter]: merged };
       try {
         localStorage.setItem(
-          `orders_seen_tab_ids_${user.id}`,
+          `orders_seen_tab_keys_v2_${user.id}`,
           JSON.stringify(next)
         );
       } catch {
@@ -513,7 +559,16 @@ const Orders = () => {
       }
       return next;
     });
-  }, [showAllTabs, loading, user?.id, statusFilter, orders, returnedOrderIds]);
+  }, [
+    showAllTabs,
+    loading,
+    user?.id,
+    seenLoadedUserId,
+    statusFilter,
+    orders,
+    returnedOrderIds,
+    returnStatusByOrderId,
+  ]);
 
   const filteredOrders = orders.filter((orderItem) =>
     matchesStatusFilter(orderItem, statusFilter, returnedOrderIds)
@@ -556,6 +611,7 @@ const Orders = () => {
             onChange={handleStatusChange}
             orders={orders}
             returnedOrderIds={returnedOrderIds}
+            returnStatusByOrderId={returnStatusByOrderId}
             seenOrderIdsByTab={seenOrderIdsByTab}
             showAllTabs={showAllTabs}
             onOpenAllOrders={handleOpenAllOrders}
