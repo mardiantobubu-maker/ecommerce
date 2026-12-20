@@ -14,7 +14,7 @@ export function generateOrganizationSchema() {
     logo: `${domain}/images/logo/logo.svg`,
     contactPoint: {
       "@type": "ContactPoint",
-      telephone: "+6288211346422",
+      telephone: "+6287794945670",
       contactType: "customer service"
     }
   };
@@ -45,7 +45,7 @@ export function generateStoreSchema() {
       "Supplier dan konveksi seragam sekolah tangan pertama di Jakarta. Menyediakan grosir sekolah SD, grosir sekolah SMP, grosir sekolah SMA, seragam pramuka, batik sekolah, dan aksesoris harga kodian.",
     url: domain,
     image: `${domain}/images/hero/og-seragam-sekolah.jpg`,
-    telephone: "+6288211346422",
+    telephone: "+6287794945670",
     email: "cs@seragamsekolah.co.id",
     priceRange: "Rp25.000 - Rp1.600.000",
     address: {

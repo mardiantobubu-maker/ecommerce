@@ -111,7 +111,7 @@ const SupportSidebar = () => {
         </div>
         <p className="text-sm text-dark-2 mb-6 leading-relaxed">Hubungi tim kami untuk konsultasi seragam atau pertanyaan seputar pesanan Anda.</p>
         <Link 
-          href="https://wa.me/6288211346422" 
+          href="https://wa.me/6287794945670" 
           target="_blank"
           className="flex items-center justify-center gap-3 w-full py-4 bg-green text-white rounded-xl text-sm font-bold shadow-lg shadow-green/20 hover:bg-green-dark hover:scale-[1.02] transition-all"
         >

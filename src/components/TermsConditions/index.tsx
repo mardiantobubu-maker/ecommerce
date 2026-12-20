@@ -122,7 +122,7 @@ const TermsConditions = () => {
                   <p className="text-dark-4 leading-relaxed">
                     Hubungi kami di{" "}
                     <a href="mailto:cs@seragamsekolah.co.id" className="text-blue hover:underline">cs@seragamsekolah.co.id</a>
-                    {" "}atau telepon <strong>+6288211346422</strong>.
+                    {" "}atau telepon <strong>087794945670</strong>.
                   </p>
                 </div>
                 <p className="text-dark-5 text-sm mt-8 text-center">Terakhir diperbarui: Mei 2026</p>

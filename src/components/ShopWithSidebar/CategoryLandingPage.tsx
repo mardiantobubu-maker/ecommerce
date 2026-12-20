@@ -49,8 +49,7 @@ export async function CategoryLandingPage({ slug }: { slug: string }) {
   const { data } = await supabase
     .from("products")
     .select("*")
-    .order("created_at", { ascending: false })
-    .limit(50);
+    .order("created_at", { ascending: false });
 
   const initialProducts = (data || [])
     .map((item: any) => normalizeProduct(item))

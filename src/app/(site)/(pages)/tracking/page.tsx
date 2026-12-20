@@ -460,7 +460,7 @@ const TrackingContent = () => {
 
             {/* Hubungi Penjual */}
             <a
-              href={`https://wa.me/6288211346422?text=${encodeURIComponent(`Halo, saya ingin menanyakan status pesanan #${order.id.slice(-8).toUpperCase()}`)}`}
+              href={`https://wa.me/6287794945670?text=${encodeURIComponent(`Halo, saya ingin menanyakan status pesanan #${order.id.slice(-8).toUpperCase()}`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full flex items-center justify-center gap-3 py-4 bg-green/5 text-green font-black text-sm rounded-[18px] hover:bg-green hover:text-white transition-all border border-green/10"

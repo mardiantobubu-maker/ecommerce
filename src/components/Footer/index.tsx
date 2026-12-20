@@ -37,7 +37,7 @@ const Footer = () => {
               </li>
 
               <li>
-                <Link href="tel:+6288211346422" className="flex items-center gap-4.5 hover:text-blue transition-colors">
+                <Link href="tel:+6287794945670" className="flex items-center gap-4.5 hover:text-blue transition-colors">
                   <svg
                     width="24"
                     height="24"
@@ -62,7 +62,7 @@ const Footer = () => {
                       fill="#3C50E0"
                     />
                   </svg>
-                  +6288211346422
+                  087794945670
                 </Link>
               </li>
 
@@ -91,7 +91,7 @@ const Footer = () => {
             <div className="flex items-center gap-4 mt-7.5">
               {/* WhatsApp */}
               <Link
-                href="https://wa.me/6288211346422"
+                href="https://wa.me/6287794945670"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp Social Link"

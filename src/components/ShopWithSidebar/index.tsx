@@ -44,10 +44,7 @@ const ShopWithSidebar = ({
   const [productStyle, setProductStyle] = useState("grid");
   const [productSidebar, setProductSidebar] = useState(false);
   const [stickyMenu, setStickyMenu] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
   const [sortBy, setSortBy] = useState("popular");
-
-  const ITEMS_PER_PAGE = 9;
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     initialCategory ? [initialCategory] : []
@@ -216,33 +213,6 @@ const ShopWithSidebar = ({
     // "popular" = newest first (default)
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
-
-  const totalPages = Math.ceil(sortedProducts.length / ITEMS_PER_PAGE);
-  const paginatedProducts = sortedProducts.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
-
-  // Reset to page 1 when filters or sort change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedCategories, selectedGenders, selectedSizes, selectedColors, priceRange, query, sortBy]);
-
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      if (currentPage <= 3) {
-        pages.push(1, 2, 3, 4, "...", totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1, "...", totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-      } else {
-        pages.push(1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages);
-      }
-    }
-    return pages;
-  };
 
   const handleClearAll = () => {
     setSelectedCategories(initialCategory ? [initialCategory] : []);
@@ -517,17 +487,17 @@ const ShopWithSidebar = ({
                   }`}
               >
                 {loading ? (
-                  Array(ITEMS_PER_PAGE).fill(0).map((_, i) => (
+                  Array(9).fill(0).map((_, i) => (
                     <div key={i}>
                       <ProductSkeleton />
                     </div>
                   ))
-                ) : paginatedProducts.length > 0 ? (
-                  paginatedProducts.map((item, key) =>
+                ) : sortedProducts.length > 0 ? (
+                  sortedProducts.map((item, key) =>
                     productStyle === "grid" ? (
-                      <SingleGridItem item={item} key={key} />
+                      <SingleGridItem item={item} key={item.id ?? key} />
                     ) : (
-                      <SingleListItem item={item} key={key} />
+                      <SingleListItem item={item} key={item.id ?? key} />
                     )
                   )
                 ) : (
@@ -538,85 +508,6 @@ const ShopWithSidebar = ({
                 )}
               </div>
               {/* <!-- Products Grid Tab Content End --> */}
-
-              {/* <!-- Products Pagination Start --> */}
-              {totalPages > 1 && (
-                <div className="flex justify-center mt-15">
-                  <div className="bg-white shadow-1 rounded-md p-2">
-                    <ul className="flex items-center">
-                      <li>
-                        <button
-                          id="paginationLeft"
-                          aria-label="halaman sebelumnya"
-                          type="button"
-                          disabled={currentPage === 1}
-                          onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                          className="flex items-center justify-center w-8 h-9 ease-out duration-200 rounded-[3px] hover:text-white hover:bg-blue disabled:text-gray-4 disabled:hover:bg-transparent"
-                        >
-                          <svg
-                            className="fill-current"
-                            width="18"
-                            height="18"
-                            viewBox="0 0 18 18"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              d="M12.1782 16.1156C12.0095 16.1156 11.8407 16.0594 11.7282 15.9187L5.37197 9.45C5.11885 9.19687 5.11885 8.80312 5.37197 8.55L11.7282 2.08125C11.9813 1.82812 12.3751 1.82812 12.6282 2.08125C12.8813 2.33437 12.8813 2.72812 12.6282 2.98125L6.72197 9L12.6563 15.0187C12.9095 15.2719 12.9095 15.6656 12.6563 15.9187C12.4876 16.0312 12.347 16.1156 12.1782 16.1156Z"
-                              fill=""
-                            />
-                          </svg>
-                        </button>
-                      </li>
-
-                      {getPageNumbers().map((page, index) => (
-                        <li key={index}>
-                          {page === "..." ? (
-                            <span className="flex py-1.5 px-3.5 text-dark-4">...</span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setCurrentPage(page as number)}
-                              className={`flex py-1.5 px-3.5 duration-200 rounded-[3px] ${currentPage === page
-                                  ? "bg-blue text-white"
-                                  : "hover:text-white hover:bg-blue"
-                                }`}
-                            >
-                              {page}
-                            </button>
-                          )}
-                        </li>
-                      ))}
-
-                      <li>
-                        <button
-                          id="paginationRight"
-                          aria-label="halaman selanjutnya"
-                          type="button"
-                          disabled={currentPage === totalPages}
-                          onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-                          className="flex items-center justify-center w-8 h-9 ease-out duration-200 rounded-[3px] hover:text-white hover:bg-blue disabled:text-gray-4 disabled:hover:bg-transparent"
-                        >
-                          <svg
-                            className="fill-current"
-                            width="18"
-                            height="18"
-                            viewBox="0 0 18 18"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              d="M5.82197 16.1156C5.65322 16.1156 5.5126 16.0594 5.37197 15.9469C5.11885 15.6937 5.11885 15.3 5.37197 15.0469L11.2782 9L5.37197 2.98125C5.11885 2.72812 5.11885 2.33437 5.37197 2.08125C5.6251 1.82812 6.01885 1.82812 6.27197 2.08125L12.6282 8.55C12.8813 8.80312 12.8813 9.19687 12.6282 9.45L6.27197 15.9187C6.15947 16.0312 5.99072 16.1156 5.82197 16.1156Z"
-                              fill=""
-                            />
-                          </svg>
-                        </button>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              )}
-              {/* <!-- Products Pagination End --> */}
             </div>
             {/* // <!-- Content End --> */}
           </div>

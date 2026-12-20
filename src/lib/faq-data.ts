@@ -52,6 +52,6 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Bagaimana cara menghubungi customer service?",
     answer:
-      "Anda dapat menghubungi kami via email di cs@seragamsekolah.co.id, telepon di +6288211346422, atau WhatsApp. Jam operasional: Senin-Jumat 08:00-17:00 WIB, Sabtu 08:00-12:00 WIB.",
+      "Anda dapat menghubungi kami via email di cs@seragamsekolah.co.id, telepon di 087794945670, atau WhatsApp. Jam operasional: Senin-Jumat 08:00-17:00 WIB, Sabtu 08:00-12:00 WIB.",
   },
 ];
