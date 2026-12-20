@@ -12,8 +12,22 @@ export interface TrackingHistoryItem {
   location?: string;
 }
 
+export type CourierVerificationStatus =
+  | "verified"
+  | "not_found"
+  | "missing_courier"
+  | "no_api_key"
+  | "provider_error";
+
+export interface TrackingFormatValidationResult {
+  valid: boolean;
+  normalized: string;
+  error?: string;
+}
+
 export interface CourierTrackingResult {
   liveAvailable: boolean;
+  verificationStatus?: CourierVerificationStatus;
   provider: "binderbyte" | "biteship" | "rajaongkir" | "link";
   courier: string;
   courierCode: string;
@@ -28,6 +42,69 @@ export interface CourierTrackingResult {
   officialUrl: string;
   cekResiUrl: string;
   message?: string;
+}
+
+export function validateTrackingNumberFormat(
+  awb: string
+): TrackingFormatValidationResult {
+  const normalized = String(awb || "")
+    .trim()
+    .toUpperCase();
+
+  if (!normalized) {
+    return {
+      valid: false,
+      normalized,
+      error: "Nomor resi wajib diisi.",
+    };
+  }
+
+  if (/\s/.test(normalized)) {
+    return {
+      valid: false,
+      normalized,
+      error: "Nomor resi tidak boleh mengandung spasi.",
+    };
+  }
+
+  if (!/^[A-Z0-9-]+$/.test(normalized)) {
+    return {
+      valid: false,
+      normalized,
+      error:
+        "Nomor resi hanya boleh berisi huruf, angka, atau tanda hubung (-).",
+    };
+  }
+
+  const compact = normalized.replace(/-/g, "");
+
+  if (compact.length < 8 || compact.length > 30) {
+    return {
+      valid: false,
+      normalized,
+      error: "Nomor resi harus terdiri dari 8 hingga 30 karakter.",
+    };
+  }
+
+  const digitCount = (compact.match(/\d/g) || []).length;
+  if (digitCount < 6) {
+    return {
+      valid: false,
+      normalized,
+      error:
+        "Nomor resi tidak valid. Gunakan nomor resi asli dari kurir (minimal 6 angka).",
+    };
+  }
+
+  if (new Set(compact).size <= 2) {
+    return {
+      valid: false,
+      normalized,
+      error: "Nomor resi tidak valid. Pastikan nomor resi sesuai struk kurir.",
+    };
+  }
+
+  return { valid: true, normalized };
 }
 
 export function normalizeCourierCode(courier?: string | null): string {
@@ -77,49 +154,66 @@ export function getCourierTrackingUrl(
   }
 }
 
+type ProviderOutcome =
+  | { kind: "found"; data: Partial<CourierTrackingResult> }
+  | { kind: "not_found" }
+  | { kind: "error" };
+
 async function trackViaBinderbyte(
   courierCode: string,
   awb: string,
   apiKey: string
-): Promise<Partial<CourierTrackingResult> | null> {
-  if (!courierCode) return null;
+): Promise<ProviderOutcome> {
+  if (!courierCode) return { kind: "error" };
   const url = `https://api.binderbyte.com/v1/track?api_key=${encodeURIComponent(
     apiKey
   )}&courier=${encodeURIComponent(courierCode)}&awb=${encodeURIComponent(awb)}`;
 
   const res = await fetch(url, { cache: "no-store" });
   const json = await res.json().catch(() => null);
-  if (!res.ok || json?.status !== 200 || !json?.data) {
-    return null;
+  if (res.ok && json?.status === 200 && json?.data) {
+    const summary = json.data.summary || {};
+    const detail = json.data.detail || {};
+    const historyRaw = Array.isArray(json.data.history) ? json.data.history : [];
+
+    return {
+      kind: "found",
+      data: {
+        liveAvailable: true,
+        provider: "binderbyte",
+        status: summary.status || null,
+        service: summary.service || null,
+        origin: detail.origin || null,
+        destination: detail.destination || null,
+        shipper: detail.shipper || null,
+        receiver: detail.receiver || null,
+        history: historyRaw.map((h: any) => ({
+          date: h.date || "",
+          desc: h.desc || "",
+          location: h.location || "",
+        })),
+      },
+    };
   }
 
-  const summary = json.data.summary || {};
-  const detail = json.data.detail || {};
-  const historyRaw = Array.isArray(json.data.history) ? json.data.history : [];
+  if (
+    res.status === 400 ||
+    res.status === 404 ||
+    json?.status === 400 ||
+    json?.status === 404
+  ) {
+    return { kind: "not_found" };
+  }
 
-  return {
-    liveAvailable: true,
-    provider: "binderbyte",
-    status: summary.status || null,
-    service: summary.service || null,
-    origin: detail.origin || null,
-    destination: detail.destination || null,
-    shipper: detail.shipper || null,
-    receiver: detail.receiver || null,
-    history: historyRaw.map((h: any) => ({
-      date: h.date || "",
-      desc: h.desc || "",
-      location: h.location || "",
-    })),
-  };
+  return { kind: "error" };
 }
 
 async function trackViaBiteship(
   courierCode: string,
   awb: string,
   apiKey: string
-): Promise<Partial<CourierTrackingResult> | null> {
-  if (!courierCode) return null;
+): Promise<ProviderOutcome> {
+  if (!courierCode) return { kind: "error" };
   const url = `https://api.biteship.com/v1/trackings/${encodeURIComponent(
     awb
   )}/couriers/${encodeURIComponent(courierCode)}`;
@@ -129,34 +223,41 @@ async function trackViaBiteship(
     cache: "no-store",
   });
   const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.success) {
-    return null;
+  if (res.ok && json?.success) {
+    const historyRaw = Array.isArray(json.history) ? json.history : [];
+    return {
+      kind: "found",
+      data: {
+        liveAvailable: true,
+        provider: "biteship",
+        status: json.status || null,
+        service: json.courier?.company || null,
+        origin: json.origin?.address || null,
+        destination: json.destination?.address || null,
+        shipper: json.origin?.contact_name || null,
+        receiver: json.destination?.contact_name || null,
+        history: historyRaw.map((h: any) => ({
+          date: h.updated_at || "",
+          desc: h.note || h.status || "",
+          location: "",
+        })),
+      },
+    };
   }
 
-  const historyRaw = Array.isArray(json.history) ? json.history : [];
-  return {
-    liveAvailable: true,
-    provider: "biteship",
-    status: json.status || null,
-    service: json.courier?.company || null,
-    origin: json.origin?.address || null,
-    destination: json.destination?.address || null,
-    shipper: json.origin?.contact_name || null,
-    receiver: json.destination?.contact_name || null,
-    history: historyRaw.map((h: any) => ({
-      date: h.updated_at || "",
-      desc: h.note || h.status || "",
-      location: "",
-    })),
-  };
+  if (res.status === 400 || res.status === 404) {
+    return { kind: "not_found" };
+  }
+
+  return { kind: "error" };
 }
 
 async function trackViaRajaOngkir(
   courierCode: string,
   awb: string,
   apiKey: string
-): Promise<Partial<CourierTrackingResult> | null> {
-  if (!courierCode) return null;
+): Promise<ProviderOutcome> {
+  if (!courierCode) return { kind: "error" };
   const url = `https://rajaongkir.komerce.id/api/v1/track/waybill?awb=${encodeURIComponent(
     awb
   )}&courier=${encodeURIComponent(courierCode)}`;
@@ -167,34 +268,46 @@ async function trackViaRajaOngkir(
     cache: "no-store",
   });
   const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.data) {
-    return null;
+  if (res.ok && json?.data) {
+    const summary = json.data.summary || {};
+    const details = json.data.details || {};
+    const manifestRaw = Array.isArray(json.data.manifest)
+      ? json.data.manifest
+      : [];
+
+    return {
+      kind: "found",
+      data: {
+        liveAvailable: true,
+        provider: "rajaongkir",
+        status:
+          json.data.delivery_status?.status ||
+          summary.status ||
+          null,
+        service: summary.service_code || null,
+        origin: details.origin || null,
+        destination: details.destination || null,
+        shipper: details.shippper_name || details.shipper_name || null,
+        receiver: details.receiver_name || null,
+        history: manifestRaw.map((m: any) => ({
+          date: [m.manifest_date, m.manifest_time].filter(Boolean).join(" "),
+          desc: m.manifest_description || "",
+          location: m.city_name || "",
+        })),
+      },
+    };
   }
 
-  const summary = json.data.summary || {};
-  const details = json.data.details || {};
-  const manifestRaw = Array.isArray(json.data.manifest)
-    ? json.data.manifest
-    : [];
+  if (
+    res.status === 400 ||
+    res.status === 404 ||
+    json?.meta?.code === 400 ||
+    json?.meta?.code === 404
+  ) {
+    return { kind: "not_found" };
+  }
 
-  return {
-    liveAvailable: true,
-    provider: "rajaongkir",
-    status:
-      json.data.delivery_status?.status ||
-      summary.status ||
-      null,
-    service: summary.service_code || null,
-    origin: details.origin || null,
-    destination: details.destination || null,
-    shipper: details.shippper_name || details.shipper_name || null,
-    receiver: details.receiver_name || null,
-    history: manifestRaw.map((m: any) => ({
-      date: [m.manifest_date, m.manifest_time].filter(Boolean).join(" "),
-      desc: m.manifest_description || "",
-      location: m.city_name || "",
-    })),
-  };
+  return { kind: "error" };
 }
 
 export async function trackWaybill(
@@ -227,39 +340,86 @@ export async function trackWaybill(
   const binderbyteKey = process.env.BINDERBYTE_API_KEY?.trim();
   const biteshipKey = process.env.BITESHIP_API_KEY?.trim();
   const rajaongkirKey = process.env.RAJAONGKIR_API_KEY?.trim();
+  const hasAnyKey = Boolean(binderbyteKey || biteshipKey || rajaongkirKey);
+
+  if (!hasAnyKey) {
+    return {
+      ...base,
+      verificationStatus: "no_api_key",
+      message:
+        "Tracking otomatis API kurir belum aktif (tambahkan BINDERBYTE_API_KEY, BITESHIP_API_KEY, atau RAJAONGKIR_API_KEY). Gunakan tombol web resmi kurir untuk melacak.",
+    };
+  }
+
+  if (!courierCode) {
+    return {
+      ...base,
+      verificationStatus: "missing_courier",
+      message:
+        "Pilih kurir pengiriman terlebih dahulu agar nomor resi dapat diverifikasi melalui API kurir.",
+    };
+  }
+
+  let sawNotFound = false;
+  let sawProviderError = false;
 
   try {
-    if (binderbyteKey && courierCode) {
-      const result = await trackViaBinderbyte(
+    if (binderbyteKey) {
+      const outcome = await trackViaBinderbyte(
         courierCode,
         cleanAwb,
         binderbyteKey
       );
-      if (result) return { ...base, ...result };
+      if (outcome.kind === "found") {
+        return { ...base, ...outcome.data, verificationStatus: "verified" };
+      }
+      if (outcome.kind === "not_found") sawNotFound = true;
+      if (outcome.kind === "error") sawProviderError = true;
     }
 
-    if (biteshipKey && courierCode) {
-      const result = await trackViaBiteship(courierCode, cleanAwb, biteshipKey);
-      if (result) return { ...base, ...result };
+    if (biteshipKey) {
+      const outcome = await trackViaBiteship(
+        courierCode,
+        cleanAwb,
+        biteshipKey
+      );
+      if (outcome.kind === "found") {
+        return { ...base, ...outcome.data, verificationStatus: "verified" };
+      }
+      if (outcome.kind === "not_found") sawNotFound = true;
+      if (outcome.kind === "error") sawProviderError = true;
     }
 
-    if (rajaongkirKey && courierCode) {
-      const result = await trackViaRajaOngkir(
+    if (rajaongkirKey) {
+      const outcome = await trackViaRajaOngkir(
         courierCode,
         cleanAwb,
         rajaongkirKey
       );
-      if (result) return { ...base, ...result };
+      if (outcome.kind === "found") {
+        return { ...base, ...outcome.data, verificationStatus: "verified" };
+      }
+      if (outcome.kind === "not_found") sawNotFound = true;
+      if (outcome.kind === "error") sawProviderError = true;
     }
   } catch (err) {
+    sawProviderError = true;
     console.warn("Courier live tracking fallback to link:", err);
   }
 
-  const hasAnyKey = Boolean(binderbyteKey || biteshipKey || rajaongkirKey);
+  if (sawNotFound) {
+    return {
+      ...base,
+      verificationStatus: "not_found",
+      message:
+        "Resi belum ditemukan di API kurir atau kurir belum didukung. Silakan cek kembali nomor resi atau gunakan web resmi kurir.",
+    };
+  }
+
   return {
     ...base,
-    message: hasAnyKey
-      ? "Resi belum ditemukan di API kurir atau kurir belum didukung. Silakan cek langsung di web resmi kurir."
-      : "Tracking otomatis API kurir belum aktif (tambahkan BINDERBYTE_API_KEY, BITESHIP_API_KEY, atau RAJAONGKIR_API_KEY). Gunakan tombol web resmi kurir untuk melacak.",
+    verificationStatus: sawProviderError ? "provider_error" : "not_found",
+    message:
+      "Gagal menghubungi API kurir sementara waktu. Silakan coba lagi atau cek langsung di web resmi kurir.",
   };
 }

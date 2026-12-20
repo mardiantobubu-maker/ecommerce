@@ -6,6 +6,10 @@ import {
   listOrderReturnsByUserId,
   updateOrderReturnShipping,
 } from "@/lib/order-returns";
+import {
+  trackWaybill,
+  validateTrackingNumberFormat,
+} from "@/lib/courier-tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -265,6 +269,45 @@ export async function PATCH(request: Request) {
       );
     }
 
+    const effectiveCourier =
+      returnCourier || existingReturn.return_courier || "";
+    let validatedTrackingNumber: string | null = null;
+    if (returnTrackingNumber) {
+      const formatCheck = validateTrackingNumberFormat(returnTrackingNumber);
+      if (!formatCheck.valid) {
+        return NextResponse.json(
+          { error: formatCheck.error || "Format nomor resi tidak valid." },
+          { status: 400 }
+        );
+      }
+      validatedTrackingNumber = formatCheck.normalized;
+
+      const trackingCheck = await trackWaybill(
+        effectiveCourier,
+        validatedTrackingNumber
+      );
+
+      if (trackingCheck.verificationStatus === "missing_courier") {
+        return NextResponse.json(
+          {
+            error:
+              "Pilih kurir pengiriman terlebih dahulu agar nomor resi dapat diverifikasi melalui API kurir.",
+          },
+          { status: 400 }
+        );
+      }
+
+      if (trackingCheck.verificationStatus === "not_found") {
+        const courierLabel = effectiveCourier || trackingCheck.courier || "kurir";
+        return NextResponse.json(
+          {
+            error: `Nomor resi ${validatedTrackingNumber} tidak ditemukan di sistem ${courierLabel}. Pastikan nomor resi dan kurir sudah benar.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     let receiptUrl: string | null | undefined = undefined;
     if (receipt && receipt.size > 0) {
       if (receipt.type && !receipt.type.startsWith("image/")) {
@@ -307,9 +350,9 @@ export async function PATCH(request: Request) {
     }
 
     const updated = await updateOrderReturnShipping(existingReturn, {
-      return_courier: returnCourier || existingReturn.return_courier || null,
+      return_courier: effectiveCourier || null,
       return_tracking_number:
-        returnTrackingNumber || existingReturn.return_tracking_number || null,
+        validatedTrackingNumber || existingReturn.return_tracking_number || null,
       return_receipt_url: receiptUrl,
     });
 

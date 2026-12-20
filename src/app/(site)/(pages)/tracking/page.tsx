@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import Breadcrumb from "@/components/Common/Breadcrumb";
@@ -11,6 +11,7 @@ import {
   COURIER_OPTIONS,
   CourierTrackingResult,
   getCourierTrackingUrl,
+  validateTrackingNumberFormat,
 } from "@/lib/courier-tracking";
 
 const compressReceiptImage = (file: Blob): Promise<Blob> =>
@@ -76,14 +77,11 @@ const TrackingContent = () => {
   const [returnCourier, setReturnCourier] = useState("");
   const [returnTrackingNumber, setReturnTrackingNumber] = useState("");
   const [returnReceiptFile, setReturnReceiptFile] = useState<Blob | null>(null);
-  const [returnReceiptName, setReturnReceiptName] = useState<string>("");
-  const [returnReceiptPreview, setReturnReceiptPreview] = useState<string | null>(null);
   const [isSubmittingReturnShipping, setIsSubmittingReturnShipping] = useState(false);
   const [isEditingReturnShipping, setIsEditingReturnShipping] = useState(false);
   const [returnLiveTracking, setReturnLiveTracking] =
     useState<CourierTrackingResult | null>(null);
   const [loadingReturnTracking, setLoadingReturnTracking] = useState(false);
-  const returnReceiptInputRef = useRef<HTMLInputElement>(null);
 
   const handleTrackReturnCourier = async (
     courierName: string | null | undefined,
@@ -243,53 +241,24 @@ const TrackingContent = () => {
     }
   };
 
-  useEffect(() => {
-    return () => {
-      if (returnReceiptPreview) {
-        URL.revokeObjectURL(returnReceiptPreview);
-      }
-    };
-  }, [returnReceiptPreview]);
-
-  const handleReturnReceiptChange = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const toast = (await import("react-hot-toast")).default;
-
-    const isImageMime = file.type.startsWith("image/");
-    const isImageExt = /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(
-      file.name || ""
-    );
-    if (!isImageMime && !isImageExt) {
-      toast.error("Harap pilih file gambar (JPG, PNG, atau WEBP)");
-      e.target.value = "";
-      return;
-    }
-
-    if (file.size > 15 * 1024 * 1024) {
-      toast.error("Ukuran foto resi maksimal 15MB");
-      e.target.value = "";
-      return;
-    }
-
-    if (returnReceiptPreview) {
-      URL.revokeObjectURL(returnReceiptPreview);
-    }
-    setReturnReceiptFile(file);
-    setReturnReceiptName(file.name || "foto-resi.jpg");
-    setReturnReceiptPreview(URL.createObjectURL(file));
-    e.target.value = "";
-  };
-
   const handleReturnShippingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const toast = (await import("react-hot-toast")).default;
 
-    if (!returnTrackingNumber.trim() && !returnReceiptFile) {
-      toast.error("Isi nomor resi atau pilih foto bukti resi pengembalian");
+    const rawTracking = returnTrackingNumber.trim();
+    if (!rawTracking && !returnReceiptFile) {
+      toast.error("Isi nomor resi atau ambil foto bukti resi pakai kamera");
       return;
+    }
+
+    let normalizedTracking = "";
+    if (rawTracking) {
+      const formatCheck = validateTrackingNumberFormat(rawTracking);
+      if (!formatCheck.valid) {
+        toast.error(formatCheck.error || "Format nomor resi tidak valid.");
+        return;
+      }
+      normalizedTracking = formatCheck.normalized;
     }
 
     setIsSubmittingReturnShipping(true);
@@ -300,7 +269,7 @@ const TrackingContent = () => {
       const formData = new FormData();
       formData.append("orderId", order.id);
       formData.append("return_courier", returnCourier.trim());
-      formData.append("return_tracking_number", returnTrackingNumber.trim());
+      formData.append("return_tracking_number", normalizedTracking);
       if (returnReceiptFile) {
         const compressed = await compressReceiptImage(returnReceiptFile);
         formData.append("receipt", compressed, "return-receipt.jpg");
@@ -332,12 +301,7 @@ const TrackingContent = () => {
       setReturnTrackingNumber(
         result.returnRequest?.return_tracking_number || ""
       );
-      if (returnReceiptPreview) {
-        URL.revokeObjectURL(returnReceiptPreview);
-      }
       setReturnReceiptFile(null);
-      setReturnReceiptName("");
-      setReturnReceiptPreview(null);
       setIsEditingReturnShipping(false);
       toast.success("Nomor resi & foto bukti pengembalian berhasil dikirim!");
     } catch (err: any) {
@@ -839,7 +803,7 @@ const TrackingContent = () => {
                                 >
                                   {loadingReturnTracking
                                     ? "Melacak..."
-                                    : "Lacak API"}
+                                    : "Lacak"}
                                 </button>
                                 <a
                                   href={getCourierTrackingUrl(
@@ -981,6 +945,8 @@ const TrackingContent = () => {
                                 onChange={(e) =>
                                   setReturnTrackingNumber(e.target.value)
                                 }
+                                autoComplete="off"
+                                spellCheck={false}
                                 placeholder="Masukkan nomor resi pengiriman..."
                                 className="w-full rounded-lg bg-gray-1 border border-gray-2 px-3 py-2 text-xs font-semibold text-dark outline-none focus:border-blue"
                               />
@@ -988,80 +954,15 @@ const TrackingContent = () => {
 
                             <div>
                               <label className="block text-[11px] font-bold text-dark-4 mb-1.5">
-                                Upload Foto Bukti Resi
+                                Foto Bukti Resi
                               </label>
-                              <input
-                                ref={returnReceiptInputRef}
-                                type="file"
-                                accept="image/*"
-                                onChange={handleReturnReceiptChange}
-                                className="hidden"
+                              <CameraProofCapture
+                                compact
+                                onCapture={setReturnReceiptFile}
+                                idleButtonText="Foto Resi Pakai Kamera"
+                                previewAlt="Preview Foto Kamera Resi"
+                                permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti resi pengiriman."
                               />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  returnReceiptInputRef.current?.click()
-                                }
-                                className="flex items-center justify-center gap-2 w-full rounded-lg border border-dashed border-blue/40 bg-blue/5 hover:bg-blue/10 px-3 py-2.5 text-xs font-bold text-blue cursor-pointer transition-colors"
-                              >
-                                <svg
-                                  width="16"
-                                  height="16"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2.2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                  <polyline points="17 8 12 3 7 8" />
-                                  <line x1="12" y1="3" x2="12" y2="15" />
-                                </svg>
-                                <span className="truncate">
-                                  {returnReceiptName || "Pilih Foto / Struk Resi"}
-                                </span>
-                              </button>
-                              <div className="mt-2">
-                                <CameraProofCapture
-                                  compact
-                                  onCapture={(blob) => {
-                                    if (!blob) return;
-                                    if (returnReceiptPreview) {
-                                      URL.revokeObjectURL(returnReceiptPreview);
-                                    }
-                                    setReturnReceiptFile(blob);
-                                    setReturnReceiptName("foto-kamera-resi.jpg");
-                                    setReturnReceiptPreview(
-                                      URL.createObjectURL(blob)
-                                    );
-                                  }}
-                                  idleButtonText="Atau Foto Resi Pakai Kamera"
-                                  previewAlt="Preview Foto Kamera Resi"
-                                />
-                              </div>
-                              {returnReceiptPreview && (
-                                <div className="relative mt-2 rounded-lg overflow-hidden border border-gray-2 bg-gray-1">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={returnReceiptPreview}
-                                    alt="Preview Foto Resi Pengembalian"
-                                    className="w-full max-h-[180px] object-contain mx-auto"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      URL.revokeObjectURL(returnReceiptPreview);
-                                      setReturnReceiptFile(null);
-                                      setReturnReceiptName("");
-                                      setReturnReceiptPreview(null);
-                                    }}
-                                    className="absolute top-2 right-2 px-2 py-1 rounded-md bg-red text-white text-[10px] font-bold shadow"
-                                  >
-                                    Hapus
-                                  </button>
-                                </div>
-                              )}
                             </div>
 
                             <div className="flex items-center gap-2 pt-1">
