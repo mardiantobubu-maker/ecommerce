@@ -78,20 +78,6 @@ const TransactionStatusTabs = ({
     <div className="bg-white rounded-2xl border border-gray-3 shadow-sm p-4 sm:p-5">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-[14px] font-bold text-dark">Status Transaksi</h3>
-        <button
-          type="button"
-          onClick={() => onChange("all")}
-          className={`inline-flex items-center gap-1 text-xs font-bold transition-colors ${
-            value === "all"
-              ? "text-blue"
-              : "text-dark-4 hover:text-blue"
-          }`}
-        >
-          <span>{value === "all" ? "Semua Status" : "Lihat Semua"}</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
       </div>
 
       <div className="grid grid-cols-4 gap-1.5 sm:gap-3">

@@ -9,6 +9,7 @@ interface CameraProofCaptureProps {
   confirmButtonText?: string;
   previewAlt?: string;
   permissionErrorText?: string;
+  compact?: boolean;
 }
 
 const mapCameraError = (err: any, permissionErrorText: string): string => {
@@ -32,6 +33,7 @@ const CameraProofCapture = ({
   confirmButtonText = "Kirim",
   previewAlt = "Preview Foto Kamera",
   permissionErrorText = "Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti transfer.",
+  compact = false,
 }: CameraProofCaptureProps) => {
   const [mode, setMode] = useState<"idle" | "camera" | "captured" | "uploading">("idle");
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
@@ -353,7 +355,7 @@ const CameraProofCapture = ({
   return (
     <>
       {(mode === "captured" || mode === "uploading") && previewUrl ? (
-        <div className="space-y-4">
+        <div className={`space-y-4 ${compact ? "max-w-sm" : ""}`}>
           <div className="relative group overflow-hidden rounded-xl border border-gray-2 shadow-sm bg-gray-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -402,11 +404,15 @@ const CameraProofCapture = ({
             <button
               type="button"
               onClick={() => startCamera(facingMode)}
-              className="w-full inline-flex items-center justify-center gap-3 bg-blue py-4 px-8 rounded-xl text-white text-base font-black cursor-pointer hover:bg-blue-dark transition-all shadow-lg active:scale-[0.98]"
+              className={
+                compact
+                  ? "w-full sm:w-fit inline-flex items-center justify-center gap-2 bg-blue py-2.5 px-5 rounded-lg text-white text-sm font-bold cursor-pointer hover:bg-blue-dark transition-all shadow-sm active:scale-[0.98]"
+                  : "w-full inline-flex items-center justify-center gap-3 bg-blue py-4 px-8 rounded-xl text-white text-base font-black cursor-pointer hover:bg-blue-dark transition-all shadow-lg active:scale-[0.98]"
+              }
             >
               <svg
-                width="22"
-                height="22"
+                width={compact ? "18" : "22"}
+                height={compact ? "18" : "22"}
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -425,11 +431,15 @@ const CameraProofCapture = ({
         <button
           type="button"
           onClick={() => startCamera(facingMode)}
-          className="w-full inline-flex items-center justify-center gap-3 bg-blue py-4 px-8 rounded-xl text-white text-base font-black cursor-pointer hover:bg-blue-dark transition-all shadow-lg active:scale-[0.98] group"
+          className={
+            compact
+              ? "w-full sm:w-fit inline-flex items-center justify-center gap-2 bg-blue py-2.5 px-5 rounded-lg text-white text-sm font-bold cursor-pointer hover:bg-blue-dark transition-all shadow-sm active:scale-[0.98] group"
+              : "w-full inline-flex items-center justify-center gap-3 bg-blue py-4 px-8 rounded-xl text-white text-base font-black cursor-pointer hover:bg-blue-dark transition-all shadow-lg active:scale-[0.98] group"
+          }
         >
           <svg
-            width="24"
-            height="24"
+            width={compact ? "18" : "24"}
+            height={compact ? "18" : "24"}
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"

@@ -597,11 +597,11 @@ const MyAccountContent = () => {
                         <button
                           type="button"
                           onClick={() => profilePhotoInputRef.current?.click()}
-                          className="w-full inline-flex items-center justify-center gap-3 bg-blue py-4 px-8 rounded-xl text-white text-base font-black cursor-pointer hover:bg-blue-dark transition-all shadow-lg active:scale-[0.98]"
+                          className="w-full sm:w-fit inline-flex items-center justify-center gap-2 bg-blue py-2.5 px-5 rounded-lg text-white text-sm font-bold cursor-pointer hover:bg-blue-dark transition-all shadow-sm active:scale-[0.98]"
                         >
                           <svg
-                            width="22"
-                            height="22"
+                            width="18"
+                            height="18"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
@@ -619,7 +619,7 @@ const MyAccountContent = () => {
                           <button
                             type="button"
                             onClick={() => handlePhotoCapture(null)}
-                            className="sm:w-auto w-full py-4 px-6 rounded-xl bg-gray-1 border border-gray-3 text-dark text-sm font-bold hover:bg-gray-2 transition-colors shrink-0"
+                            className="w-full sm:w-fit py-2.5 px-4 rounded-lg bg-gray-1 border border-gray-3 text-dark text-sm font-semibold hover:bg-gray-2 transition-colors shrink-0"
                           >
                             Batal
                           </button>
@@ -688,10 +688,11 @@ const MyAccountContent = () => {
                         idleButtonText="Ambil Foto Toko"
                         previewAlt="Preview Foto Toko"
                         permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto toko."
+                        compact
                       />
                     </div>
 
-                    <button type="submit" disabled={loading} className="bg-blue text-white py-3 px-10 rounded-lg font-bold w-fit mt-4">Simpan Profil</button>
+                    <button type="submit" disabled={loading} className="bg-blue hover:bg-blue-dark text-white py-2.5 px-6 rounded-lg font-bold text-sm w-full sm:w-fit mt-4 transition-colors">Simpan Profil</button>
                   </form>
                 </div>
               )}
