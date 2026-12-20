@@ -4,6 +4,10 @@ import { supabase } from "@/lib/supabase";
 import { adminDb } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
+import {
+  COURIER_OPTIONS,
+  getCourierTrackingUrl,
+} from "@/lib/courier-tracking";
 
 const AdminShipping = () => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -299,7 +303,8 @@ const AdminShipping = () => {
                         <option value="JNE">JNE</option>
                         <option value="J&T">J&T</option>
                         <option value="SiCepat">SiCepat</option>
-                        <option value="Anteraja">Anteraja</option>
+                        <option value="Anteraja">AnterAja</option>
+                        <option value="Pos Indonesia">Pos Indonesia</option>
                       </select>
                       <input
                         type="text"
@@ -369,12 +374,10 @@ const AdminShipping = () => {
 
                       {order.tracking_number && (
                         <a
-                          href={
-                            order.courier?.toUpperCase() === 'JNE' ? `https://www.jne.co.id/id/tracking/track/${order.tracking_number}` :
-                            order.courier?.toUpperCase() === 'J&T' ? `https://www.jet.co.id/track/${order.tracking_number}` :
-                            order.courier?.toUpperCase() === 'SICEPAT' ? `https://www.sicepat.com/check-resi?resi=${order.tracking_number}` :
-                            `https://www.google.com/search?q=cek+resi+${order.courier}+${order.tracking_number}`
-                          }
+                          href={getCourierTrackingUrl(
+                            order.courier,
+                            order.tracking_number
+                          )}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-2 bg-blue/10 text-blue px-3 py-2 rounded-md text-xs font-bold hover:bg-blue hover:text-white transition-all border border-blue/20"

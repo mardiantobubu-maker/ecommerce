@@ -216,9 +216,13 @@ export async function PATCH(request: Request) {
       );
     }
 
-    if (!returnTrackingNumber) {
+    const hasReceiptFile = Boolean(receipt && receipt.size > 0);
+    if (!returnTrackingNumber && !hasReceiptFile) {
       return NextResponse.json(
-        { error: "Nomor resi pengiriman pengembalian wajib diisi" },
+        {
+          error:
+            "Isi nomor resi pengiriman atau unggah foto bukti resi pengembalian",
+        },
         { status: 400 }
       );
     }
@@ -303,8 +307,9 @@ export async function PATCH(request: Request) {
     }
 
     const updated = await updateOrderReturnShipping(existingReturn, {
-      return_courier: returnCourier || null,
-      return_tracking_number: returnTrackingNumber,
+      return_courier: returnCourier || existingReturn.return_courier || null,
+      return_tracking_number:
+        returnTrackingNumber || existingReturn.return_tracking_number || null,
       return_receipt_url: receiptUrl,
     });
 

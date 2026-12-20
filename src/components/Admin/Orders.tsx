@@ -368,7 +368,8 @@ const AdminOrders = () => {
                         </a>
                       )}
                     </div>
-                    {returnsByOrderId[o.id].return_tracking_number && (
+                    {(returnsByOrderId[o.id].return_tracking_number ||
+                      returnsByOrderId[o.id].return_receipt_url) && (
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-red/10">
                         <span className="font-bold text-dark">
                           Resi Retur:{" "}
@@ -376,7 +377,8 @@ const AdminOrders = () => {
                             {returnsByOrderId[o.id].return_courier
                               ? `${returnsByOrderId[o.id].return_courier} · `
                               : ""}
-                            {returnsByOrderId[o.id].return_tracking_number}
+                            {returnsByOrderId[o.id].return_tracking_number ||
+                              "Foto Resi Terlampir"}
                           </span>
                         </span>
                         {returnsByOrderId[o.id].return_receipt_url && (

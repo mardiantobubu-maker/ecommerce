@@ -2,6 +2,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
+import {
+  CourierTrackingResult,
+  getCourierTrackingUrl,
+} from "@/lib/courier-tracking";
 
 const STATUS_META: Record<
   string,
@@ -17,12 +21,38 @@ const AdminReturns = () => {
   const [returnsList, setReturnsList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [noteModalItem, setNoteModalItem] = useState<{
     item: any;
     targetStatus: "approved" | "rejected" | "completed";
   } | null>(null);
   const [adminNote, setAdminNote] = useState("");
   const [submittingId, setSubmittingId] = useState<string | null>(null);
+  const [trackingResultsById, setTrackingResultsById] = useState<
+    Record<string, CourierTrackingResult>
+  >({});
+  const [loadingTrackingId, setLoadingTrackingId] = useState<string | null>(
+    null
+  );
+
+  const handleTrackReturn = async (item: any) => {
+    if (!item?.return_tracking_number) return;
+    setLoadingTrackingId(item.id);
+    try {
+      const res = await fetch(
+        `/api/shipping/track?courier=${encodeURIComponent(
+          item.return_courier || ""
+        )}&awb=${encodeURIComponent(item.return_tracking_number)}`,
+        { cache: "no-store" }
+      );
+      const data: CourierTrackingResult = await res.json();
+      setTrackingResultsById((prev) => ({ ...prev, [item.id]: data }));
+    } catch {
+      toast.error("Gagal menghubungi API kurir");
+    } finally {
+      setLoadingTrackingId(null);
+    }
+  };
 
   const fetchReturns = useCallback(async (isSilent = false) => {
     if (!isSilent) setLoading(true);
@@ -94,14 +124,30 @@ const AdminReturns = () => {
   };
 
   const filtered = returnsList.filter((item) => {
+    const matchesStatus =
+      statusFilter === "all"
+        ? true
+        : statusFilter === "has_resi"
+        ? item.status === "approved" &&
+          Boolean(item.return_tracking_number || item.return_receipt_url)
+        : item.status === statusFilter;
+    if (!matchesStatus) return false;
+
     const q = searchQuery.toLowerCase();
     return (
       item.order_id?.toLowerCase().includes(q) ||
       item.customer_name?.toLowerCase().includes(q) ||
       item.reason?.toLowerCase().includes(q) ||
-      item.detail?.toLowerCase().includes(q)
+      item.detail?.toLowerCase().includes(q) ||
+      item.return_tracking_number?.toLowerCase().includes(q)
     );
   });
+
+  const needCheckCount = returnsList.filter(
+    (item) =>
+      item.status === "approved" &&
+      Boolean(item.return_tracking_number || item.return_receipt_url)
+  ).length;
 
   return (
     <div>
@@ -120,10 +166,49 @@ const AdminReturns = () => {
         </button>
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {[
+          { value: "all", label: `Semua (${returnsList.length})` },
+          {
+            value: "pending",
+            label: `Menunggu Tinjauan (${returnsList.filter((i) => i.status === "pending").length})`,
+          },
+          {
+            value: "has_resi",
+            label: `Cek Resi Retur (${needCheckCount})`,
+          },
+          {
+            value: "approved",
+            label: `Disetujui (${returnsList.filter((i) => i.status === "approved").length})`,
+          },
+          {
+            value: "completed",
+            label: `Selesai (${returnsList.filter((i) => i.status === "completed").length})`,
+          },
+          {
+            value: "rejected",
+            label: `Ditolak (${returnsList.filter((i) => i.status === "rejected").length})`,
+          },
+        ].map((tab) => (
+          <button
+            key={tab.value}
+            type="button"
+            onClick={() => setStatusFilter(tab.value)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${
+              statusFilter === tab.value
+                ? "bg-blue text-white border-blue shadow-sm"
+                : "bg-white text-dark-4 border-gray-3 hover:border-blue/40 hover:text-dark"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       <div className="mb-6">
         <input
           type="text"
-          placeholder="Cari komplain (ID pesanan, nama pelanggan, alasan...)"
+          placeholder="Cari komplain (ID pesanan, nomor resi, nama pelanggan, alasan...)"
           className="w-full bg-white border border-gray-3 rounded-xl py-3.5 px-4 text-sm font-medium text-dark focus:border-blue outline-none transition-all shadow-sm"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -148,28 +233,57 @@ const AdminReturns = () => {
                 key={item.id}
                 className="bg-white border border-gray-3 rounded-2xl p-5 shadow-sm flex flex-col md:flex-row gap-5"
               >
-                {/* Evidence Photo */}
-                <div className="w-full md:w-[220px] flex-shrink-0">
-                  {item.proof_url ? (
-                    <a
-                      href={item.proof_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block group relative overflow-hidden rounded-xl border border-gray-2 bg-gray-1"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.proof_url}
-                        alt={`Bukti komplain #${item.order_id.slice(-6).toUpperCase()}`}
-                        className="w-full h-[180px] object-cover group-hover:scale-105 transition-transform"
-                      />
-                      <span className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-dark/80 text-white text-[10px] font-bold">
-                        Lihat Foto Penuh
-                      </span>
-                    </a>
-                  ) : (
-                    <div className="w-full h-[180px] rounded-xl bg-gray-1 flex items-center justify-center text-xs text-dark-5">
-                      Tidak ada foto
+                {/* Evidence & Return Receipt Photos */}
+                <div className="w-full md:w-[220px] flex-shrink-0 space-y-3">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-dark-4 mb-1.5">
+                      Bukti Kondisi Barang
+                    </p>
+                    {item.proof_url ? (
+                      <a
+                        href={item.proof_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block group relative overflow-hidden rounded-xl border border-gray-2 bg-gray-1"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.proof_url}
+                          alt={`Bukti komplain #${item.order_id.slice(-6).toUpperCase()}`}
+                          className="w-full h-[160px] object-cover group-hover:scale-105 transition-transform"
+                        />
+                        <span className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-dark/80 text-white text-[10px] font-bold">
+                          Lihat Foto Penuh
+                        </span>
+                      </a>
+                    ) : (
+                      <div className="w-full h-[160px] rounded-xl bg-gray-1 flex items-center justify-center text-xs text-dark-5">
+                        Tidak ada foto
+                      </div>
+                    )}
+                  </div>
+
+                  {item.return_receipt_url && (
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-green mb-1.5">
+                        Foto Resi / Struk Retur
+                      </p>
+                      <a
+                        href={item.return_receipt_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block group relative overflow-hidden rounded-xl border border-green/30 bg-gray-1"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.return_receipt_url}
+                          alt={`Foto resi retur #${item.order_id.slice(-6).toUpperCase()}`}
+                          className="w-full h-[140px] object-cover group-hover:scale-105 transition-transform"
+                        />
+                        <span className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-green text-white text-[10px] font-bold">
+                          Cek Foto Resi
+                        </span>
+                      </a>
                     </div>
                   )}
                 </div>
@@ -231,11 +345,18 @@ const AdminReturns = () => {
                       </div>
                     )}
 
-                    {(item.return_tracking_number || item.return_receipt_url) && (
+                    {(item.return_tracking_number || item.return_receipt_url) ? (
                       <div className="rounded-xl bg-green/5 border border-green/20 p-3.5 space-y-2">
-                        <p className="text-[11px] font-black uppercase tracking-wider text-green">
-                          Resi Pengembalian dari Pelanggan
-                        </p>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-[11px] font-black uppercase tracking-wider text-green">
+                            Pengecekan Resi Pengembalian
+                          </p>
+                          {item.status === "approved" && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-green text-white text-[10px] font-black uppercase">
+                              Siap Dicek Admin
+                            </span>
+                          )}
+                        </div>
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
                           {item.return_courier && (
                             <span className="text-dark-4">
@@ -269,13 +390,26 @@ const AdminReturns = () => {
                               >
                                 Salin Resi
                               </button>
+                              <button
+                                type="button"
+                                disabled={loadingTrackingId === item.id}
+                                onClick={() => handleTrackReturn(item)}
+                                className="px-2.5 py-1 rounded-md bg-blue text-[11px] font-bold text-white hover:bg-blue-dark transition-colors disabled:opacity-50"
+                              >
+                                {loadingTrackingId === item.id
+                                  ? "Melacak..."
+                                  : "Lacak API Kurir"}
+                              </button>
                               <a
-                                href={`https://cekresi.com/?noresi=${encodeURIComponent(item.return_tracking_number)}`}
+                                href={getCourierTrackingUrl(
+                                  item.return_courier,
+                                  item.return_tracking_number
+                                )}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="px-2.5 py-1 rounded-md bg-blue/10 text-[11px] font-bold text-blue hover:bg-blue hover:text-white transition-colors"
                               >
-                                Cek Resi →
+                                Web {item.return_courier || "Kurir"} →
                               </a>
                             </>
                           )}
@@ -290,7 +424,58 @@ const AdminReturns = () => {
                             </a>
                           )}
                         </div>
+                        {trackingResultsById[item.id] && (
+                          <div className="mt-2 rounded-lg bg-white border border-gray-2 p-2.5 space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold text-dark">
+                                {trackingResultsById[item.id].liveAvailable
+                                  ? `Status: ${trackingResultsById[item.id].status || "Tersedia"}`
+                                  : "Hasil Cek API Kurir"}
+                              </span>
+                              <a
+                                href={trackingResultsById[item.id].officialUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] font-bold text-blue hover:underline"
+                              >
+                                Buka Web Resmi →
+                              </a>
+                            </div>
+                            {trackingResultsById[item.id].history.length > 0 ? (
+                              <div className="space-y-1.5 max-h-[160px] overflow-y-auto">
+                                {trackingResultsById[item.id].history.map(
+                                  (h, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="text-[11px] border-l-2 border-blue/40 pl-2"
+                                    >
+                                      <p className="font-semibold text-dark">
+                                        {h.desc}
+                                      </p>
+                                      <p className="text-[10px] text-dark-4">
+                                        {h.date}
+                                        {h.location ? ` · ${h.location}` : ""}
+                                      </p>
+                                    </div>
+                                  )
+                                )}
+                              </div>
+                            ) : (
+                              trackingResultsById[item.id].message && (
+                                <p className="text-[11px] text-dark-4 leading-snug">
+                                  {trackingResultsById[item.id].message}
+                                </p>
+                              )
+                            )}
+                          </div>
+                        )}
                       </div>
+                    ) : (
+                      item.status === "approved" && (
+                        <div className="rounded-xl bg-gray-1 border border-gray-2 p-3 text-xs text-dark-4">
+                          Menunggu Pengecekan: Pelanggan belum mengunggah nomor resi / foto bukti pengiriman retur.
+                        </div>
+                      )
                     )}
                   </div>
 

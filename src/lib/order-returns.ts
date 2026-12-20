@@ -425,15 +425,21 @@ export async function updateOrderReturnShipping(
   existing: OrderReturnRecord,
   shipping: {
     return_courier?: string | null;
-    return_tracking_number: string;
+    return_tracking_number?: string | null;
     return_receipt_url?: string | null;
   }
 ): Promise<OrderReturnRecord> {
   if (!supabaseAdmin) throw new Error("Supabase Admin not configured");
 
   const now = new Date().toISOString();
-  const nextCourier = shipping.return_courier?.trim() || null;
-  const nextTracking = shipping.return_tracking_number.trim();
+  const nextCourier =
+    shipping.return_courier !== undefined
+      ? shipping.return_courier?.trim() || null
+      : existing.return_courier ?? null;
+  const nextTracking =
+    shipping.return_tracking_number !== undefined
+      ? shipping.return_tracking_number?.trim() || null
+      : existing.return_tracking_number ?? null;
   const nextReceipt =
     shipping.return_receipt_url !== undefined
       ? shipping.return_receipt_url
