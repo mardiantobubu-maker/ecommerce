@@ -57,7 +57,7 @@ export async function PATCH(request: Request) {
        const statusText = status === 'delivered' ? 'Selesai' : 
                          status === 'shipping' ? 'Sedang Dikirim' :
                          status === 'processing' ? 'Sedang Diproses' : 
-                         status === 'pending' ? 'Menunggu' : 
+                         status === 'pending' ? 'Belum Bayar' : 
                          status === 'canceled' ? 'Batal' : status;
 
        let notificationMessage = `Status pesanan Anda telah diperbarui menjadi: ${statusText.toUpperCase()}.`;

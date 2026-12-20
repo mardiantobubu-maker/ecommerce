@@ -154,7 +154,7 @@ const AdminShipping = () => {
                     }`}>
                       {order.status === 'shipping' ? 'Sedang Dikirim' : 
                        order.status === 'processing' ? 'Diproses' : 
-                       order.status === 'delivered' ? 'Selesai' : order.status === 'pending' ? 'Menunggu' : order.status}
+                       order.status === 'delivered' ? 'Selesai' : order.status === 'pending' ? 'Belum Bayar' : order.status}
                     </span>
                   </div>
                 </div>

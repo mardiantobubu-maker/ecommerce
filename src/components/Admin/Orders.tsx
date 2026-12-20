@@ -344,7 +344,7 @@ const AdminOrders = () => {
                     {o.status === 'delivered' ? 'Selesai' : 
                      o.status === 'shipping' ? 'Dikirim' :
                      o.status === 'processing' ? 'Diproses' : 
-                     o.status === 'pending' ? 'Menunggu' : 
+                     o.status === 'pending' ? 'Belum Bayar' : 
                      o.status === 'canceled' ? 'Batal' : o.status}
                   </span>
                 </div>
@@ -574,7 +574,7 @@ const AdminOrders = () => {
                         {o.status === 'delivered' ? 'Selesai' : 
                          o.status === 'shipping' ? 'Dikirim' :
                          o.status === 'processing' ? 'Diproses' : 
-                         o.status === 'pending' ? 'Menunggu' : 
+                         o.status === 'pending' ? 'Belum Bayar' : 
                          o.status === 'canceled' ? 'Batal' : o.status}
                       </span>
                       {o.status === 'canceled' && o.cancellation_note && (
@@ -605,7 +605,7 @@ const AdminOrders = () => {
                           }
                         }}
                       >
-                        <option value="pending">Menunggu</option>
+                        <option value="pending">Belum Bayar</option>
                         <option value="processing">Diproses</option>
                         <option value="shipping">Dikirim</option>
                         <option value="canceled">Batal</option>

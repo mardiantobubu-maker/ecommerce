@@ -84,7 +84,7 @@ const ShippingMethod = ({ onShippingChange, isBooking = false, totalWeight = 100
 
   // Real-time calculation logic (Simulating API JNE/J&T)
   useEffect(() => {
-    if (!destination?.kota) return;
+    if (!destination?.kota || !totalWeight || totalWeight <= 0) return;
 
     const fetchShippingCosts = async () => {
       setIsLoading(true);
@@ -131,7 +131,7 @@ const ShippingMethod = ({ onShippingChange, isBooking = false, totalWeight = 100
     };
 
     fetchShippingCosts();
-  }, [destination?.kota, totalWeight]);
+  }, [destination?.kota, destination?.provinsi, totalWeight]);
 
   // Notify parent on mount with default value
   useEffect(() => {

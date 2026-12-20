@@ -114,6 +114,32 @@ export async function getOrderReturnByOrderId(
   return allFallback.find((item) => item.order_id === orderId) || null;
 }
 
+export async function listOrderReturnsByUserId(
+  userId: string
+): Promise<OrderReturnRecord[]> {
+  if (!supabaseAdmin) throw new Error("Supabase Admin not configured");
+
+  const { data, error } = await supabaseAdmin
+    .from("order_returns")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (!error) {
+    return (data || []).map((row: any) => ({
+      ...row,
+      storage_source: "order_returns" as const,
+    }));
+  }
+
+  if (!isMissingTableError(error)) {
+    throw new Error(error.message);
+  }
+
+  const allFallback = await listOrderReturns();
+  return allFallback.filter((item) => item.user_id === userId);
+}
+
 export async function createOrderReturn(payload: {
   order_id: string;
   user_id: string | null;

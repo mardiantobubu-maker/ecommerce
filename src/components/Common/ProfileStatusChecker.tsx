@@ -24,9 +24,9 @@ const ProfileStatusChecker = () => {
         // 2. Fallback cek ke tabel profiles
         const { data: profile } = await supabase
           .from('profiles')
-          .select('company_name, whatsapp, business_type, store_photo_url')
+          .select('*')
           .eq('id', user.id)
-          .single();
+          .maybeSingle();
 
         if (profile && profile.company_name && profile.whatsapp && profile.business_type && profile.store_photo_url) {
           isComplete = true;

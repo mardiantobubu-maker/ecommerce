@@ -155,15 +155,15 @@ const SingleOrder = ({ orderItem }: any) => {
             ></span>
             {status === "delivered" || status === "completed" ? "Selesai" :
               status === "processing" ? "Diproses" :
-                status === "pending" ? "Menunggu" :
+                status === "pending" ? "Belum Bayar" :
                   status === "shipped" || status === "shipping" ? "Dikirim" :
                     status === "on-hold" ? "Ditahan" :
-                      status === "canceled" ? "Batal" : status}
+                      status === "canceled" || status === "cancelled" ? "Batal" : status}
           </p>
           {orderItem.payment_method === 'bank' && !orderItem.payment_proof && (status === 'pending' || status === 'on-hold') && (
             <span className="block text-[11px] text-red font-black mt-1.5 tracking-tighter">BUKTI BELUM DIUNGGAH</span>
           )}
-          {status === 'canceled' && orderItem.cancellation_note && (
+          {(status === 'canceled' || status === 'cancelled') && orderItem.cancellation_note && (
             <div className="mt-2 p-2 bg-red/5 rounded border border-red/10 w-full max-w-[200px]">
               <p className="text-[10px] font-bold text-red uppercase tracking-tight leading-snug">Alasan: {orderItem.cancellation_note}</p>
             </div>
@@ -240,10 +240,10 @@ const SingleOrder = ({ orderItem }: any) => {
                 ></span>
                 {status === "delivered" || status === "completed" ? "Selesai" :
                   status === "processing" ? "Diproses" :
-                    status === "pending" ? "Menunggu" :
+                    status === "pending" ? "Belum Bayar" :
                       status === "shipped" || status === "shipping" ? "Dikirim" :
                         status === "on-hold" ? "Ditahan" :
-                          status === "canceled" ? "Batal" : status}
+                          status === "canceled" || status === "cancelled" ? "Batal" : status}
               </span>
               {(status === 'shipped' || status === 'shipping') && orderItem.payment_method === 'cash' && (
                 <span className="inline-flex items-center gap-1.5 mt-1 bg-orange text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
@@ -296,7 +296,7 @@ const SingleOrder = ({ orderItem }: any) => {
                 ⚠️ BUKTI PEMBAYARAN BELUM DIUNGGAH
               </span>
             )}
-            {status === 'canceled' && orderItem.cancellation_note && (
+            {(status === 'canceled' || status === 'cancelled') && orderItem.cancellation_note && (
               <div className="mt-3 bg-red/5 p-3 rounded-xl border border-red/10 w-full">
                 <p className="text-[11px] font-black text-red uppercase tracking-widest leading-normal">
                   Alasan Batal: {orderItem.cancellation_note}

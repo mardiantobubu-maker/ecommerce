@@ -43,12 +43,23 @@ export async function POST(req: Request) {
   try {
     const { destination, weight, courier } = await req.json();
 
-    if (!destination || !weight) {
+    if (!destination || typeof destination !== "object") {
       return NextResponse.json({ error: "Missing required data" }, { status: 400 });
     }
 
-    const province = destination.provinsi.toLowerCase();
-    const weightInKg = Math.ceil(weight / 1000);
+    const numericWeight = Number(weight);
+    if (!Number.isFinite(numericWeight) || numericWeight <= 0) {
+      return NextResponse.json({
+        courier: courier || "jne",
+        cost: 0,
+        estimasi: "2-4 hari",
+        weight_kg: 0
+      });
+    }
+
+    const province = String(destination.provinsi || "").trim().toLowerCase();
+    const weightInKg = Math.max(1, Math.ceil(numericWeight / 1000));
+    const courierCode = String(courier || "").trim().toLowerCase();
     
     // Base rate dari mapping (Simulasi hit ke API RajaOngkir)
     let baseRate = PROVINCE_RATES[province] || 45000;
@@ -57,7 +68,7 @@ export async function POST(req: Request) {
     let courierMultiplier = 1;
     let estimasi = "2-4 hari";
 
-    switch (courier.toLowerCase()) {
+    switch (courierCode) {
       case "jne":
         courierMultiplier = 1.1;
         estimasi = "2-3 hari";

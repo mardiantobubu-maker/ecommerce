@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import {
   createOrderReturn,
   getOrderReturnByOrderId,
+  listOrderReturnsByUserId,
 } from "@/lib/order-returns";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,36 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const orderId = searchParams.get("orderId");
+    const scope = searchParams.get("scope");
+
+    if (scope === "mine") {
+      const authHeader = request.headers.get("authorization") || "";
+      const token = authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
+
+      if (!token) {
+        return NextResponse.json(
+          { error: "Unauthorized" },
+          { status: 401 }
+        );
+      }
+
+      const {
+        data: { user },
+        error: authError,
+      } = await supabaseAdmin.auth.getUser(token);
+
+      if (authError || !user) {
+        return NextResponse.json(
+          { error: "Unauthorized" },
+          { status: 401 }
+        );
+      }
+
+      const returnRequests = await listOrderReturnsByUserId(user.id);
+      return NextResponse.json({ returnRequests });
+    }
 
     if (!orderId) {
       return NextResponse.json(

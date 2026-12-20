@@ -297,7 +297,7 @@ const TrackingContent = () => {
               {order.status === "delivered" ? "Diterima" :
                order.status === "shipping" ? "Dikirim" :
                order.status === "processing" ? "Diproses" :
-               order.status === "pending" ? "Menunggu" : order.status}
+               order.status === "pending" ? "Belum Bayar" : order.status}
             </div>
           </div>
           <div className="flex justify-between items-center text-sm border-t border-gray-1 pt-5">

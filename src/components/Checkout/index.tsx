@@ -110,9 +110,9 @@ const Checkout = () => {
         } else {
           const { data: profile, error } = await supabase
             .from('profiles')
-            .select('company_name, whatsapp, business_type, store_photo_url')
+            .select('*')
             .eq('id', currentUser.id)
-            .single();
+            .maybeSingle();
 
           if (isMounted && !error && profile && profile.company_name && profile.whatsapp && profile.business_type && profile.store_photo_url) {
             isComplete = true;
@@ -258,7 +258,7 @@ const Checkout = () => {
       if (profileError) {
         console.error("Profile sync error details:", profileError);
         toast.error(`Gagal sinkronisasi akun: ${profileError.message}. Silakan coba lagi.`);
-        setLoading(false);
+        setProcessingOrder(false);
         return;
       }
 

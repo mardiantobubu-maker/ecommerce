@@ -6,20 +6,32 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Skeleton from "../Common/Skeleton";
 import GoogleCustomerReviewsOptIn from "../Common/GoogleCustomerReviewsOptIn";
 
-const matchesStatusFilter = (order: any, filter: string) => {
+const matchesStatusFilter = (
+  order: any,
+  filter: string,
+  returnedOrderIds?: Set<string>
+) => {
   const s = (order?.status || "pending").toLowerCase();
   if (filter === "all") return true;
   if (filter === "pending") return s === "pending" || s === "on-hold";
   if (filter === "processing") return s === "processing";
   if (filter === "shipping") return s === "shipping" || s === "shipped";
   if (filter === "delivered") return s === "delivered" || s === "completed";
+  if (filter === "return") {
+    return (
+      Boolean(returnedOrderIds?.has(String(order?.id))) ||
+      s === "return" ||
+      s === "returned"
+    );
+  }
+  if (filter === "canceled") return s === "canceled" || s === "cancelled";
   return s === filter;
 };
 
 const STATUS_TABS = [
   {
     value: "pending",
-    label: "Menunggu",
+    label: "Belum Bayar",
     icon: (
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
         <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2" />
@@ -65,25 +77,111 @@ const STATUS_TABS = [
   },
 ];
 
+const FULL_STATUS_TABS = [
+  { value: "all", label: "Semua" },
+  { value: "pending", label: "Belum Bayar" },
+  { value: "processing", label: "Diproses" },
+  { value: "shipping", label: "Dikirim" },
+  { value: "delivered", label: "Selesai" },
+  { value: "return", label: "Pengembalian" },
+  { value: "canceled", label: "Dibatalkan" },
+];
+
 const TransactionStatusTabs = ({
   value,
   onChange,
   orders,
+  returnedOrderIds,
+  showAllTabs,
+  onOpenAllOrders,
+  onCollapseAllOrders,
 }: {
   value: string;
   onChange: (val: string) => void;
   orders: any[];
+  returnedOrderIds: Set<string>;
+  showAllTabs: boolean;
+  onOpenAllOrders: () => void;
+  onCollapseAllOrders: () => void;
 }) => {
+  if (showAllTabs) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-3 shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between px-4 sm:px-5 pt-4 pb-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onCollapseAllOrders}
+              aria-label="Kembali ke Status Transaksi"
+              className="inline-flex items-center justify-center w-7 h-7 -ml-1 rounded-full text-dark hover:text-blue hover:bg-blue/5 transition-colors"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 12H5" />
+                <path d="m12 19-7-7 7-7" />
+              </svg>
+            </button>
+            <h3 className="text-[15px] font-bold text-dark">Pesanan Saya</h3>
+          </div>
+          <span className="text-xs font-medium text-dark-4">
+            {orders.filter((o) => matchesStatusFilter(o, value, returnedOrderIds)).length} Pesanan
+          </span>
+        </div>
+
+        <div className="flex items-center gap-6 px-4 sm:px-5 border-t border-gray-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {FULL_STATUS_TABS.map((tab) => {
+            const isActive = value === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={(e) => {
+                  onChange(tab.value);
+                  e.currentTarget.scrollIntoView({
+                    behavior: "smooth",
+                    inline: "center",
+                    block: "nearest",
+                  });
+                }}
+                className={`relative py-3 text-xs sm:text-sm whitespace-nowrap shrink-0 transition-colors ${
+                  isActive
+                    ? "font-bold text-blue"
+                    : "font-medium text-dark-3 hover:text-blue"
+                }`}
+              >
+                <span>{tab.label}</span>
+                {isActive && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue rounded-full" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-white rounded-2xl border border-gray-3 shadow-sm p-4 sm:p-5">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-[14px] font-bold text-dark">Status Transaksi</h3>
+        <button
+          type="button"
+          onClick={onOpenAllOrders}
+          className="inline-flex items-center gap-1 text-xs font-bold text-dark-4 hover:text-blue transition-colors"
+        >
+          <span>Lihat Pesanan</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
       </div>
 
       <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
         {STATUS_TABS.map((tab) => {
           const isActive = value === tab.value;
-          const count = orders.filter((o) => matchesStatusFilter(o, tab.value)).length;
+          const count = orders.filter((o) =>
+            matchesStatusFilter(o, tab.value, returnedOrderIds)
+          ).length;
 
           return (
             <button
@@ -124,26 +222,29 @@ const TransactionStatusTabs = ({
 };
 
 const VALID_STATUS_TABS = new Set(STATUS_TABS.map((t) => t.value));
+const VALID_FULL_STATUS_TABS = new Set(FULL_STATUS_TABS.map((t) => t.value));
+const EXPANDED_ONLY_TABS = new Set(["all", "return", "canceled"]);
 
 const getInitialStatusFilter = (
   ordersList: any[],
   urlStatus: string | null,
-  urlOrderId: string | null
+  urlOrderId: string | null,
+  returnedOrderIds?: Set<string>
 ) => {
-  if (urlStatus && VALID_STATUS_TABS.has(urlStatus)) {
+  if (urlStatus && VALID_FULL_STATUS_TABS.has(urlStatus)) {
     return urlStatus;
   }
 
   if (urlOrderId) {
     const matchedOrder = ordersList.find((o) => String(o.id) === String(urlOrderId));
     const matchedTab = matchedOrder
-      ? STATUS_TABS.find((t) => matchesStatusFilter(matchedOrder, t.value))
+      ? STATUS_TABS.find((t) => matchesStatusFilter(matchedOrder, t.value, returnedOrderIds))
       : undefined;
     if (matchedTab) return matchedTab.value;
   }
 
   const firstPopulatedTab = STATUS_TABS.find((t) =>
-    ordersList.some((o) => matchesStatusFilter(o, t.value))
+    ordersList.some((o) => matchesStatusFilter(o, t.value, returnedOrderIds))
   );
   return firstPopulatedTab?.value || "pending";
 };
@@ -155,10 +256,14 @@ const Orders = () => {
   const statusFromUrl = searchParams.get("status");
   const isConfirmedOrder = searchParams.get("confirmed") === "1";
   const [orders, setOrders] = useState<any[]>([]);
+  const [returnedOrderIds, setReturnedOrderIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
+  const [showAllTabs, setShowAllTabs] = useState(() =>
+    Boolean(statusFromUrl && EXPANDED_ONLY_TABS.has(statusFromUrl))
+  );
   const [statusFilter, setStatusFilter] = useState(() =>
-    statusFromUrl && VALID_STATUS_TABS.has(statusFromUrl) ? statusFromUrl : "pending"
+    statusFromUrl && VALID_FULL_STATUS_TABS.has(statusFromUrl) ? statusFromUrl : "pending"
   );
 
   const handleStatusChange = (nextStatus: string) => {
@@ -166,6 +271,21 @@ const Orders = () => {
     const url = new URL(window.location.href);
     url.searchParams.set("status", nextStatus);
     window.history.replaceState({}, "", url.pathname + url.search);
+  };
+
+  const handleOpenAllOrders = () => {
+    setShowAllTabs(true);
+    handleStatusChange("all");
+  };
+
+  const handleCollapseAllOrders = () => {
+    setShowAllTabs(false);
+    if (!VALID_STATUS_TABS.has(statusFilter)) {
+      const firstPopulated = STATUS_TABS.find((t) =>
+        orders.some((o) => matchesStatusFilter(o, t.value, returnedOrderIds))
+      );
+      handleStatusChange(firstPopulated?.value || "pending");
+    }
   };
 
   const checkAndAutoPop = (ordersList: any[]) => {
@@ -199,20 +319,54 @@ const Orders = () => {
 
       setUser(currentUser);
 
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*, order_items(*)')
-        .eq('user_id', currentUser.id)
-        .order('created_at', { ascending: false });
+      const [
+        { data, error },
+        { data: sessionData },
+      ] = await Promise.all([
+        supabase
+          .from('orders')
+          .select('*, order_items(*)')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false }),
+        supabase.auth.getSession(),
+      ]);
+
+      let nextReturnedIds = new Set<string>();
+      const accessToken = sessionData?.session?.access_token;
+      if (accessToken) {
+        try {
+          const returnRes = await fetch("/api/orders/return?scope=mine", {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+          if (returnRes.ok) {
+            const returnJson = await returnRes.json();
+            const list = Array.isArray(returnJson?.returnRequests)
+              ? returnJson.returnRequests
+              : [];
+            nextReturnedIds = new Set(
+              list.map((item: any) => String(item.order_id))
+            );
+          }
+        } catch (err) {
+          console.warn("Gagal mengambil riwayat pengembalian:", err);
+        }
+      }
 
       if (isMounted) {
+        setReturnedOrderIds(nextReturnedIds);
         if (data && !error) {
+          const urlStatus = new URLSearchParams(window.location.search).get("status");
+          const urlOrderId = new URLSearchParams(window.location.search).get("id");
           setOrders(data);
+          if (urlStatus && EXPANDED_ONLY_TABS.has(urlStatus)) {
+            setShowAllTabs(true);
+          }
           setStatusFilter(
             getInitialStatusFilter(
               data,
-              new URLSearchParams(window.location.search).get("status"),
-              new URLSearchParams(window.location.search).get("id")
+              urlStatus,
+              urlOrderId,
+              nextReturnedIds
             )
           );
           checkAndAutoPop(data);
@@ -268,7 +422,7 @@ const Orders = () => {
   }, []);
 
   const filteredOrders = orders.filter((orderItem) =>
-    matchesStatusFilter(orderItem, statusFilter)
+    matchesStatusFilter(orderItem, statusFilter, returnedOrderIds)
   );
 
   const matchingUrlOrder =
@@ -288,10 +442,10 @@ const Orders = () => {
       : null;
 
   const activeTabLabel =
-    STATUS_TABS.find((t) => t.value === statusFilter)?.label || "";
+    FULL_STATUS_TABS.find((t) => t.value === statusFilter)?.label || "";
 
   const firstPopulatedTab = STATUS_TABS.find((t) =>
-    orders.some((o) => matchesStatusFilter(o, t.value))
+    orders.some((o) => matchesStatusFilter(o, t.value, returnedOrderIds))
   );
 
   return (
@@ -307,6 +461,10 @@ const Orders = () => {
             value={statusFilter}
             onChange={handleStatusChange}
             orders={orders}
+            returnedOrderIds={returnedOrderIds}
+            showAllTabs={showAllTabs}
+            onOpenAllOrders={handleOpenAllOrders}
+            onCollapseAllOrders={handleCollapseAllOrders}
           />
         </div>
       )}
