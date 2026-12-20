@@ -153,7 +153,9 @@ const AdminDashboard = () => {
                   <span>Komplain Barang</span>
                   {pendingReturnsCount > 0 && (
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                      className={`inline-flex items-center justify-center rounded-full text-[11px] font-black leading-none shrink-0 ${
+                        pendingReturnsCount < 10 ? "w-[22px] h-[22px]" : "min-w-[22px] h-[22px] px-1.5"
+                      } ${
                         activeTab === "returns"
                           ? "bg-white text-blue"
                           : "bg-red text-white"

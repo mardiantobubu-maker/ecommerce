@@ -352,8 +352,8 @@ const AdminOrders = () => {
                   <p className="text-[12px] font-bold text-red mt-0.5 leading-tight uppercase tracking-widest">{o.cancellation_note}</p>
                 )}
                 {returnsByOrderId[o.id] && (
-                  <div className="rounded-lg bg-red/5 border border-red/20 p-2 text-xs">
-                    <p className="font-black text-red uppercase">
+                  <div className="rounded-xl bg-red/5 border border-red/20 px-3 py-2.5 flex items-center justify-between gap-3">
+                    <p className="text-[11px] font-black text-red uppercase leading-snug">
                       ⚠️ Komplain: {returnsByOrderId[o.id].reason}
                     </p>
                     {returnsByOrderId[o.id].proof_url && (
@@ -361,7 +361,7 @@ const AdminOrders = () => {
                         href={returnsByOrderId[o.id].proof_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-blue font-bold underline mt-0.5 inline-block"
+                        className="text-[11px] text-blue font-bold underline whitespace-nowrap shrink-0"
                       >
                         Lihat Foto Bukti
                       </a>
@@ -476,8 +476,10 @@ const AdminOrders = () => {
               filteredOrders.map((o) => {
               const totalPcs = o.items?.reduce((acc, curr) => acc + (curr.quantity || 0), 0) || 0;
               const isWholesale = totalPcs >= 20;
+              const orderComplaint = returnsByOrderId[o.id];
               return (
-                <tr key={o.id} className="border-b border-gray-2 hover:bg-gray-1/30 transition-all group">
+                <React.Fragment key={o.id}>
+                <tr className={`${orderComplaint ? "" : "border-b border-gray-2"} hover:bg-gray-1/30 transition-all group`}>
                   <td className="py-6 px-6 align-top">
                     <div className="flex flex-col">
                       <span className="font-bold text-blue text-xs mb-0.5">#{o.id.slice(-6).toUpperCase()}</span>
@@ -578,23 +580,6 @@ const AdminOrders = () => {
                       {o.status === 'canceled' && o.cancellation_note && (
                         <p className="text-[12px] font-bold text-red mt-0.5 leading-tight uppercase tracking-widest">{o.cancellation_note}</p>
                       )}
-                      {returnsByOrderId[o.id] && (
-                        <div className="mt-1 rounded bg-red/5 border border-red/20 p-1.5 text-[10px]">
-                          <p className="font-black text-red uppercase leading-tight">
-                            ⚠️ Komplain: {returnsByOrderId[o.id].reason}
-                          </p>
-                          {returnsByOrderId[o.id].proof_url && (
-                            <a
-                              href={returnsByOrderId[o.id].proof_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue font-bold underline mt-0.5 inline-block"
-                            >
-                              Lihat Foto Bukti
-                            </a>
-                          )}
-                        </div>
-                      )}
                     </div>
                   </td>
                   <td className="py-6 px-6 align-top text-right">
@@ -650,6 +635,35 @@ const AdminOrders = () => {
                     </div>
                   </td>
                 </tr>
+                {orderComplaint && (
+                  <tr className="border-b border-gray-2 bg-red/[0.02]">
+                    <td colSpan={6} className="px-6 pb-4 pt-0">
+                      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-red/5 border border-red/20 px-4 py-2.5">
+                        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                          <span className="text-xs font-black text-red uppercase tracking-wide">
+                            ⚠️ Komplain: {orderComplaint.reason}
+                          </span>
+                          {orderComplaint.detail && (
+                            <span className="text-xs text-dark-4 truncate max-w-[420px]">
+                              — {orderComplaint.detail}
+                            </span>
+                          )}
+                        </div>
+                        {orderComplaint.proof_url && (
+                          <a
+                            href={orderComplaint.proof_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-blue font-bold hover:underline whitespace-nowrap shrink-0"
+                          >
+                            Lihat Foto Bukti →
+                          </a>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                </React.Fragment>
               );
             })
           ) : (
