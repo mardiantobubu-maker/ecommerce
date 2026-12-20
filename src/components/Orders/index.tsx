@@ -89,7 +89,7 @@ const TransactionStatusTabs = ({
             <button
               key={tab.value}
               type="button"
-              onClick={() => onChange(isActive ? "all" : tab.value)}
+              onClick={() => onChange(tab.value)}
               className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl transition-all ${
                 isActive
                   ? "bg-blue/5 text-blue"
@@ -123,15 +123,50 @@ const TransactionStatusTabs = ({
   );
 };
 
+const VALID_STATUS_TABS = new Set(STATUS_TABS.map((t) => t.value));
+
+const getInitialStatusFilter = (
+  ordersList: any[],
+  urlStatus: string | null,
+  urlOrderId: string | null
+) => {
+  if (urlStatus && VALID_STATUS_TABS.has(urlStatus)) {
+    return urlStatus;
+  }
+
+  if (urlOrderId) {
+    const matchedOrder = ordersList.find((o) => String(o.id) === String(urlOrderId));
+    const matchedTab = matchedOrder
+      ? STATUS_TABS.find((t) => matchesStatusFilter(matchedOrder, t.value))
+      : undefined;
+    if (matchedTab) return matchedTab.value;
+  }
+
+  const firstPopulatedTab = STATUS_TABS.find((t) =>
+    ordersList.some((o) => matchesStatusFilter(o, t.value))
+  );
+  return firstPopulatedTab?.value || "pending";
+};
+
 const Orders = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const orderIdFromUrl = searchParams.get("id");
+  const statusFromUrl = searchParams.get("status");
   const isConfirmedOrder = searchParams.get("confirmed") === "1";
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState(() =>
+    statusFromUrl && VALID_STATUS_TABS.has(statusFromUrl) ? statusFromUrl : "pending"
+  );
+
+  const handleStatusChange = (nextStatus: string) => {
+    setStatusFilter(nextStatus);
+    const url = new URL(window.location.href);
+    url.searchParams.set("status", nextStatus);
+    window.history.replaceState({}, "", url.pathname + url.search);
+  };
 
   const checkAndAutoPop = (ordersList: any[]) => {
     const params = new URLSearchParams(window.location.search);
@@ -173,6 +208,13 @@ const Orders = () => {
       if (isMounted) {
         if (data && !error) {
           setOrders(data);
+          setStatusFilter(
+            getInitialStatusFilter(
+              data,
+              new URLSearchParams(window.location.search).get("status"),
+              new URLSearchParams(window.location.search).get("id")
+            )
+          );
           checkAndAutoPop(data);
         }
         setLoading(false);
@@ -248,6 +290,10 @@ const Orders = () => {
   const activeTabLabel =
     STATUS_TABS.find((t) => t.value === statusFilter)?.label || "";
 
+  const firstPopulatedTab = STATUS_TABS.find((t) =>
+    orders.some((o) => matchesStatusFilter(o, t.value))
+  );
+
   return (
     <>
       <GoogleCustomerReviewsOptIn
@@ -259,7 +305,7 @@ const Orders = () => {
         <div className="mb-6 px-1">
           <TransactionStatusTabs
             value={statusFilter}
-            onChange={setStatusFilter}
+            onChange={handleStatusChange}
             orders={orders}
           />
         </div>
@@ -324,21 +370,23 @@ const Orders = () => {
                 <SingleOrder key={orderItem.id || key} orderItem={orderItem} />
               ))}
             </div>
-          ) : orders.length > 0 && statusFilter !== "all" ? (
+          ) : orders.length > 0 ? (
             <div className="flex flex-col items-center justify-center bg-white rounded-[10px] py-14 px-4 border border-gray-2">
               <h3 className="text-lg font-bold text-dark mb-1.5 text-center">
                 Tidak ada pesanan dengan status {activeTabLabel}
               </h3>
               <p className="text-sm text-dark-4 mb-6 text-center max-w-[380px]">
-                Coba pilih tab status lain atau tampilkan semua transaksi Anda.
+                Silakan pilih tab status lainnya untuk melihat pesanan Anda.
               </p>
-              <button
-                type="button"
-                onClick={() => setStatusFilter("all")}
-                className="inline-flex justify-center items-center py-2.5 px-7 text-white bg-blue font-bold text-sm rounded-full hover:bg-blue-dark transition-all"
-              >
-                Tampilkan Semua Status
-              </button>
+              {firstPopulatedTab && firstPopulatedTab.value !== statusFilter && (
+                <button
+                  type="button"
+                  onClick={() => handleStatusChange(firstPopulatedTab.value)}
+                  className="inline-flex justify-center items-center py-2.5 px-7 text-white bg-blue font-bold text-sm rounded-full hover:bg-blue-dark transition-all"
+                >
+                  Lihat Pesanan {firstPopulatedTab.label}
+                </button>
+              )}
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center bg-white rounded-[10px] py-16 px-4">
