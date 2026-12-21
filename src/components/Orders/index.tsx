@@ -1,10 +1,64 @@
-import React, { useEffect, useState } from "react";
-import SingleOrder from "./SingleOrder";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import SingleOrder, { ORDER_TABLE_GRID_CLASS } from "./SingleOrder";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Skeleton from "../Common/Skeleton";
-import GoogleCustomerReviewsOptIn from "../Common/GoogleCustomerReviewsOptIn";
+import { useAuth } from "@/app/context/AuthContext";
+
+const ORDERS_CACHE_PREFIX = "orders_list_cache_v1_";
+
+function buildReturnState(rows: any[]) {
+  const returnedIds = new Set<string>();
+  const returnStatusByOrderId: Record<string, string> = {};
+
+  for (const item of rows || []) {
+    const oid = String(item?.order_id || "");
+    if (!oid) continue;
+    returnedIds.add(oid);
+    if (!(oid in returnStatusByOrderId)) {
+      returnStatusByOrderId[oid] = String(item?.status || "return").toLowerCase();
+    }
+  }
+
+  return { returnedIds, returnStatusByOrderId };
+}
+
+function readOrdersCache(userId: string): {
+  orders: any[];
+  returnedIds: string[];
+  returnStatusByOrderId: Record<string, string>;
+} | null {
+  try {
+    const raw = sessionStorage.getItem(`${ORDERS_CACHE_PREFIX}${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.orders)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeOrdersCache(
+  userId: string,
+  orders: any[],
+  returnedIds: Set<string>,
+  returnStatusByOrderId: Record<string, string>
+) {
+  try {
+    sessionStorage.setItem(
+      `${ORDERS_CACHE_PREFIX}${userId}`,
+      JSON.stringify({
+        orders,
+        returnedIds: Array.from(returnedIds),
+        returnStatusByOrderId,
+      })
+    );
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
 
 const isReturnOrder = (order: any, returnedOrderIds?: Set<string>) => {
   const s = (order?.status || "pending").toLowerCase();
@@ -316,9 +370,8 @@ const getInitialStatusFilter = (
 const Orders = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const orderIdFromUrl = searchParams.get("id");
   const statusFromUrl = searchParams.get("status");
-  const isConfirmedOrder = searchParams.get("confirmed") === "1";
+  const { user: authUser, session, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState<any[]>([]);
   const [returnedOrderIds, setReturnedOrderIds] = useState<Set<string>>(() => new Set());
   const [returnStatusByOrderId, setReturnStatusByOrderId] = useState<Record<string, string>>({});
@@ -332,6 +385,13 @@ const Orders = () => {
   const [statusFilter, setStatusFilter] = useState(() =>
     statusFromUrl && VALID_FULL_STATUS_TABS.has(statusFromUrl) ? statusFromUrl : "pending"
   );
+  const hasInitializedFilterRef = useRef(false);
+  const hasAutoPoppedRef = useRef(false);
+  const authUserId = authUser?.id || null;
+  const latestAuthUserRef = useRef(authUser);
+  latestAuthUserRef.current = authUser;
+  const latestAccessTokenRef = useRef<string | undefined>(session?.access_token);
+  latestAccessTokenRef.current = session?.access_token;
 
   const handleStatusChange = (nextStatus: string) => {
     setStatusFilter(nextStatus);
@@ -355,147 +415,195 @@ const Orders = () => {
     }
   };
 
-  const checkAndAutoPop = (ordersList: any[]) => {
+  const checkAndAutoPop = useCallback((ordersList: any[], isFresh: boolean) => {
+    if (hasAutoPoppedRef.current) return;
     const params = new URLSearchParams(window.location.search);
-    if (!params.get('id')) {
-      const unpaidOrder = ordersList.find(o => 
-        o.status === 'pending' && 
-        o.payment_method === 'bank' && 
-        !o.payment_proof
-      );
-
-      if (unpaidOrder) {
-        router.replace(`${window.location.pathname}?id=${unpaidOrder.id}`, { scroll: false });
-      }
+    if (params.get('id')) {
+      hasAutoPoppedRef.current = true;
+      return;
     }
-  };
+
+    const unpaidOrder = ordersList.find(o => 
+      o.status === 'pending' && 
+      o.payment_method === 'bank' && 
+      !o.payment_proof
+    );
+
+    if (unpaidOrder) {
+      hasAutoPoppedRef.current = true;
+      router.replace(`${window.location.pathname}?id=${unpaidOrder.id}`, { scroll: false });
+    } else if (isFresh) {
+      hasAutoPoppedRef.current = true;
+    }
+  }, [router]);
 
   useEffect(() => {
+    if (authLoading) return;
+
+    hasInitializedFilterRef.current = false;
+    hasAutoPoppedRef.current = false;
+
+    if (!authUserId) {
+      setUser(null);
+      setOrders([]);
+      setReturnedOrderIds(new Set());
+      setReturnStatusByOrderId({});
+      setLoading(false);
+      return;
+    }
+
     let isMounted = true;
+    const userId = authUserId;
+    setUser(latestAuthUserRef.current);
 
-    const fetchOrdersOnMount = async () => {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      
-      if (!isMounted) return;
-      
-      if (!currentUser) {
-        setUser(null);
-        setLoading(false);
-        return;
+    const urlStatus = new URLSearchParams(window.location.search).get("status");
+    const urlOrderId = new URLSearchParams(window.location.search).get("id");
+
+    const applyInitialFilterAndPop = (
+      ordersList: any[],
+      returnedIds: Set<string>,
+      isFresh: boolean
+    ) => {
+      if (!hasInitializedFilterRef.current && (isFresh || ordersList.length > 0)) {
+        hasInitializedFilterRef.current = true;
+        if (urlStatus && EXPANDED_ONLY_TABS.has(urlStatus)) {
+          setShowAllTabs(true);
+        }
+        setStatusFilter(
+          getInitialStatusFilter(ordersList, urlStatus, urlOrderId, returnedIds)
+        );
       }
+      checkAndAutoPop(ordersList, isFresh);
+    };
 
-      setUser(currentUser);
+    const cached = readOrdersCache(userId);
+    const canHydrateCache =
+      cached &&
+      (!urlOrderId ||
+        cached.orders.some((o) => String(o?.id) === String(urlOrderId)));
 
-      const [
-        { data, error },
-        { data: sessionData },
-      ] = await Promise.all([
+    if (canHydrateCache && cached) {
+      const cachedReturnedIds = new Set<string>(cached.returnedIds || []);
+      setOrders(cached.orders);
+      setReturnedOrderIds(cachedReturnedIds);
+      setReturnStatusByOrderId(cached.returnStatusByOrderId || {});
+      applyInitialFilterAndPop(cached.orders, cachedReturnedIds, false);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    const fetchOrdersAndReturns = async () => {
+      const [ordersResult, returnsResult] = await Promise.all([
         supabase
-          .from('orders')
-          .select('*, order_items(*)')
-          .eq('user_id', currentUser.id)
-          .order('created_at', { ascending: false }),
-        supabase.auth.getSession(),
+          .from("orders")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("order_returns")
+          .select("order_id, status")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false }),
       ]);
 
-      let nextReturnedIds = new Set<string>();
-      const nextReturnStatusByOrderId: Record<string, string> = {};
-      const accessToken = sessionData?.session?.access_token;
-      if (accessToken) {
-        try {
-          const returnRes = await fetch("/api/orders/return?scope=mine", {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-          if (returnRes.ok) {
-            const returnJson = await returnRes.json();
-            const list = Array.isArray(returnJson?.returnRequests)
-              ? returnJson.returnRequests
-              : [];
-            list.forEach((item: any) => {
-              const oid = String(item.order_id || "");
-              if (!oid) return;
-              nextReturnedIds.add(oid);
-              if (!(oid in nextReturnStatusByOrderId)) {
-                nextReturnStatusByOrderId[oid] = String(
-                  item.status || "return"
-                ).toLowerCase();
-              }
-            });
-          }
-        } catch (err) {
-          console.warn("Gagal mengambil riwayat pengembalian:", err);
-        }
-      }
+      if (!isMounted) return;
 
-      if (isMounted) {
+      const freshOrders =
+        ordersResult.data && !ordersResult.error ? ordersResult.data : null;
+
+      let nextReturnedIds = new Set<string>();
+      let nextReturnStatusByOrderId: Record<string, string> = {};
+
+      if (!returnsResult.error && Array.isArray(returnsResult.data)) {
+        const mapped = buildReturnState(returnsResult.data);
+        nextReturnedIds = mapped.returnedIds;
+        nextReturnStatusByOrderId = mapped.returnStatusByOrderId;
         setReturnedOrderIds(nextReturnedIds);
         setReturnStatusByOrderId(nextReturnStatusByOrderId);
-        if (data && !error) {
-          const urlStatus = new URLSearchParams(window.location.search).get("status");
-          const urlOrderId = new URLSearchParams(window.location.search).get("id");
-          setOrders(data);
-          if (urlStatus && EXPANDED_ONLY_TABS.has(urlStatus)) {
-            setShowAllTabs(true);
-          }
-          setStatusFilter(
-            getInitialStatusFilter(
-              data,
-              urlStatus,
-              urlOrderId,
-              nextReturnedIds
-            )
-          );
-          checkAndAutoPop(data);
-        }
-        setLoading(false);
-      }
-    };
-
-    fetchOrdersOnMount();
-
-    // Setup Realtime Subscription for Orders
-    let channel: any = null;
-
-    const setupOrdersSubscription = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user || !isMounted) return;
-
-      channel = supabase
-        .channel(`user_orders_realtime_${user.id}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*', // Listen for any event (UPDATE, INSERT, DELETE)
-            schema: 'public',
-            table: 'orders',
-            filter: `user_id=eq.${user.id}`
-          },
-          (payload) => {
-            if (!isMounted) return;
-            console.log('Realtime order change detected:', payload);
-            if (payload.eventType === 'UPDATE') {
-              setOrders(prev => prev.map(o => o.id === payload.new.id ? { ...o, ...payload.new } : o));
-            } else if (payload.eventType === 'INSERT') {
-              setOrders(prev => {
-                const exists = prev.some(o => o.id === payload.new.id);
-                if (exists) return prev;
-                return [payload.new, ...prev];
-              });
-            } else if (payload.eventType === 'DELETE') {
-              setOrders(prev => prev.filter(o => o.id !== payload.old.id));
+      } else if (latestAccessTokenRef.current) {
+        // Fallback asynchronously without blocking orders rendering if direct table query is unavailable
+        fetch("/api/orders/return?scope=mine", {
+          headers: { Authorization: `Bearer ${latestAccessTokenRef.current}` },
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((json) => {
+            if (!isMounted || !Array.isArray(json?.returnRequests)) return;
+            const mapped = buildReturnState(json.returnRequests);
+            setReturnedOrderIds(mapped.returnedIds);
+            setReturnStatusByOrderId(mapped.returnStatusByOrderId);
+            if (freshOrders) {
+              writeOrdersCache(
+                userId,
+                freshOrders,
+                mapped.returnedIds,
+                mapped.returnStatusByOrderId
+              );
             }
-          }
-        )
-        .subscribe();
+          })
+          .catch((err) => {
+            console.warn("Gagal mengambil riwayat pengembalian:", err);
+          });
+      }
+
+      if (freshOrders) {
+        setOrders(freshOrders);
+        applyInitialFilterAndPop(freshOrders, nextReturnedIds, true);
+        if (!returnsResult.error) {
+          writeOrdersCache(
+            userId,
+            freshOrders,
+            nextReturnedIds,
+            nextReturnStatusByOrderId
+          );
+        }
+      }
+
+      setLoading(false);
     };
 
-    setupOrdersSubscription();
+    fetchOrdersAndReturns();
+
+    // Setup Realtime Subscription for Orders using known userId (no redundant getUser round-trip)
+    const channel = supabase
+      .channel(`user_orders_realtime_${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "orders",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          if (!isMounted) return;
+          if (payload.eventType === "UPDATE") {
+            setOrders((prev) =>
+              prev.map((o) => (o.id === payload.new.id ? { ...o, ...payload.new } : o))
+            );
+          } else if (payload.eventType === "INSERT") {
+            setOrders((prev) => {
+              const exists = prev.some((o) => o.id === payload.new.id);
+              if (exists) return prev;
+              return [payload.new, ...prev];
+            });
+          } else if (payload.eventType === "DELETE") {
+            setOrders((prev) => prev.filter((o) => o.id !== payload.old.id));
+          }
+        }
+      )
+      .subscribe();
 
     return () => {
       isMounted = false;
-      if (channel) supabase.removeChannel(channel);
+      supabase.removeChannel(channel);
     };
-  }, []);
+  }, [authLoading, authUserId, checkAndAutoPop]);
+
+  useEffect(() => {
+    if (!authUserId || loading) return;
+    writeOrdersCache(authUserId, orders, returnedOrderIds, returnStatusByOrderId);
+  }, [authUserId, loading, orders, returnedOrderIds, returnStatusByOrderId]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -574,22 +682,6 @@ const Orders = () => {
     matchesStatusFilter(orderItem, statusFilter, returnedOrderIds)
   );
 
-  const matchingUrlOrder =
-    orderIdFromUrl && user?.email
-      ? orders.find((o) => String(o.id) === String(orderIdFromUrl)) || null
-      : null;
-
-  const isRecentOrder = Boolean(
-    matchingUrlOrder?.created_at &&
-      Date.now() - new Date(matchingUrlOrder.created_at).getTime() <=
-        30 * 60 * 1000
-  );
-
-  const gcrOrder =
-    matchingUrlOrder && (isConfirmedOrder || isRecentOrder)
-      ? matchingUrlOrder
-      : null;
-
   const activeTabLabel =
     FULL_STATUS_TABS.find((t) => t.value === statusFilter)?.label || "";
 
@@ -599,13 +691,9 @@ const Orders = () => {
 
   return (
     <>
-      <GoogleCustomerReviewsOptIn
-        order={gcrOrder}
-        customerEmail={user?.email}
-      />
       {/* Status Tabs UI */}
       {user && orders.length > 0 && (
-        <div className="mb-6 px-1">
+        <div className="mb-6">
           <TransactionStatusTabs
             value={statusFilter}
             onChange={handleStatusChange}
@@ -621,10 +709,20 @@ const Orders = () => {
       )}
 
       {loading ? (
-        <div className="w-full flex flex-col gap-4 mt-6">
-          <Skeleton className="w-full h-16 rounded-lg" />
-          <Skeleton className="w-full h-16 rounded-lg" />
-          <Skeleton className="w-full h-16 rounded-lg" />
+        <div className="w-full flex flex-col gap-6">
+          <div className="bg-white rounded-2xl border border-gray-3 shadow-sm p-4 sm:p-5">
+            <Skeleton className="w-36 h-5 mb-4 rounded-md" />
+            <div className="grid grid-cols-4 gap-2 sm:gap-3">
+              <Skeleton className="w-full h-16 rounded-xl" />
+              <Skeleton className="w-full h-16 rounded-xl" />
+              <Skeleton className="w-full h-16 rounded-xl" />
+              <Skeleton className="w-full h-16 rounded-xl" />
+            </div>
+          </div>
+          <div className="bg-white rounded-2xl border border-gray-3 shadow-sm p-4 sm:p-6 space-y-3">
+            <Skeleton className="w-full h-14 rounded-xl" />
+            <Skeleton className="w-full h-14 rounded-xl" />
+          </div>
         </div>
       ) : !user ? (
         /* === Tampilan untuk pengguna yang belum login === */
@@ -648,31 +746,15 @@ const Orders = () => {
       ) : (
         <div className="w-full">
           {filteredOrders.length > 0 ? (
-            <div className="md:min-w-[770px]">
-              {/* <!-- order header - only desktop --> */}
-              <div className="items-center justify-between py-4.5 px-7.5 hidden md:flex ">
-                <div className="min-w-[120px]">
-                  <p className="text-custom-sm font-bold text-dark-4 uppercase">ID Pesanan</p>
-                </div>
-                <div className="min-w-[150px]">
-                  <p className="text-custom-sm font-bold text-dark-4 uppercase">Tanggal</p>
-                </div>
-
-                <div className="min-w-[120px]">
-                  <p className="text-custom-sm font-bold text-dark-4 uppercase">Status</p>
-                </div>
-
-                <div className="min-w-[200px]">
-                  <p className="text-custom-sm font-bold text-dark-4 uppercase">Produk</p>
-                </div>
-
-                <div className="min-w-[120px]">
-                  <p className="text-custom-sm font-bold text-dark-4 uppercase">Total</p>
-                </div>
-
-                <div className="min-w-[100px] text-right">
-                  <p className="text-custom-sm font-bold text-dark-4 uppercase pr-5">Aksi</p>
-                </div>
+            <div className="w-full md:bg-white md:rounded-2xl md:border md:border-gray-3 md:shadow-sm">
+              {/* <!-- order header - tablet & desktop --> */}
+              <div className={`${ORDER_TABLE_GRID_CLASS} py-4 border-b border-gray-3 bg-gray-1/60 rounded-t-2xl`}>
+                <p className="text-xs lg:text-custom-sm font-bold text-dark-4 uppercase whitespace-nowrap">ID Pesanan</p>
+                <p className="text-xs lg:text-custom-sm font-bold text-dark-4 uppercase whitespace-nowrap">Tanggal</p>
+                <p className="text-xs lg:text-custom-sm font-bold text-dark-4 uppercase whitespace-nowrap">Status</p>
+                <p className="text-xs lg:text-custom-sm font-bold text-dark-4 uppercase whitespace-nowrap">Produk</p>
+                <p className="text-xs lg:text-custom-sm font-bold text-dark-4 uppercase whitespace-nowrap">Total</p>
+                <p className="text-xs lg:text-custom-sm font-bold text-dark-4 uppercase whitespace-nowrap text-right">Aksi</p>
               </div>
 
               {filteredOrders.map((orderItem, key) => (
@@ -680,11 +762,12 @@ const Orders = () => {
                   key={orderItem.id || key}
                   orderItem={orderItem}
                   isReturned={isReturnOrder(orderItem, returnedOrderIds)}
+                  isLast={key === filteredOrders.length - 1}
                 />
               ))}
             </div>
           ) : orders.length > 0 ? (
-            <div className="flex flex-col items-center justify-center bg-white rounded-[10px] py-14 px-4 border border-gray-2">
+            <div className="flex flex-col items-center justify-center bg-white rounded-2xl py-14 px-4 border border-gray-3 shadow-sm">
               <h3 className="text-lg font-bold text-dark mb-1.5 text-center">
                 Tidak ada pesanan dengan status {activeTabLabel}
               </h3>

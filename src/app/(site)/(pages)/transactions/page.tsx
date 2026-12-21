@@ -9,7 +9,7 @@ const TransactionsContent = () => {
     <main className="min-h-screen bg-white pb-24">
       <Breadcrumb title="Transaksi Saya" pages={["Transaksi"]} />
 
-      <div className="max-w-[1280px] mx-auto px-4 py-6">
+      <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0 py-6">
         <Orders />
       </div>
     </main>

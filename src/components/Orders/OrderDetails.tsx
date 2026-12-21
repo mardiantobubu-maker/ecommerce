@@ -180,6 +180,9 @@ const BookingDpSummary = ({ orderItem }: { orderItem: any }) => {
   );
 };
 
+const PAYMENT_SUMMARY_GRID_CLASS =
+  "hidden md:grid md:grid-cols-[95px_115px_1fr_105px] md:gap-3 md:items-center";
+
 const OrderDetails = ({ orderItem, toggleModal }: any) => {
   const status = String(orderItem?.status || "pending").toLowerCase();
   const isPaymentProofMode = status === "pending" || status === "on-hold";
@@ -230,6 +233,14 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
         .eq("id", orderId);
 
       if (updateError) throw updateError;
+
+      try {
+        if (orderItem?.user_id) {
+          sessionStorage.removeItem(`orders_list_cache_v1_${orderItem.user_id}`);
+        }
+      } catch {
+        // Ignore storage errors
+      }
 
       toast.dismiss(loadingToast);
 
@@ -510,45 +521,31 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
         <span className="text-sm font-bold text-dark">{formattedTotal}</span>
       </div>
 
-      <div className="items-center justify-between py-3 px-2 hidden md:flex">
-        <div className="min-w-[95px]">
-          <p className="text-custom-sm text-dark">Pesanan</p>
-        </div>
-        <div className="min-w-[125px]">
-          <p className="text-custom-sm text-dark">Tanggal</p>
-        </div>
-
-        <div className="min-w-[110px]">
-          <p className="text-custom-sm text-dark">Status</p>
-        </div>
-
-        <div className="min-w-[100px] text-right">
-          <p className="text-custom-sm text-dark">Total</p>
-        </div>
+      <div className={`${PAYMENT_SUMMARY_GRID_CLASS} py-3 px-2`}>
+        <p className="text-custom-sm text-dark">Pesanan</p>
+        <p className="text-custom-sm text-dark">Tanggal</p>
+        <p className="text-custom-sm text-dark">Status</p>
+        <p className="text-custom-sm text-dark text-right">Total</p>
       </div>
 
-      <div className="items-center justify-between border-t border-gray-3 py-4 px-2 hidden md:flex">
-        <div className="min-w-[95px]">
-          <p className="text-custom-sm font-semibold text-blue">
-            #{shortOrderId}
-          </p>
-        </div>
-        <div className="min-w-[125px]">
-          <p className="text-custom-sm text-dark">{orderItem.createdAt}</p>
-        </div>
-
-        <div className="min-w-[110px]">
+      <div className={`${PAYMENT_SUMMARY_GRID_CLASS} border-t border-gray-3 py-4 px-2`}>
+        <p className="text-custom-sm font-semibold text-blue whitespace-nowrap">
+          #{shortOrderId}
+        </p>
+        <p className="text-custom-sm text-dark whitespace-nowrap">
+          {orderItem.createdAt}
+        </p>
+        <div>
           <p
-            className={`inline-flex items-center gap-1.5 text-custom-sm font-bold py-0.5 px-2.5 rounded-[30px] ${statusMeta.badgeClass}`}
+            className={`inline-flex items-center gap-1.5 text-custom-sm font-bold py-0.5 px-2.5 rounded-[30px] whitespace-nowrap ${statusMeta.badgeClass}`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
             {statusMeta.label}
           </p>
         </div>
-
-        <div className="min-w-[100px] text-right">
-          <p className="text-custom-sm font-bold text-dark">{formattedTotal}</p>
-        </div>
+        <p className="text-custom-sm font-bold text-dark text-right whitespace-nowrap">
+          {formattedTotal}
+        </p>
       </div>
 
       <div className="w-full md:mt-2 md:border-t md:border-gray-3 md:pt-4">
@@ -631,6 +628,16 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
                     if (error) {
                       const toast = (await import("react-hot-toast")).default;
                       toast.error("Gagal menghapus: " + error.message);
+                    } else {
+                      try {
+                        if (orderItem?.user_id) {
+                          sessionStorage.removeItem(
+                            `orders_list_cache_v1_${orderItem.user_id}`
+                          );
+                        }
+                      } catch {
+                        // Ignore storage errors
+                      }
                     }
                   }}
                   className="absolute top-2 right-2 w-9 h-9 rounded-full bg-red text-white flex items-center justify-center hover:bg-red-600 transition-all shadow-xl z-[999] active:scale-95 cursor-pointer"

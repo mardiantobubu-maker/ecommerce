@@ -20,9 +20,12 @@ const OrderActions = ({ toggleEdit, toggleDetails, handleDelete, handleReorder, 
     <div className="relative" ref={ref}>
       {/* Trigger */}
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="p-2 rounded-lg hover:bg-gray-1 transition-all text-dark-4"
+        className="inline-flex items-center justify-center w-9 h-9 rounded-lg hover:bg-gray-1 transition-all text-dark-4 cursor-pointer"
         title="Aksi"
+        aria-label="Aksi pesanan"
+        aria-expanded={open}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
           <circle cx="12" cy="5" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="12" cy="19" r="1.5" />

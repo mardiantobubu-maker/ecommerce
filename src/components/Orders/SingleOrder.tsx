@@ -13,7 +13,10 @@ import { useCartSync } from "@/hooks/useCartSync";
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 import { normalizeImageSrc } from "@/lib/image-url";
 
-const SingleOrder = ({ orderItem, isReturned = false }: any) => {
+export const ORDER_TABLE_GRID_CLASS =
+  "hidden md:grid md:grid-cols-[88px_90px_minmax(136px,1.05fr)_minmax(108px,1.35fr)_100px_44px] lg:grid-cols-[108px_118px_minmax(160px,1fr)_minmax(180px,1.4fr)_116px_60px] md:gap-2.5 lg:gap-4 items-center md:px-5 lg:px-7.5";
+
+const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => {
   const searchParams = useSearchParams();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -164,20 +167,24 @@ const SingleOrder = ({ orderItem, isReturned = false }: any) => {
 
   return (
     <>
-      {/* Desktop View Row */}
-      <div className="items-center justify-between border-t border-gray-3 py-5 px-7.5 hidden md:flex hover:bg-gray-2/30 transition-colors">
-        <div className="min-w-[120px]">
-          <p className="text-custom-sm font-semibold text-blue">
+      {/* Desktop & Tablet View Row */}
+      <div
+        className={`${ORDER_TABLE_GRID_CLASS} py-4.5 lg:py-5 hover:bg-gray-2/30 transition-colors ${
+          isLast ? "rounded-b-2xl" : "border-b border-gray-3"
+        }`}
+      >
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-blue whitespace-nowrap">
             #{orderId.slice(-8).toUpperCase()}
           </p>
         </div>
-        <div className="min-w-[150px]">
-          <p className="text-custom-sm text-dark-3">{formattedDate}</p>
+        <div className="min-w-0">
+          <p className="text-sm text-dark-3 whitespace-nowrap">{formattedDate}</p>
         </div>
 
-        <div className="min-w-[150px]">
+        <div className="min-w-0">
           <p
-            className={`inline-flex items-center gap-1.5 text-[12px] font-bold py-1 px-3 rounded-full uppercase tracking-wider ${status === "delivered" || status === "completed"
+            className={`inline-flex items-center gap-1.5 text-[11px] lg:text-[12px] font-bold py-1 px-2.5 lg:px-3 rounded-full uppercase tracking-wider whitespace-nowrap ${status === "delivered" || status === "completed"
                 ? "text-green bg-green/10"
                 : status === "on-hold" || status === "pending"
                   ? "text-red bg-red/10"
@@ -189,7 +196,7 @@ const SingleOrder = ({ orderItem, isReturned = false }: any) => {
               }`}
           >
             <span
-              className={`w-2 h-2 rounded-full ${status === "delivered" || status === "completed" ? "bg-green" :
+              className={`w-2 h-2 rounded-full shrink-0 ${status === "delivered" || status === "completed" ? "bg-green" :
                   status === "on-hold" || status === "pending" ? "bg-red" :
                     status === "return" || status === "returned" ? "bg-orange" :
                       status === "processing" || status === "shipped" || status === "shipping" ? "bg-yellow" : "bg-dark-4"
@@ -205,10 +212,10 @@ const SingleOrder = ({ orderItem, isReturned = false }: any) => {
                         status === "canceled" || status === "cancelled" ? "Batal" : status}
           </p>
           {orderItem.payment_method === 'bank' && !orderItem.payment_proof && (status === 'pending' || status === 'on-hold') && (
-            <span className="block text-[11px] text-red font-black mt-1.5 tracking-tighter">BUKTI BELUM DIUNGGAH</span>
+            <span className="block text-[10px] lg:text-[11px] text-red font-black mt-1.5 tracking-tight leading-tight">BUKTI BELUM DIUNGGAH</span>
           )}
           {(status === 'canceled' || status === 'cancelled') && orderItem.cancellation_note && (
-            <div className="mt-2 p-2 bg-red/5 rounded border border-red/10 w-full max-w-[200px]">
+            <div className="mt-2 p-2 bg-red/5 rounded border border-red/10 w-full">
               <p className="text-[10px] font-bold text-red uppercase tracking-tight leading-snug">Alasan: {orderItem.cancellation_note}</p>
             </div>
           )}
@@ -234,15 +241,15 @@ const SingleOrder = ({ orderItem, isReturned = false }: any) => {
           )}
         </div>
 
-        <div className="min-w-[200px]">
-          <p className="text-custom-sm text-dark font-medium truncate max-w-[180px]" title={title}>{title}</p>
+        <div className="min-w-0">
+          <p className="text-sm text-dark font-medium truncate" title={title}>{title}</p>
         </div>
 
-        <div className="min-w-[120px]">
-          <p className="text-custom-sm font-bold text-dark">{formattedTotal}</p>
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-dark whitespace-nowrap">{formattedTotal}</p>
         </div>
 
-        <div className="min-w-[100px] flex justify-end items-center gap-2">
+        <div className="min-w-0 flex justify-end items-center">
           {status !== "processing" && (
             <OrderActions
               toggleDetails={toggleDetails}
@@ -256,7 +263,7 @@ const SingleOrder = ({ orderItem, isReturned = false }: any) => {
       </div>
 
       {/* Mobile View Card */}
-      <div className="block md:hidden mx-1 my-2">
+      <div className="block md:hidden my-2">
         <div className="bg-white rounded-2xl border border-gray-3 shadow-sm px-5 py-5 flex flex-col gap-4">
           {/* Row 1: ID & Date */}
           <div className="flex justify-between items-start">
