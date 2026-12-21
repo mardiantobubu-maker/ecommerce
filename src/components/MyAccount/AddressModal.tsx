@@ -152,6 +152,9 @@ const AddressModal = ({ isOpen, closeModal, onAddressAdded, initialData = null }
         return;
       }
 
+      const trimmedPhone = formData.phone.trim();
+      const formattedAddress = `${formData.street}, ${formData.village}, ${formData.district}, ${formData.city}, ${formData.province}, ${formData.postalCode}`;
+
       const addressData = { 
         user_id: user.id,
         // Kolom Baru
@@ -164,30 +167,14 @@ const AddressModal = ({ isOpen, closeModal, onAddressAdded, initialData = null }
         kode_pos: formData.postalCode,
         // Kolom Lama (untuk kompatibilitas & menghindari error Not-Null)
         name: formData.name,
-        address: `${formData.street}, ${formData.village}, ${formData.district}, ${formData.city}, ${formData.province}, ${formData.postalCode}`,
-        // Coba simpan ke kolom whatsapp jika phone tidak ada
-        whatsapp: formData.phone,
+        // Simpan nomor WA di dalam string address karena tabel addresses belum memiliki kolom phone/whatsapp
+        address: trimmedPhone ? `[WA:${trimmedPhone}] ${formattedAddress}` : formattedAddress,
         is_default: initialData?.is_default || false
       };
 
-      let { error } = initialData?.id 
+      const { error } = initialData?.id 
         ? await supabase.from('addresses').update(addressData).eq('id', initialData.id)
         : await supabase.from('addresses').insert([addressData]);
-      
-      // FALLBACK: Jika gagal karena kolom whatsapp tidak ada, coba simpan tanpa kolom itu
-      // Tapi kita masukkan nomor telepon ke dalam string alamat agar data tidak hilang
-      if (error && (error.message.includes('whatsapp') || error.code === 'PGRST204' || error.message.includes('column'))) {
-        console.warn("Retrying save without whatsapp column...");
-        const fallbackData = { ...addressData };
-        delete (fallbackData as any).whatsapp;
-        // Masukkan nomor WA ke dalam string address sebagai penanda
-        fallbackData.address = `[WA:${formData.phone}] ${fallbackData.address}`;
-        
-        const retry = initialData?.id
-          ? await supabase.from('addresses').update(fallbackData).eq('id', initialData.id)
-          : await supabase.from('addresses').insert([fallbackData]);
-        error = retry.error;
-      }
 
       if (error) {
         console.error("Supabase error:", error);

@@ -340,7 +340,7 @@ const Checkout = () => {
         // 1. Ambil semua alamat user untuk pengecekan manual
         const { data: allAddresses } = await supabase
           .from('addresses')
-          .select('id, recipient_name, street_address')
+          .select('id, recipient_name, street_address, is_default')
           .eq('user_id', user.id);
 
         // 2. Cari apakah ada yang SANGAT identik (Nama + Jalan)
@@ -349,7 +349,10 @@ const Checkout = () => {
           a.street_address === shippingAddress.streetAddress
         );
 
-        const addressData: any = {
+        const trimmedPhone = (shippingAddress.phone || "").trim();
+        const formattedAddress = `${shippingAddress.streetAddress}, ${shippingAddress.kelurahan}, ${shippingAddress.kecamatan}, ${shippingAddress.kota}, ${shippingAddress.provinsi}, ${shippingAddress.kodePos}`;
+
+        const addressData = {
           user_id: user.id,
           recipient_name: shippingAddress.recipientName,
           street_address: shippingAddress.streetAddress,
@@ -359,31 +362,14 @@ const Checkout = () => {
           provinsi: shippingAddress.provinsi,
           kode_pos: shippingAddress.kodePos,
           name: `Alamat ${shippingAddress.recipientName}`,
-          address: `[WA:${shippingAddress.phone}] ${shippingAddress.streetAddress}, ${shippingAddress.kelurahan}, ${shippingAddress.kecamatan}, ${shippingAddress.kota}, ${shippingAddress.provinsi}, ${shippingAddress.kodePos}`,
-          phone: shippingAddress.phone,
-          whatsapp: shippingAddress.phone,
-          is_default: (allAddresses?.length === 0)
+          // Simpan nomor WA di dalam string address karena tabel addresses belum memiliki kolom phone/whatsapp
+          address: trimmedPhone ? `[WA:${trimmedPhone}] ${formattedAddress}` : formattedAddress,
+          is_default: existingIdentical ? Boolean(existingIdentical.is_default) : (allAddresses?.length === 0)
         };
 
-        const trySync = async (data: any) => {
-          if (existingIdentical) {
-            return await supabase.from('addresses').update(data).eq('id', existingIdentical.id);
-          } else {
-            return await supabase.from('addresses').insert([data]);
-          }
-        };
-
-        let { error: syncError } = await trySync(addressData);
-
-        // Fallback jika kolom 'whatsapp' atau 'phone' tidak ada di database
-        if (syncError && (syncError.message.includes('whatsapp') || syncError.message.includes('phone') || syncError.code === 'PGRST204')) {
-          console.warn("Retrying address sync without whatsapp/phone columns...");
-          const fallbackData = { ...addressData };
-          delete fallbackData.whatsapp;
-          delete fallbackData.phone;
-          const retry = await trySync(fallbackData);
-          syncError = retry.error;
-        }
+        const { error: syncError } = existingIdentical
+          ? await supabase.from('addresses').update(addressData).eq('id', existingIdentical.id)
+          : await supabase.from('addresses').insert([addressData]);
 
         if (syncError) {
           console.error("Gagal sinkronisasi alamat:", syncError);
@@ -460,7 +446,7 @@ const Checkout = () => {
               </div>
 
               {/* // <!-- checkout right --> */}
-              <div className="max-w-[455px] w-full">
+              <div className="lg:max-w-[455px] w-full">
                 {/* // <!-- shipping box --> */}
                 <ShippingMethod 
                   isBooking={isBooking}
