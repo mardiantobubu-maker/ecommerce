@@ -12,6 +12,7 @@ import Image from "next/image";
 import { calculateKodiPrice, formatRupiah } from "@/utils/kodiPricing";
 import { normalizeImageSrc } from "@/lib/image-url";
 import { getProductPath } from "@/lib/product-url";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
 const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: boolean }) => {
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -39,6 +40,7 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
     dispatch(
       addItemToCart({
         ...item,
+        weight: resolveProductUnitWeightGrams(item.weight),
         quantity: 20,
       })
     );

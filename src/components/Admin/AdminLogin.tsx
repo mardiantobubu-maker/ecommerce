@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import toast from "react-hot-toast";
+import { unlockNotificationAudio } from "@/utils/notificationSound";
 
 const AdminLogin = ({ onLogin }: { onLogin: (status: boolean) => void }) => {
   const [username, setUsername] = useState("");
@@ -11,13 +12,15 @@ const AdminLogin = ({ onLogin }: { onLogin: (status: boolean) => void }) => {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    void unlockNotificationAudio();
 
     // Hardcoded simple security - Anda bisa mengganti password ini
     if (username === "oji" && password === "@ji123") {
       toast.success("Login Berhasil!");
       setTimeout(() => {
-        onLogin(true);
         localStorage.setItem("isAdminLoggedIn", "true");
+        window.dispatchEvent(new Event("admin:auth-changed"));
+        onLogin(true);
       }, 500);
     } else {
       toast.error("Username atau Password salah!");

@@ -10,6 +10,7 @@ import { useWishlistSync } from "@/hooks/useWishlistSync";
 import Image from "next/image";
 import Link from "next/link";
 import { getProductPath } from "@/lib/product-url";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const SingleItem = ({ item }) => {
   const dispatch = useDispatch<AppDispatch>();
@@ -74,7 +75,16 @@ const SingleItem = ({ item }) => {
             onClick={handleProductDetails}
             className="flex items-center justify-center rounded-[5px] bg-gray-2 w-17.5 h-17.5 overflow-hidden hover:opacity-80 transition-opacity"
           >
-            <Image src={item.imgs?.thumbnails[0]} alt="product" width={70} height={70} className="object-cover" />
+            <Image
+              src={normalizeImageSrc(
+                item.image_url || item.imgs?.thumbnails?.[0] || item.imgs?.previews?.[0],
+                "/images/products/terbaru-seragam-sd.png"
+              )}
+              alt="product"
+              width={70}
+              height={70}
+              className="object-cover"
+            />
           </Link>
 
           <div>

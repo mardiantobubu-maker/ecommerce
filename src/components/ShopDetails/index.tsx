@@ -19,6 +19,7 @@ import KodiSizeMatrix, { ColorVariant } from "./KodiSizeMatrix";
 import { calculateKodiPrice, isValidKodiQuantity, formatRupiah, getDiscountTiers, KODI_SIZE, MIN_ORDER_PCS, getKodiDiscount, pcsToKodi } from "@/utils/kodiPricing";
 import { buildProductSeoDetails, sanitizeSpecificationsObject } from "@/lib/product-seo";
 import { normalizeImageSrc } from "@/lib/image-url";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
 
 
@@ -304,6 +305,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
             priceLong: updatedProduct.price_panjang,
             discountedPriceLong: updatedProduct.discounted_price_panjang,
             size_prices: updatedProduct.size_prices || {},
+            weight: resolveProductUnitWeightGrams(updatedProduct.weight),
             specifications: sanitizeSpecificationsObject(updatedProduct.specifications),
             colors: dbColors,
             sizes: dbSizes,
@@ -464,7 +466,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
       color: activeColor,
       sleeve: type,
       fit: sim,
-      weight: product.weight || 250,
+      weight: resolveProductUnitWeightGrams(product.weight),
       price: currentNormalUnitPrice, // Still keep the "base" normal price for reference
       discountedPrice: averageUnitPrice
     };
@@ -527,7 +529,7 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
       color: activeColor,
       sleeve: type,
       fit: sim,
-      weight: product.weight || 250,
+      weight: resolveProductUnitWeightGrams(product.weight),
       price: currentNormalUnitPrice,
       discountedPrice: averageUnitPrice
     };

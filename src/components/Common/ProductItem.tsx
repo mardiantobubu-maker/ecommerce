@@ -15,6 +15,7 @@ import { useWishlistSync } from "@/hooks/useWishlistSync";
 import { KODI_SIZE } from "@/utils/kodiPricing";
 import { normalizeImageSrc } from "@/lib/image-url";
 import { getProductPath } from "@/lib/product-url";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
 const ProductItem = ({ item, priority = false }: { item: Product; priority?: boolean }) => {
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -40,13 +41,15 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
 
   // add to cart - Default to 1 Kodi (20 Pcs) for B2B
   const handleAddToCart = async () => {
+    const unitWeight = resolveProductUnitWeightGrams(item.weight);
     dispatch(
       addItemToCart({
         ...item,
+        weight: unitWeight,
         quantity: KODI_SIZE,
       })
     );
-    await syncCartItemToSupabase({ ...item, quantity: KODI_SIZE });
+    await syncCartItemToSupabase({ ...item, weight: unitWeight, quantity: KODI_SIZE });
   };
 
   const handleItemToWishList = async () => {

@@ -8,6 +8,7 @@ import { useCartSync } from "@/hooks/useCartSync";
 import { formatKodiSummary, formatRupiah } from "@/utils/kodiPricing";
 import { useCartModalContext } from "@/app/context/CartSidebarModalContext";
 import { getProductPath } from "@/lib/product-url";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const SingleItem = ({ item, removeItemFromCart }) => {
   const [showDetails, setShowDetails] = useState(false);
@@ -25,16 +26,10 @@ const SingleItem = ({ item, removeItemFromCart }) => {
     syncCartItemToSupabase(item, true);
   };
 
-    // In B2B flow, all uniform items (SMP, Celana, Seragam) are treated as wholesale/kodi items
-    const isWholesale = item.title?.includes("Seragam") || 
-                       item.title?.includes("SMP") || 
-                       item.title?.includes("Celana") ||
-                       (item.quantity >= 20 && item.quantity % 20 === 0);
-    
-    // Correct image logic for specific products
-    const displayImage = (item.title?.includes("SMP") || item.title?.includes("Celana"))
-      ? "/images/products/seragam-smp.png" 
-      : (item.image_url || item.imgs?.thumbnails?.[0] || "/images/products/seragam-smp.png");
+    const displayImage = normalizeImageSrc(
+      item.image_url || item.image || item.imgs?.thumbnails?.[0] || item.imgs?.previews?.[0],
+      "/images/products/terbaru-seragam-sd.png"
+    );
 
   return (
     <div className="flex items-center justify-between gap-4 group p-4 bg-white rounded-2xl border border-gray-2 hover:border-blue/20 hover:shadow-md transition-all duration-300">

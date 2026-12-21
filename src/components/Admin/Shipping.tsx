@@ -6,7 +6,9 @@ import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import {
   COURIER_OPTIONS,
+  CourierTrackingResult,
   getCourierTrackingUrl,
+  validateTrackingNumberFormat,
 } from "@/lib/courier-tracking";
 
 const AdminShipping = () => {
@@ -15,6 +17,56 @@ const AdminShipping = () => {
   const [editingResi, setEditingResi] = useState<any>(null);
   const [resiValue, setResiValue] = useState("");
   const [courierValue, setCourierValue] = useState("JNE");
+  const [trackingResultsById, setTrackingResultsById] = useState<
+    Record<string, CourierTrackingResult>
+  >({});
+  const [loadingTrackingId, setLoadingTrackingId] = useState<string | null>(
+    null
+  );
+  const [previewTracking, setPreviewTracking] =
+    useState<CourierTrackingResult | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+
+  const handleTrackOrder = async (
+    orderId: string,
+    courierName: string | null | undefined,
+    awb: string,
+    phone?: string | null,
+    isPreview = false
+  ) => {
+    const cleanAwb = awb.trim();
+    if (!cleanAwb) {
+      toast.error("Masukkan nomor resi terlebih dahulu");
+      return;
+    }
+
+    if (isPreview) setLoadingPreview(true);
+    else setLoadingTrackingId(orderId);
+
+    try {
+      const params = new URLSearchParams({
+        courier: courierName || "",
+        awb: cleanAwb,
+      });
+      if (phone) {
+        params.set("last_phone_number", phone);
+      }
+      const res = await fetch(`/api/shipping/track?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data: CourierTrackingResult = await res.json();
+      if (isPreview) {
+        setPreviewTracking(data);
+      } else {
+        setTrackingResultsById((prev) => ({ ...prev, [orderId]: data }));
+      }
+    } catch {
+      toast.error("Gagal menghubungi API kurir");
+    } finally {
+      if (isPreview) setLoadingPreview(false);
+      else setLoadingTrackingId(null);
+    }
+  };
 
   const fetchOrders = useCallback(async (isSilent = false) => {
     if (!isSilent) setLoading(true);
@@ -23,8 +75,10 @@ const AdminShipping = () => {
       if (!response.ok) throw new Error("Gagal mengambil data dari API");
       const data = await response.json();
       
-      // Filter out cancelled orders if not already filtered by API
-      const filteredData = (data || []).filter((o: any) => o.status !== 'cancelled');
+      // Filter out cancelled orders
+      const filteredData = (data || []).filter(
+        (o: any) => o.status !== 'cancelled' && o.status !== 'canceled'
+      );
       setOrders(filteredData);
     } catch (err: any) {
       console.error("DEBUG SHIPPING ERROR:", err);
@@ -44,7 +98,9 @@ const AdminShipping = () => {
         const data = await response.json();
         
         if (isMounted) {
-          const filteredData = (data || []).filter((o: any) => o.status !== 'cancelled');
+          const filteredData = (data || []).filter(
+            (o: any) => o.status !== 'cancelled' && o.status !== 'canceled'
+          );
           setOrders(filteredData);
         }
       } catch (err: any) {
@@ -80,24 +136,34 @@ const AdminShipping = () => {
   }, []);
 
   const handleUpdateResi = async (orderId: any) => {
+    const formatCheck = validateTrackingNumberFormat(resiValue);
+    if (!formatCheck.valid) {
+      toast.error(formatCheck.error || "Format nomor resi tidak valid");
+      return;
+    }
+
     try {
-      const { error } = await adminDb({
-        table: 'orders',
-        action: 'update',
-        data: { 
-          tracking_number: resiValue,
+      const response = await fetch('/api/admin/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: orderId,
+          tracking_number: formatCheck.normalized,
           courier: courierValue,
-          status: 'shipping' 
-        },
-        match: { column: 'id', value: orderId }
+          status: 'shipping',
+        }),
       });
 
-      if (error) throw error;
-      
-      toast.success("Nomor Resi berhasil diperbarui!");
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || "Gagal memperbarui nomor resi");
+      }
+
+      toast.success("Nomor Resi berhasil diperbarui & notifikasi terkirim!");
       setEditingResi(null);
       setResiValue("");
       setCourierValue("JNE");
+      setPreviewTracking(null);
       fetchOrders(true);
     } catch (error: any) {
       toast.error(translateError(error.message));
@@ -300,11 +366,9 @@ const AdminShipping = () => {
                         onChange={(e) => setCourierValue(e.target.value)}
                         className="p-3 border border-gray-3 rounded-md outline-none bg-white font-bold text-dark text-sm focus:border-blue shadow-sm"
                       >
-                        <option value="JNE">JNE</option>
-                        <option value="J&T">J&T</option>
-                        <option value="SiCepat">SiCepat</option>
-                        <option value="Anteraja">AnterAja</option>
-                        <option value="Pos Indonesia">Pos Indonesia</option>
+                        {COURIER_OPTIONS.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
                       </select>
                       <input
                         type="text"
@@ -316,32 +380,60 @@ const AdminShipping = () => {
                       />
                     </div>
 
-                    {/* Real-time Tracking Preview (Simulated) */}
-                    {resiValue.length > 5 && (
-                      <div className="bg-blue/5 border border-blue/10 rounded-xl p-4 animate-in slide-in-from-top-2 duration-300">
-                        <div className="flex items-center justify-between mb-3">
-                          <p className="text-[10px] font-black text-blue uppercase tracking-widest flex items-center gap-2">
-                            <span className="flex h-2 w-2 relative">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue opacity-75"></span>
-                              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue"></span>
-                            </span>
-                            Live Preview Status ({courierValue})
-                          </p>
-                          <span className="text-[9px] font-bold bg-white text-dark-4 px-2 py-0.5 rounded border border-gray-2 uppercase">Data Simulasi</span>
-                        </div>
-                        <div className="space-y-3 relative pl-3 border-l-2 border-blue/20">
-                          <div className="relative">
-                            <div className="absolute -left-[19px] top-1 w-3.5 h-3.5 rounded-full bg-blue border-2 border-white shadow-sm" />
-                            <p className="text-xs font-bold text-dark">Paket sedang diproses di {courierValue} Sorting Center</p>
-                            <p className="text-[10px] text-dark-4 mt-0.5">Jakarta Selatan · Baru Saja</p>
+                    {resiValue.trim().length > 5 && (
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          disabled={loadingPreview}
+                          onClick={() =>
+                            handleTrackOrder(
+                              order.id,
+                              courierValue,
+                              resiValue,
+                              order.shipping_address?.phone,
+                              true
+                            )
+                          }
+                          className="px-3.5 py-2 rounded-lg bg-blue/10 text-blue text-xs font-bold hover:bg-blue hover:text-white transition-all border border-blue/20 disabled:opacity-50"
+                        >
+                          {loadingPreview ? "Memeriksa API RajaOngkir..." : `Cek Resi Live (${courierValue})`}
+                        </button>
+
+                        {previewTracking && (
+                          <div className="bg-blue/5 border border-blue/15 rounded-xl p-3.5 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-black uppercase text-blue">
+                                {previewTracking.liveAvailable
+                                  ? `Status: ${previewTracking.status || "Terverifikasi"}`
+                                  : "Hasil Cek API Kurir"}
+                              </span>
+                              <a
+                                href={previewTracking.officialUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] font-bold text-blue hover:underline"
+                              >
+                                Web Resmi →
+                              </a>
+                            </div>
+                            {previewTracking.history.length > 0 ? (
+                              <div className="space-y-1.5 max-h-[150px] overflow-y-auto">
+                                {previewTracking.history.map((h, idx) => (
+                                  <div key={idx} className="text-[11px] border-l-2 border-blue/40 pl-2">
+                                    <p className="font-semibold text-dark">{h.desc}</p>
+                                    <p className="text-[10px] text-dark-4">
+                                      {h.date}{h.location ? ` · ${h.location}` : ""}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              previewTracking.message && (
+                                <p className="text-[11px] text-dark-4">{previewTracking.message}</p>
+                              )
+                            )}
                           </div>
-                          <div className="relative opacity-60">
-                            <div className="absolute -left-[19px] top-1 w-3.5 h-3.5 rounded-full bg-blue/50 border-2 border-white shadow-sm" />
-                            <p className="text-xs font-medium text-dark">Paket telah diterima oleh {courierValue}</p>
-                            <p className="text-[10px] text-dark-4 mt-0.5">Titik Pick-up · 2 Jam Lalu</p>
-                          </div>
-                        </div>
-                        <p className="text-[9px] text-blue/60 italic mt-3">* Ini adalah preview visual. Status asli akan sinkron otomatis setelah disimpan.</p>
+                        )}
                       </div>
                     )}
 
@@ -353,7 +445,10 @@ const AdminShipping = () => {
                         Simpan & Update Status
                       </button>
                       <button
-                        onClick={() => setEditingResi(null)}
+                        onClick={() => {
+                          setEditingResi(null);
+                          setPreviewTracking(null);
+                        }}
                         className="bg-gray-2 text-dark py-3 px-4 rounded-md text-sm hover:bg-gray-3 transition-all font-bold"
                       >
                         Batal
@@ -373,35 +468,99 @@ const AdminShipping = () => {
                       </div>
 
                       {order.tracking_number && (
-                        <a
-                          href={getCourierTrackingUrl(
-                            order.courier,
-                            order.tracking_number
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 bg-blue/10 text-blue px-3 py-2 rounded-md text-xs font-bold hover:bg-blue hover:text-white transition-all border border-blue/20"
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                            <polyline points="15 3 21 3 21 9" />
-                            <line x1="10" y1="14" x2="21" y2="3" />
-                          </svg>
-                          Cek di Web Resmi
-                        </a>
+                        <>
+                          <button
+                            type="button"
+                            disabled={loadingTrackingId === order.id}
+                            onClick={() =>
+                              handleTrackOrder(
+                                order.id,
+                                order.courier || order.shipping_method,
+                                order.tracking_number,
+                                order.shipping_address?.phone
+                              )
+                            }
+                            className="inline-flex items-center gap-2 bg-blue text-white px-3 py-2 rounded-md text-xs font-bold hover:bg-blue-dark transition-all disabled:opacity-50"
+                          >
+                            {loadingTrackingId === order.id
+                              ? "Melacak..."
+                              : "Lacak API Kurir"}
+                          </button>
+                          <a
+                            href={getCourierTrackingUrl(
+                              order.courier || order.shipping_method,
+                              order.tracking_number
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 bg-blue/10 text-blue px-3 py-2 rounded-md text-xs font-bold hover:bg-blue hover:text-white transition-all border border-blue/20"
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                              <polyline points="15 3 21 3 21 9" />
+                              <line x1="10" y1="14" x2="21" y2="3" />
+                            </svg>
+                            Cek di Web Resmi
+                          </a>
+                        </>
                       )}
 
                       <button
                         onClick={() => {
                           setEditingResi(order.id);
                           setResiValue(order.tracking_number || "");
-                          setCourierValue(order.courier || "JNE");
+                          setCourierValue(
+                            COURIER_OPTIONS.find((c) =>
+                              String(order.courier || "")
+                                .toLowerCase()
+                                .includes(c.toLowerCase())
+                            ) || "JNE"
+                          );
+                          setPreviewTracking(null);
                         }}
                         className="text-blue text-sm font-bold hover:underline ml-auto md:ml-0"
                       >
                         {order.tracking_number ? "Ubah Resi" : "+ Input Resi"}
                       </button>
                     </div>
+
+                    {trackingResultsById[order.id] && (
+                      <div className="mt-3 rounded-xl bg-gray-1 border border-gray-2 p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-dark">
+                            {trackingResultsById[order.id].liveAvailable
+                              ? `Status: ${trackingResultsById[order.id].status || "Tersedia"}`
+                              : "Hasil Cek API Kurir"}
+                          </span>
+                          <a
+                            href={trackingResultsById[order.id].officialUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] font-bold text-blue hover:underline"
+                          >
+                            Buka Web Resmi →
+                          </a>
+                        </div>
+                        {trackingResultsById[order.id].history.length > 0 ? (
+                          <div className="space-y-1.5 max-h-[160px] overflow-y-auto">
+                            {trackingResultsById[order.id].history.map((h, idx) => (
+                              <div key={idx} className="text-[11px] border-l-2 border-blue/40 pl-2">
+                                <p className="font-semibold text-dark">{h.desc}</p>
+                                <p className="text-[10px] text-dark-4">
+                                  {h.date}{h.location ? ` · ${h.location}` : ""}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          trackingResultsById[order.id].message && (
+                            <p className="text-[11px] text-dark-4 leading-snug">
+                              {trackingResultsById[order.id].message}
+                            </p>
+                          )
+                        )}
+                      </div>
+                    )}
 
                     {/* Upload Bukti Resi (Foto) */}
                     <div className="mt-4 pt-4 border-t border-gray-2">

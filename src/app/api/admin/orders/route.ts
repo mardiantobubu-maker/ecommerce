@@ -27,26 +27,50 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const { id, status, cancellation_note } = await request.json();
-    console.log("Updating order:", id, "to status:", status, "with note:", cancellation_note);
+    const {
+      id,
+      status,
+      cancellation_note,
+      tracking_number,
+      courier,
+      shipping_method,
+    } = await request.json();
 
-    if (!id || !status) {
-      return NextResponse.json({ error: "ID and status are required" }, { status: 400 });
+    if (!id || (!status && tracking_number === undefined && courier === undefined)) {
+      return NextResponse.json(
+        { error: "ID dan status atau data pengiriman wajib diisi" },
+        { status: 400 }
+      );
     }
 
-    // Get order data to get user_id for notification
-    const { data: orderData } = await supabaseAdmin.from('orders').select('user_id').eq('id', id).single();
+    // Get existing order data for notification context
+    const { data: orderData } = await supabaseAdmin
+      .from('orders')
+      .select('user_id, status, courier, tracking_number')
+      .eq('id', id)
+      .single();
 
-    const updateData: any = { status };
-    if (status === 'canceled') {
+    const effectiveStatus = status || orderData?.status || 'shipping';
+    const updateData: any = { status: effectiveStatus };
+
+    if (effectiveStatus === 'canceled') {
       updateData.cancellation_note = cancellation_note || null;
+    }
+    if (tracking_number !== undefined) {
+      updateData.tracking_number = String(tracking_number || "").trim() || null;
+    }
+    if (courier !== undefined) {
+      updateData.courier = String(courier || "").trim() || null;
+    }
+    if (shipping_method !== undefined) {
+      updateData.shipping_method = String(shipping_method || "").trim() || null;
     }
 
     const { data, error } = await supabaseAdmin
       .from('orders')
       .update(updateData)
       .eq('id', id)
-      .select();
+      .select('*, profiles!user_id(full_name, company_name, whatsapp)');
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
@@ -54,31 +78,37 @@ export async function PATCH(request: Request) {
 
     // Send notification if user_id exists
     if (orderData?.user_id) {
-       const statusText = status === 'delivered' ? 'Selesai' : 
-                         status === 'shipping' ? 'Sedang Dikirim' :
-                         status === 'processing' ? 'Sedang Diproses' : 
-                         status === 'pending' ? 'Belum Bayar' : 
-                         status === 'canceled' ? 'Batal' : status;
+      const statusText = effectiveStatus === 'delivered' ? 'Selesai' :
+        effectiveStatus === 'shipping' ? 'Sedang Dikirim' :
+        effectiveStatus === 'processing' ? 'Sedang Diproses' :
+        effectiveStatus === 'pending' ? 'Belum Bayar' :
+        effectiveStatus === 'canceled' ? 'Batal' : effectiveStatus;
 
-       let notificationMessage = `Status pesanan Anda telah diperbarui menjadi: ${statusText.toUpperCase()}.`;
-       if (status === 'canceled' && cancellation_note) {
-         notificationMessage = `Pesanan Anda DIBATALKAN. Alasan: ${cancellation_note}`;
-       }
+      let notificationMessage = `Status pesanan Anda telah diperbarui menjadi: ${statusText.toUpperCase()}.`;
+      let notificationLink = `/my-account?tab=orders&id=${id}`;
 
-       await supabaseAdmin.from('notifications').insert([
-         {
-           user_id: orderData.user_id,
-           type: 'order',
-           title: `Update Pesanan #${id.slice(-6).toUpperCase()}`,
-           message: notificationMessage,
-           link: `/my-account?tab=orders&id=${id}`,
-           status: statusText
-         }
-       ]);
+      if (tracking_number) {
+        const courierName = updateData.courier || orderData.courier || "Kurir";
+        notificationMessage = `Pesanan Anda sedang dikirim melalui ${courierName} dengan nomor resi: ${updateData.tracking_number}.`;
+        notificationLink = `/tracking?id=${id}`;
+      } else if (effectiveStatus === 'canceled' && cancellation_note) {
+        notificationMessage = `Pesanan Anda DIBATALKAN. Alasan: ${cancellation_note}`;
+      }
+
+      await supabaseAdmin.from('notifications').insert([
+        {
+          user_id: orderData.user_id,
+          type: 'order',
+          title: `Update Pesanan #${id.slice(-6).toUpperCase()}`,
+          message: notificationMessage,
+          link: notificationLink,
+          status: statusText
+        }
+      ]);
     }
 
     return NextResponse.json(data[0]);
-  } catch (err) {
+  } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 }
@@ -97,16 +127,24 @@ export async function DELETE(request: Request) {
     }
 
     const { error } = await supabaseAdmin
+      .from('order_returns')
+      .delete()
+      .eq('order_id', id);
+    if (error && error.code !== '42P01' && error.code !== 'PGRST205') {
+      console.warn("Cleanup order_returns warning:", error.message);
+    }
+
+    const { error: deleteErr } = await supabaseAdmin
       .from('orders')
       .delete()
       .eq('id', id);
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (deleteErr) {
+      return NextResponse.json({ error: deleteErr.message }, { status: 500 });
     }
 
     return NextResponse.json({ success: true });
-  } catch (err) {
+  } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

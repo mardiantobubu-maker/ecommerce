@@ -18,6 +18,7 @@ export type Product = {
   rating?: number;
   kodiPrice?: number;    // Harga per kodi (jika tidak ada, dihitung: discountedPrice × 20)
   minKodi?: number;      // Minimum order dalam kodi (default: 1)
+  weight?: number;       // Berat per 1 unit (gram)
   specifications?: {
     [key: string]: string;
   };

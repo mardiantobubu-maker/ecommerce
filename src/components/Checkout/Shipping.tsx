@@ -98,8 +98,7 @@ const Shipping = ({ onChange, isOpen, setIsOpen }: ShippingProps) => {
         const { latitude, longitude } = position.coords;
         try {
           const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1&accept-language=id`,
-            { headers: { "Accept-Language": "id" } }
+            `/api/geocode?lat=${latitude}&lon=${longitude}`
           );
           const data = await res.json();
           const addr = data.address || {};

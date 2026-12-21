@@ -255,12 +255,20 @@ async function trackViaBiteship(
 async function trackViaRajaOngkir(
   courierCode: string,
   awb: string,
-  apiKey: string
+  apiKey: string,
+  lastPhoneNumber?: string
 ): Promise<ProviderOutcome> {
   if (!courierCode) return { kind: "error" };
-  const url = `https://rajaongkir.komerce.id/api/v1/track/waybill?awb=${encodeURIComponent(
-    awb
-  )}&courier=${encodeURIComponent(courierCode)}`;
+  const phoneDigits = String(lastPhoneNumber || "").replace(/\D/g, "");
+  const last5Digits = phoneDigits.length >= 5 ? phoneDigits.slice(-5) : "";
+  const query = new URLSearchParams({
+    awb,
+    courier: courierCode,
+  });
+  if (last5Digits) {
+    query.set("last_phone_number", last5Digits);
+  }
+  const url = `https://rajaongkir.komerce.id/api/v1/track/waybill?${query.toString()}`;
 
   const res = await fetch(url, {
     method: "POST",
@@ -312,7 +320,8 @@ async function trackViaRajaOngkir(
 
 export async function trackWaybill(
   courier: string | null | undefined,
-  awb: string
+  awb: string,
+  options?: { lastPhoneNumber?: string }
 ): Promise<CourierTrackingResult> {
   const cleanAwb = awb.trim();
   const cleanCourier = String(courier || "").trim();
@@ -347,7 +356,7 @@ export async function trackWaybill(
       ...base,
       verificationStatus: "no_api_key",
       message:
-        "Tracking otomatis API kurir belum aktif (tambahkan BINDERBYTE_API_KEY, BITESHIP_API_KEY, atau RAJAONGKIR_API_KEY). Gunakan tombol web resmi kurir untuk melacak.",
+        "Tracking otomatis RajaOngkir (Komerce) belum aktif. Tambahkan RAJAONGKIR_API_KEY di environment variable, atau gunakan tombol web resmi kurir untuk melacak.",
     };
   }
 
@@ -364,6 +373,20 @@ export async function trackWaybill(
   let sawProviderError = false;
 
   try {
+    if (rajaongkirKey) {
+      const outcome = await trackViaRajaOngkir(
+        courierCode,
+        cleanAwb,
+        rajaongkirKey,
+        options?.lastPhoneNumber
+      );
+      if (outcome.kind === "found") {
+        return { ...base, ...outcome.data, verificationStatus: "verified" };
+      }
+      if (outcome.kind === "not_found") sawNotFound = true;
+      if (outcome.kind === "error") sawProviderError = true;
+    }
+
     if (binderbyteKey) {
       const outcome = await trackViaBinderbyte(
         courierCode,
@@ -382,19 +405,6 @@ export async function trackWaybill(
         courierCode,
         cleanAwb,
         biteshipKey
-      );
-      if (outcome.kind === "found") {
-        return { ...base, ...outcome.data, verificationStatus: "verified" };
-      }
-      if (outcome.kind === "not_found") sawNotFound = true;
-      if (outcome.kind === "error") sawProviderError = true;
-    }
-
-    if (rajaongkirKey) {
-      const outcome = await trackViaRajaOngkir(
-        courierCode,
-        cleanAwb,
-        rajaongkirKey
       );
       if (outcome.kind === "found") {
         return { ...base, ...outcome.data, verificationStatus: "verified" };

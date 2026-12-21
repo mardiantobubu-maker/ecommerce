@@ -22,12 +22,13 @@ import PreLoader, { Spinner } from "../Common/PreLoader";
 import Skeleton from "../Common/Skeleton";
 import CameraProofCapture from "../Orders/CameraProofCapture";
 import { useCartSync } from "@/hooks/useCartSync";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
 const Checkout = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const cartItems = useAppSelector((state) => state.cartReducer.items);
-  const { clearAllCartSupabase } = useCartSync();
+  const { clearAllCartSupabase, performGlobalSync, hydrateLocalCartImages } = useCartSync();
   const totalPrice = useSelector(selectTotalPrice);
   const subtotal = useSelector(selectCartSubtotal);
   const totalKodi = useAppSelector(selectTotalKodi);
@@ -52,6 +53,7 @@ const Checkout = () => {
   const [shippingAddress, setShippingAddress] = useState<any>(null);
   const [shippingMethod, setShippingMethod] = useState("free");
   const [courier, setCourier] = useState("Ambil di Toko");
+  const [shippingService, setShippingService] = useState("");
   const [shippingCost, setShippingCost] = useState(0);
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [mouUrl, setMouUrl] = useState("");
@@ -160,6 +162,16 @@ const Checkout = () => {
     };
   }, [router]);
 
+  // Ensure cart items have latest product weight & images from DB before shipping cost calculation
+  useEffect(() => {
+    if (loading) return;
+    if (user) {
+      performGlobalSync();
+    } else {
+      hydrateLocalCartImages();
+    }
+  }, [loading, user, performGlobalSync, hydrateLocalCartImages]);
+
   const handleUploadMou = async (file: Blob) => {
     setUploadingMou(true);
     const toastId = toast.loading("Mengunggah foto dokumen MOU...");
@@ -262,6 +274,17 @@ const Checkout = () => {
         return;
       }
 
+      const normalizedOrderItems = cartItems.map((item) => ({
+        ...item,
+        weight: resolveProductUnitWeightGrams(item.weight),
+      }));
+      const formattedCourier =
+        shippingMethod === "free"
+          ? "Ambil di Toko"
+          : shippingService
+          ? `${courier} (${shippingService})`
+          : courier;
+
       const { data: orderData, error: orderError } = await supabase
         .from('orders')
         .insert([
@@ -269,7 +292,7 @@ const Checkout = () => {
             user_id: user.id,
             status: 'pending',
             total_amount: finalPrice,
-            items: cartItems,
+            items: normalizedOrderItems,
             notes: notes,
             payment_method: paymentMethod,
             shipping_method: shippingMethod,
@@ -280,7 +303,7 @@ const Checkout = () => {
             payment_proof: paymentMethod === 'invoice' ? mouUrl : null,
             dp_option: isBooking ? dpOption : null,
             dp_amount: isBooking ? (dpAmount || Math.round(finalPrice * 0.5)) : null,
-            courier: courier,
+            courier: formattedCourier,
           }
         ])
         .select()
@@ -289,6 +312,15 @@ const Checkout = () => {
       if (orderError) {
         console.error("Order insertion error details:", orderError);
         throw orderError;
+      }
+
+      if (orderData?.id) {
+        fetch("/api/orders/notify-admin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId: orderData.id }),
+          keepalive: true,
+        }).catch(() => {});
       }
 
       // 3. Tambahkan Notifikasi untuk User
@@ -433,14 +465,16 @@ const Checkout = () => {
                 <ShippingMethod 
                   isBooking={isBooking}
                   totalWeight={totalWeight}
+                  items={cartItems}
                   destination={shippingAddress}
-                  onShippingChange={(method, cost, courierLabel) => {
+                  onShippingChange={(method, cost, courierLabel, service) => {
                     setShippingMethod(method);
                     setShippingCost(cost);
                     setCourier(courierLabel);
+                    setShippingService(service || "");
                     if (method === "free") {
                       setPaymentMethod("cash");
-                    } else if (method === "jne" || method === "jnt") {
+                    } else if (paymentMethod === "cash") {
                       setPaymentMethod("bank");
                     }
                   }} 
@@ -578,7 +612,14 @@ const Checkout = () => {
                       <div>
                         <p className="text-dark">Biaya Pengiriman</p>
                         <p className="text-xs text-dark-4">
-                          {shippingMethod === "free" ? "Ambil di Toko" : shippingMethod === "jne" ? "JNE Reguler" : shippingMethod === "jnt" ? "J&T Express" : shippingMethod === "sicepat" ? "SiCepat REG" : shippingMethod === "anteraja" ? "Anteraja Reguler" : "Ekspedisi"}
+                          {shippingMethod === "free"
+                            ? "Ambil di Toko"
+                            : shippingService
+                            ? `${courier} (${shippingService})`
+                            : courier || "Ekspedisi"}
+                          {totalWeight > 0 && shippingMethod !== "free"
+                            ? ` · ${Math.max(1, Math.ceil(totalWeight / 1000))} Kg`
+                            : ""}
                         </p>
                       </div>
                       <div>

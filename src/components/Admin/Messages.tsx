@@ -27,10 +27,10 @@ const AdminMessages = () => {
 
   useEffect(() => {
     let isMounted = true;
-    const fetchMessagesSafe = async () => {
-      setLoading(true);
+    const fetchMessagesSafe = async (isSilent = false) => {
+      if (!isSilent) setLoading(true);
       try {
-        const response = await fetch('/api/admin/messages');
+        const response = await fetch('/api/admin/messages', { cache: 'no-store' });
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.error || "Gagal mengambil pesan");
@@ -38,13 +38,24 @@ const AdminMessages = () => {
         const data = await response.json();
         if (isMounted) setMessages(data || []);
       } catch (err: any) {
-        if (isMounted) toast.error(translateError(err.message));
+        if (!isSilent && isMounted) toast.error(translateError(err.message));
       } finally {
-        if (isMounted) setLoading(false);
+        if (!isSilent && isMounted) setLoading(false);
       }
     };
     fetchMessagesSafe();
-    return () => { isMounted = false; };
+    const handleMessagesUpdated = () => {
+      if (isMounted) fetchMessagesSafe(true);
+    };
+    window.addEventListener("admin:messages-updated", handleMessagesUpdated);
+    const pollTimer = setInterval(() => {
+      if (isMounted) fetchMessagesSafe(true);
+    }, 15000);
+    return () => {
+      isMounted = false;
+      clearInterval(pollTimer);
+      window.removeEventListener("admin:messages-updated", handleMessagesUpdated);
+    };
   }, []);
 
   const handleDelete = async (id: any) => {

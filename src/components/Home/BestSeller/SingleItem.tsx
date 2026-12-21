@@ -12,6 +12,7 @@ import { updateproductDetails } from "@/redux/features/product-details";
 import { calculateKodiPrice, formatRupiah } from "@/utils/kodiPricing";
 import { normalizeImageSrc } from "@/lib/image-url";
 import { getProductPath } from "@/lib/product-url";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
 const SingleItem = ({ item, priority = false }: { item: Product; priority?: boolean }) => {
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -46,6 +47,7 @@ const SingleItem = ({ item, priority = false }: { item: Product; priority?: bool
     dispatch(
       addItemToCart({
         ...item,
+        weight: resolveProductUnitWeightGrams(item.weight),
         quantity: 20,
       })
     );

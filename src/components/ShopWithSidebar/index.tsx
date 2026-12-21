@@ -23,6 +23,7 @@ import {
   normalizeCategoryKey,
   type CategoryLandingConfig,
 } from "@/lib/category-landing";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 const CATEGORY_ORDER = CATEGORIES;
 
 const ShopWithSidebar = ({
@@ -81,6 +82,7 @@ const ShopWithSidebar = ({
           },
           discountedPrice: displayPrice,
           price: normalPrice,
+          weight: resolveProductUnitWeightGrams(item.weight),
           // Parse string fields into arrays for robust filtering
           colors: typeof item.colors === 'string' ? item.colors.split(/[;,]/).map((s: string) => s.trim()).filter(Boolean) : (Array.isArray(item.colors) ? item.colors : []),
           sizes: typeof item.sizes === 'string' ? item.sizes.split(/[;,]/).map((s: string) => s.trim()).filter(Boolean) : (Array.isArray(item.sizes) ? item.sizes : []),
@@ -142,6 +144,7 @@ const ShopWithSidebar = ({
               },
               discountedPrice: displayPrice,
               price: normalPrice,
+              weight: resolveProductUnitWeightGrams(item.weight),
               colors: typeof item.colors === 'string' ? item.colors.split(/[;,]/).map((s: string) => s.trim()).filter(Boolean) : (Array.isArray(item.colors) ? item.colors : []),
               sizes: typeof item.sizes === 'string' ? item.sizes.split(/[;,]/).map((s: string) => s.trim()).filter(Boolean) : (Array.isArray(item.sizes) ? item.sizes : []),
               sleeves: typeof item.sleeves === 'string' ? item.sleeves.split(/[;,]/).map((s: string) => s.trim()).filter(Boolean) : (Array.isArray(item.sleeves) ? item.sleeves : []),

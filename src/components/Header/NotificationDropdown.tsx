@@ -88,22 +88,152 @@ const NotificationDropdown = () => {
     fetchNotifications();
 
     let notificationChannel: ReturnType<typeof supabase.channel> | null = null;
+    let promoChannel: ReturnType<typeof supabase.channel> | null = null;
     let adminChannel: ReturnType<typeof supabase.channel> | null = null;
+    let adminBroadcastOrderChannel: ReturnType<typeof supabase.channel> | null = null;
+    let adminMessageChannel: ReturnType<typeof supabase.channel> | null = null;
+    let adminBroadcastMessageChannel: ReturnType<typeof supabase.channel> | null = null;
     let isMounted = true;
+
+    const cleanupAdminChannels = () => {
+      if (adminChannel) {
+        supabase.removeChannel(adminChannel);
+        adminChannel = null;
+      }
+      if (adminBroadcastOrderChannel) {
+        supabase.removeChannel(adminBroadcastOrderChannel);
+        adminBroadcastOrderChannel = null;
+      }
+      if (adminMessageChannel) {
+        supabase.removeChannel(adminMessageChannel);
+        adminMessageChannel = null;
+      }
+      if (adminBroadcastMessageChannel) {
+        supabase.removeChannel(adminBroadcastMessageChannel);
+        adminBroadcastMessageChannel = null;
+      }
+    };
+
+    const setupAdminChannels = () => {
+      cleanupAdminChannels();
+      const isAdmin = localStorage.getItem("isAdminLoggedIn") === "true";
+      if (!isMounted || !isAdmin) return;
+
+      const isOnAdminDashboard = () =>
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/seragamsekolah-admin");
+
+      adminChannel = supabase
+        .channel("admin_orders_realtime")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (payload) => {
+          const newOrder = payload.new as any;
+          triggerWiggle();
+          if (!isOnAdminDashboard()) {
+            playNotificationSound();
+            showNotificationToast(
+              "Transaksi Baru!",
+              `Pesanan baru senilai Rp${Number(newOrder.total_amount || 0).toLocaleString("id-ID")}`,
+              "green",
+              "/seragamsekolah-admin?tab=orders"
+            );
+          }
+        })
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders" }, (payload) => {
+          const newOrder = payload.new as any;
+          const oldOrder = payload.old as any;
+
+          // Detect if payment_proof was just added
+          if (isMounted && newOrder.payment_proof && (!oldOrder.payment_proof || oldOrder.payment_proof === null)) {
+            triggerWiggle();
+            playNotificationSound();
+            showNotificationToast(
+              "Bukti Pembayaran!",
+              `Pelanggan mengunggah bukti transfer untuk pesanan #${newOrder.id.toString().slice(-6).toUpperCase()}`,
+              "blue",
+              "/seragamsekolah-admin?tab=orders"
+            );
+          }
+        })
+        .subscribe();
+
+      adminBroadcastOrderChannel = supabase
+        .channel("admin_header_order_alerts")
+        .on("broadcast", { event: "new_order" }, (msg) => {
+          if (!isMounted) return;
+          const newOrder = msg?.payload as any;
+          triggerWiggle();
+          if (!isOnAdminDashboard()) {
+            playNotificationSound();
+            const amount = Number(newOrder?.total_amount || 0).toLocaleString("id-ID");
+            const customer = newOrder?.customer_name ? ` dari ${newOrder.customer_name}` : "";
+            showNotificationToast(
+              "Pesanan Baru Masuk!",
+              `Pesanan baru${customer} senilai Rp${amount}`,
+              "green",
+              "/seragamsekolah-admin?tab=orders"
+            );
+          }
+        })
+        .subscribe();
+
+      adminMessageChannel = supabase
+        .channel("admin_messages_realtime")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "contacts" }, (payload) => {
+          const newMsg = payload.new as any;
+          if (
+            typeof newMsg?.subject === "string" &&
+            newMsg.subject.toLowerCase().startsWith("[retur")
+          ) {
+            return;
+          }
+          triggerWiggle();
+          if (!isOnAdminDashboard()) {
+            playNotificationSound();
+            showNotificationToast(
+              "Pesan Baru!",
+              `${newMsg.first_name}: ${newMsg.subject || "Pesan Masuk"}`,
+              "blue",
+              "/seragamsekolah-admin?tab=messages"
+            );
+          }
+        })
+        .subscribe();
+
+      adminBroadcastMessageChannel = supabase
+        .channel("admin_header_message_alerts")
+        .on("broadcast", { event: "new_message" }, (msg) => {
+          if (!isMounted) return;
+          const newMsg = msg?.payload as any;
+          triggerWiggle();
+          if (!isOnAdminDashboard()) {
+            playNotificationSound();
+            showNotificationToast(
+              "Pesan Baru!",
+              `${newMsg?.first_name || "Pelanggan"}: ${newMsg?.subject || "Pesan Masuk"}`,
+              "blue",
+              "/seragamsekolah-admin?tab=messages"
+            );
+          }
+        })
+        .subscribe();
+    };
 
     // Setup Realtime Subscription
     const setupSubscriptions = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      const isAdmin = localStorage.getItem("isAdminLoggedIn") === "true";
 
       if (isMounted) {
-        // Clean up any existing channels
+        // Clean up any existing header channels
         const existingChannels = supabase.getChannels();
         existingChannels.forEach((ch) => {
-          if (ch.topic.includes('user_notifications_') || 
-              ch.topic === 'realtime:admin_orders_realtime' ||
-              ch.topic === 'realtime:admin_messages_realtime' ||
-              ch.topic === 'promotions_global') {
+          if (
+            ch.topic.includes("user_notifications_") ||
+            ch.topic === "realtime:admin_orders_realtime" ||
+            ch.topic === "realtime:admin_header_order_alerts" ||
+            ch.topic === "realtime:admin_messages_realtime" ||
+            ch.topic === "realtime:admin_header_message_alerts" ||
+            ch.topic === "realtime:promotions_global"
+          ) {
             supabase.removeChannel(ch);
           }
         });
@@ -113,39 +243,51 @@ const NotificationDropdown = () => {
           notificationChannel = supabase
             .channel(`user_notifications_${user.id}`)
             .on(
-              'postgres_changes',
+              "postgres_changes",
               {
-                event: 'INSERT',
-                schema: 'public',
-                table: 'notifications',
+                event: "INSERT",
+                schema: "public",
+                table: "notifications",
                 filter: `user_id=eq.${user.id}`,
               },
               (payload) => {
                 const newNotif = payload.new as any;
                 const title = newNotif.title?.toLowerCase() || "";
                 const message = newNotif.message?.toLowerCase() || "";
-                const isOrder = newNotif.type === 'order' || 
-                                title.includes('pesanan') || title.includes('transaksi') || title.includes('bayar') ||
-                                message.includes('pesanan') || message.includes('transaksi') || message.includes('bayar');
+                const isOrder =
+                  newNotif.type === "order" ||
+                  title.includes("pesanan") ||
+                  title.includes("transaksi") ||
+                  title.includes("bayar") ||
+                  message.includes("pesanan") ||
+                  message.includes("transaksi") ||
+                  message.includes("bayar");
                 const orderId = newNotif.order_id || newNotif.metadata?.order_id;
-                const targetLink = isOrder ? (orderId ? `/transactions?id=${orderId}` : '/transactions') : (newNotif.link || '/shop');
+                const targetLink = isOrder
+                  ? orderId
+                    ? `/transactions?id=${orderId}`
+                    : "/transactions"
+                  : newNotif.link || "/shop";
 
                 if (isMounted) {
-                  setNotifications(prev => {
-                    if (prev.some(n => n.id === newNotif.id)) return prev;
-                    return [{
-                      ...newNotif,
-                      type: isOrder ? 'order' : 'promo',
-                      isRead: newNotif.is_read,
-                      time: "Baru saja",
-                      link: targetLink
-                    }, ...prev];
+                  setNotifications((prev) => {
+                    if (prev.some((n) => n.id === newNotif.id)) return prev;
+                    return [
+                      {
+                        ...newNotif,
+                        type: isOrder ? "order" : "promo",
+                        isRead: newNotif.is_read,
+                        time: "Baru saja",
+                        link: targetLink,
+                      },
+                      ...prev,
+                    ];
                   });
                   // Tambah 1 ke badge count
-                  if (!newNotif.is_read) setUnreadCount(prev => prev + 1);
+                  if (!newNotif.is_read) setUnreadCount((prev) => prev + 1);
                   triggerWiggle();
                   playNotificationSound();
-                  showNotificationToast(newNotif.title, newNotif.message, 'blue', targetLink);
+                  showNotificationToast(newNotif.title, newNotif.message, "blue", targetLink);
                 }
               }
             )
@@ -153,60 +295,35 @@ const NotificationDropdown = () => {
         }
 
         // 2. Global Promotions Broadcast (Instant for everyone)
-        const promoChannel = supabase.channel('promotions_global')
-          .on('broadcast', { event: 'new_promo' }, (payload) => {
+        promoChannel = supabase
+          .channel("promotions_global")
+          .on("broadcast", { event: "new_promo" }, (payload) => {
             if (isMounted) {
               const { title, message } = payload.payload;
               triggerWiggle();
               playNotificationSound();
-              showNotificationToast(title, message, 'orange');
-              
+              showNotificationToast(title, message, "orange");
+
               // Also add to local state if applicable
-              setNotifications(prev => [{
-                id: Date.now().toString(),
-                type: 'promo',
-                title,
-                message,
-                time: "Baru saja",
-                isRead: false,
-                link: "/shop",
-                created_at: new Date().toISOString()
-              }, ...prev]);
+              setNotifications((prev) => [
+                {
+                  id: Date.now().toString(),
+                  type: "promo",
+                  title,
+                  message,
+                  time: "Baru saja",
+                  isRead: false,
+                  link: "/shop",
+                  created_at: new Date().toISOString(),
+                },
+                ...prev,
+              ]);
             }
           })
           .subscribe();
 
         // 3. Admin Realtime (Orders & Messages)
-        if (isAdmin) {
-          adminChannel = supabase.channel('admin_orders_realtime')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => {
-              const newOrder = payload.new as any;
-              triggerWiggle();
-              playNotificationSound();
-              showNotificationToast("Transaksi Baru!", `Pesanan baru senilai Rp${newOrder.total_amount.toLocaleString('id-ID')}`, 'green', '/seragamsekolah-admin');
-            })
-            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, (payload) => {
-              const newOrder = payload.new as any;
-              const oldOrder = payload.old as any;
-              
-              // Detect if payment_proof was just added
-              if (isMounted && newOrder.payment_proof && (!oldOrder.payment_proof || oldOrder.payment_proof === null)) {
-                triggerWiggle();
-                playNotificationSound();
-                showNotificationToast("Bukti Pembayaran!", `Pelanggan mengunggah bukti transfer untuk pesanan #${newOrder.id.toString().slice(-6).toUpperCase()}`, 'blue', '/seragamsekolah-admin');
-              }
-            })
-            .subscribe();
-
-          const messageChannel = supabase.channel('admin_messages_realtime')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'contacts' }, (payload) => {
-              const newMsg = payload.new as any;
-              triggerWiggle();
-              playNotificationSound();
-              showNotificationToast("Pesan Baru!", `${newMsg.first_name}: ${newMsg.subject || "Pesan Masuk"}`, 'blue', '/seragamsekolah-admin');
-            })
-            .subscribe();
-        }
+        setupAdminChannels();
       }
     };
 
@@ -242,6 +359,7 @@ const NotificationDropdown = () => {
     };
 
     setupSubscriptions();
+    window.addEventListener("admin:auth-changed", setupAdminChannels);
 
     const pollInterval = setInterval(() => {
       if (isMounted) fetchNotifications();
@@ -250,8 +368,10 @@ const NotificationDropdown = () => {
     return () => {
       isMounted = false;
       clearInterval(pollInterval);
+      window.removeEventListener("admin:auth-changed", setupAdminChannels);
       if (notificationChannel) supabase.removeChannel(notificationChannel);
-      if (adminChannel) supabase.removeChannel(adminChannel);
+      if (promoChannel) supabase.removeChannel(promoChannel);
+      cleanupAdminChannels();
     };
   }, []);
 

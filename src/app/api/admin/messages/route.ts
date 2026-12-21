@@ -33,12 +33,41 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Data tidak lengkap" }, { status: 400 });
     }
 
-    const { error } = await supabaseAdmin
+    const { data: insertedMsg, error } = await supabaseAdmin
       .from('contacts')
-      .insert([{ first_name, last_name, subject: subject || '', phone: phone || '', message }]);
+      .insert([{ first_name, last_name, subject: subject || '', phone: phone || '', message }])
+      .select('id, first_name, last_name, subject, created_at')
+      .maybeSingle();
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (supabaseUrl && serviceKey && insertedMsg) {
+      await fetch(`${supabaseUrl}/realtime/v1/api/broadcast`, {
+        method: 'POST',
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages: [
+            {
+              topic: 'admin_message_alerts',
+              event: 'new_message',
+              payload: insertedMsg,
+            },
+            {
+              topic: 'admin_header_message_alerts',
+              event: 'new_message',
+              payload: insertedMsg,
+            },
+          ],
+        }),
+      }).catch(() => {});
     }
 
     return NextResponse.json({ success: true });

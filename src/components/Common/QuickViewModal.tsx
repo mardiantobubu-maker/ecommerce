@@ -17,6 +17,8 @@ import { useWishlistSync } from "@/hooks/useWishlistSync";
 import { useCartSync } from "@/hooks/useCartSync";
 import { getProductPath } from "@/lib/product-url";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { normalizeImageSrc } from "@/lib/image-url";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
 const QuickViewModal = () => {
   const { isModalOpen, closeModal } = useModalContext();
@@ -50,14 +52,16 @@ const QuickViewModal = () => {
         }, [] as string[])
       : [];
 
-  // preview modal
   const handlePreviewSlider = () => {
-    // Ensure product has imgs structure for PreviewSlider
+    const fallbackImg = normalizeImageSrc(
+      product?.image_url,
+      "/images/products/terbaru-seragam-sd.png"
+    );
     const previewData = {
       ...product,
       imgs: product?.imgs || {
-        thumbnails: [product?.image_url || "/images/products/seragam-smp.png"],
-        previews: [product?.image_url || "/images/products/seragam-smp.png"]
+        thumbnails: [fallbackImg],
+        previews: [fallbackImg]
       }
     };
     dispatch(updateproductDetails(previewData));
@@ -66,13 +70,15 @@ const QuickViewModal = () => {
 
   // add to cart
   const handleAddToCart = async () => {
+    const unitWeight = resolveProductUnitWeightGrams(product?.weight);
     dispatch(
       addItemToCart({
         ...product,
+        weight: unitWeight,
         quantity,
       })
     );
-    await syncCartItemToSupabase({ ...product, quantity });
+    await syncCartItemToSupabase({ ...product, weight: unitWeight, quantity });
 
     closeModal();
   };

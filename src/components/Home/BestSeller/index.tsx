@@ -6,6 +6,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { Product } from "@/types/product";
 import ProductSkeleton from "@/components/Common/ProductSkeleton";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
 const BestSeller = ({ initialBestSellers }: { initialBestSellers?: Product[] }) => {
   const [products, setProducts] = useState<Product[]>(initialBestSellers || []);
@@ -46,7 +47,8 @@ const BestSeller = ({ initialBestSellers }: { initialBestSellers?: Product[] }) 
               previews: item.previews || [item.image_url]
             },
             discountedPrice: displayPrice,
-            price: normalPrice
+            price: normalPrice,
+            weight: resolveProductUnitWeightGrams(item.weight)
           };
         });
         if (isMounted) setProducts(mappedProducts);

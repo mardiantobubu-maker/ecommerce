@@ -7,6 +7,7 @@ import { useCartSync } from "@/hooks/useCartSync";
 import Image from "next/image";
 import { formatKodiSummary, calculateKodiPrice, formatRupiah, KODI_SIZE, MIN_ORDER_PCS } from "@/utils/kodiPricing";
 import { getProductPath } from "@/lib/product-url";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const SingleItem = ({ item }: { item: any }) => {
   const [showDetails, setShowDetails] = useState(false);
@@ -54,10 +55,10 @@ const SingleItem = ({ item }: { item: any }) => {
   const totalKodiDisplay = (totalQty / KODI_SIZE).toLocaleString("id-ID");
   const itemSubtotal = (item.discountedPrice || 0) * totalQty;
 
-  // Correct image logic for specific products
-  const displayImage = item.title.includes("SMP") 
-    ? "/images/products/seragam-smp.png" 
-    : (item.imgs?.thumbnails?.[0] || "/images/products/seragam-smp.png");
+  const displayImage = normalizeImageSrc(
+    item.image_url || item.image || item.imgs?.thumbnails?.[0] || item.imgs?.previews?.[0],
+    "/images/products/terbaru-seragam-sd.png"
+  );
 
   return (
     <div className="py-4 md:py-6 px-0 md:px-7.5 border-b border-gray-3 last:border-b-0 animate-fadeIn bg-white transition-colors">

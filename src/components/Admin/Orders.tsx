@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
-import { playNotificationChime } from "@/utils/notificationSound";
 import { translateError } from "@/lib/error-translator";
 
 const AdminOrders = () => {
@@ -89,6 +88,11 @@ const AdminOrders = () => {
       if (isMounted) fetchOrdersSafe(true);
     }, 10000);
 
+    const handleOrdersUpdated = () => {
+      if (isMounted) fetchOrdersSafe(true);
+    };
+    window.addEventListener("admin:orders-updated", handleOrdersUpdated);
+
     const channel = supabase
       .channel('admin_orders_realtime_v3') // Increment version to avoid collision
       .on(
@@ -101,21 +105,6 @@ const AdminOrders = () => {
         (payload) => {
           if (!isMounted) return;
           console.log("Realtime Order Update:", payload);
-          
-          if (payload.eventType === 'INSERT') {
-            toast.success("🔔 Pesanan Baru Masuk!", {
-              duration: 5000,
-              icon: '📦',
-              style: {
-                borderRadius: '10px',
-                background: '#3C50E0',
-                color: '#fff',
-                fontWeight: 'bold'
-              }
-            });
-            playNotificationChime(0.25);
-          }
-          
           fetchOrdersSafe(true);
         }
       )
@@ -124,6 +113,7 @@ const AdminOrders = () => {
     return () => {
       isMounted = false;
       clearInterval(pollInterval);
+      window.removeEventListener("admin:orders-updated", handleOrdersUpdated);
       supabase.removeChannel(channel);
     };
   }, []);

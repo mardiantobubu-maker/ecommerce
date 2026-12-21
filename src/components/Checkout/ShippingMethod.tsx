@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import type { ShippingServiceOption } from "@/lib/rajaongkir";
 
 interface ShippingOption {
   id: string;
@@ -7,6 +8,8 @@ interface ShippingOption {
   description: string;
   estimasi: string;
   price: number;
+  service?: string;
+  services?: ShippingServiceOption[];
   logo?: string;
   logoColor?: string;
 }
@@ -26,6 +29,7 @@ const SHIPPING_OPTIONS: ShippingOption[] = [
     description: "Estimasi 2-3 hari kerja.",
     estimasi: "2-3 hari",
     price: 20000,
+    service: "REG",
     logo: "JNE",
     logoColor: "bg-[#00529C]/5 border border-[#00529C]/30 text-[#00529C]",
   },
@@ -36,6 +40,7 @@ const SHIPPING_OPTIONS: ShippingOption[] = [
     description: "Estimasi 1-2 hari kerja.",
     estimasi: "1-2 hari",
     price: 18000,
+    service: "EZ",
     logo: "J&T",
     logoColor: "bg-[#ED1C24]/5 border border-[#ED1C24]/30 text-[#ED1C24]",
   },
@@ -46,6 +51,7 @@ const SHIPPING_OPTIONS: ShippingOption[] = [
     description: "Estimasi 2-3 hari kerja.",
     estimasi: "2-3 hari",
     price: 19000,
+    service: "REG",
     logo: "SiCepat",
     logoColor: "bg-[#F15A24]/5 border border-[#F15A24]/30 text-[#F15A24]",
   },
@@ -56,109 +62,256 @@ const SHIPPING_OPTIONS: ShippingOption[] = [
     description: "Estimasi 2-4 hari kerja.",
     estimasi: "2-4 hari",
     price: 17000,
+    service: "REG",
     logo: "Anteraja",
     logoColor: "bg-[#E91E63]/5 border border-[#E91E63]/30 text-[#E91E63]",
   },
 ];
 
 interface ShippingMethodProps {
-  onShippingChange?: (method: string, cost: number, courier: string) => void;
+  onShippingChange?: (
+    method: string,
+    cost: number,
+    courier: string,
+    service?: string
+  ) => void;
   isBooking?: boolean;
   totalWeight?: number; // in grams
+  items?: Array<{ id: number | string; quantity: number; weight?: number }>;
   destination?: {
-    kota: string;
-    provinsi: string;
+    kelurahan?: string;
+    kecamatan?: string;
+    kota?: string;
+    provinsi?: string;
+    kodePos?: string;
+    destinationId?: number | string;
   };
 }
 
-const ShippingMethod = ({ onShippingChange, isBooking = false, totalWeight = 1000, destination }: ShippingMethodProps) => {
+const ShippingMethod = ({
+  onShippingChange,
+  isBooking = false,
+  totalWeight = 1000,
+  items = [],
+  destination,
+}: ShippingMethodProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [shippingMethod, setShippingMethod] = useState("free");
+  const [selectedServiceByCourier, setSelectedServiceByCourier] = useState<
+    Record<string, string>
+  >({});
   const [isLoading, setIsLoading] = useState(false);
-  const [calculatedOptions, setCalculatedOptions] = useState<ShippingOption[]>(SHIPPING_OPTIONS);
+  const [rateSource, setRateSource] = useState<"rajaongkir" | "fallback" | null>(
+    null
+  );
+  const [resolvedRoute, setResolvedRoute] = useState<{
+    originLabel?: string;
+    destinationLabel?: string | null;
+  }>({});
+  const [calculatedOptions, setCalculatedOptions] =
+    useState<ShippingOption[]>(SHIPPING_OPTIONS);
+
+  const onShippingChangeRef = useRef(onShippingChange);
+  onShippingChangeRef.current = onShippingChange;
+
+  const shippingMethodRef = useRef(shippingMethod);
+  shippingMethodRef.current = shippingMethod;
+
+  const selectedServiceRef = useRef(selectedServiceByCourier);
+  selectedServiceRef.current = selectedServiceByCourier;
 
   // Filter options based on booking status
-  const visibleOptions = isBooking 
-    ? calculatedOptions.filter(opt => opt.id !== "free")
+  const visibleOptions = isBooking
+    ? calculatedOptions.filter((opt) => opt.id !== "free")
     : calculatedOptions;
 
-  // Real-time calculation logic (Simulating API JNE/J&T)
-  useEffect(() => {
-    if (!destination?.kota || !totalWeight || totalWeight <= 0) return;
+  const hasDestinationQuery = Boolean(
+    destination?.kota?.trim() ||
+      destination?.kodePos?.trim() ||
+      destination?.kecamatan?.trim()
+  );
 
-    const fetchShippingCosts = async () => {
+  // Fetch real shipping rates from RajaOngkir (Komerce) API via /api/shipping/cost
+  useEffect(() => {
+    if (!hasDestinationQuery || !totalWeight || totalWeight <= 0) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const weightInKg = Math.ceil(totalWeight / 1000);
-        
-        const updatedOptions = await Promise.all(SHIPPING_OPTIONS.map(async (opt) => {
+        const response = await fetch("/api/shipping/cost", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            destination,
+            weight: totalWeight,
+            items: items.map((i) => ({
+              id: i.id,
+              quantity: i.quantity,
+              weight: i.weight,
+            })),
+            couriers: ["jne", "jnt", "sicepat", "anteraja"],
+          }),
+        });
+
+        if (!response.ok) return;
+        const data = await response.json();
+        const apiOptions = data?.options || {};
+        const weightInKg = Math.max(1, Math.ceil(totalWeight / 1000));
+
+        setRateSource(data?.source === "rajaongkir" ? "rajaongkir" : "fallback");
+        setResolvedRoute({
+          originLabel: data?.originLabel,
+          destinationLabel: data?.destinationLabel,
+        });
+
+        const updatedOptions = SHIPPING_OPTIONS.map((opt) => {
           if (opt.id === "free") return opt;
+          const apiOpt = apiOptions[opt.id];
+          if (!apiOpt) return opt;
 
-          const response = await fetch("/api/shipping/cost", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              destination,
-              weight: totalWeight,
-              courier: opt.id
-            })
-          });
+          const availableServices: ShippingServiceOption[] = Array.isArray(
+            apiOpt.services
+          )
+            ? apiOpt.services
+            : [];
+          const chosenServiceKey = selectedServiceRef.current[opt.id];
+          const chosenService =
+            availableServices.find((s) => s.service === chosenServiceKey) ||
+            availableServices.find((s) => s.service === apiOpt.service) ||
+            availableServices[0];
 
-          if (response.ok) {
-            const data = await response.json();
-            return {
-              ...opt,
-              price: data.cost,
-              estimasi: data.estimasi,
-              description: weightInKg > 30 ? `🚚 Layanan Cargo ${opt.label}` : `Estimasi ${data.estimasi} kerja.`
-            };
-          }
-          return opt;
-        }));
+          const activePrice = chosenService?.cost ?? Number(apiOpt.cost || opt.price);
+          const activeEstimasi = chosenService?.etd || apiOpt.estimasi || opt.estimasi;
+          const activeServiceName =
+            chosenService?.service || apiOpt.service || opt.subLabel || "REG";
+
+          return {
+            ...opt,
+            price: activePrice,
+            estimasi: activeEstimasi,
+            service: activeServiceName,
+            subLabel: activeServiceName,
+            services: availableServices,
+            description:
+              chosenService?.description ||
+              (weightInKg > 30
+                ? `Layanan ${activeServiceName} (${activeEstimasi})`
+                : `Estimasi ${activeEstimasi} kerja.`),
+          };
+        });
 
         setCalculatedOptions(updatedOptions);
-        
-        // If courier was selected, update parent with new price
-        const currentSelected = updatedOptions.find(o => o.id === shippingMethod);
-        if (currentSelected && shippingMethod !== "free") {
-          onShippingChange?.(currentSelected.id, currentSelected.price, currentSelected.label);
-        }
-      } catch (error) {
-        console.error("Gagal mengambil data ongkir:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
 
-    fetchShippingCosts();
-  }, [destination?.kota, destination?.provinsi, totalWeight]);
+        const activeCourier = updatedOptions.find(
+          (o) => o.id === shippingMethodRef.current
+        );
+        if (activeCourier && activeCourier.id !== "free") {
+          onShippingChangeRef.current?.(
+            activeCourier.id,
+            activeCourier.price,
+            activeCourier.label,
+            activeCourier.service
+          );
+        }
+      } catch (error: any) {
+        if (error?.name !== "AbortError") {
+          console.error("Gagal mengambil data ongkir:", error);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    hasDestinationQuery,
+    destination?.kelurahan,
+    destination?.kecamatan,
+    destination?.kota,
+    destination?.provinsi,
+    destination?.kodePos,
+    destination?.destinationId,
+    totalWeight,
+    items,
+  ]);
 
   // Notify parent on mount with default value
   useEffect(() => {
-    onShippingChange?.("free", 0, "Ambil di Toko");
+    onShippingChangeRef.current?.("free", 0, "Ambil di Toko", "");
   }, []);
 
-  // Switch away from 'free' if it becomes restricted
+  // Switch away from 'free' if it becomes restricted (Pre-Order / Booking)
   useEffect(() => {
     if (isBooking && shippingMethod === "free") {
-      const firstCourier = SHIPPING_OPTIONS.find(opt => opt.id !== "free");
+      const firstCourier = calculatedOptions.find((opt) => opt.id !== "free");
       if (firstCourier) {
         setShippingMethod(firstCourier.id);
-        onShippingChange?.(firstCourier.id, firstCourier.price, firstCourier.label);
+        onShippingChangeRef.current?.(
+          firstCourier.id,
+          firstCourier.price,
+          firstCourier.label,
+          firstCourier.service
+        );
       }
     }
-  }, [isBooking]);
+  }, [isBooking, calculatedOptions, shippingMethod]);
 
   const handleSelect = (option: ShippingOption) => {
     setShippingMethod(option.id);
-    onShippingChange?.(option.id, option.price, option.label);
-    // Close accordion after selection
+    onShippingChangeRef.current?.(
+      option.id,
+      option.price,
+      option.label,
+      option.service
+    );
+    if (!option.services || option.services.length <= 1) {
+      setIsOpen(false);
+    }
+  };
+
+  const handleSelectServiceTier = (
+    option: ShippingOption,
+    svc: ShippingServiceOption
+  ) => {
+    setSelectedServiceByCourier((prev) => ({
+      ...prev,
+      [option.id]: svc.service,
+    }));
+
+    const nextOptions = calculatedOptions.map((item) => {
+      if (item.id !== option.id) return item;
+      return {
+        ...item,
+        price: svc.cost,
+        estimasi: svc.etd,
+        service: svc.service,
+        subLabel: svc.service,
+        description:
+          svc.description || `Layanan ${svc.service} · Estimasi ${svc.etd}`,
+      };
+    });
+
+    setCalculatedOptions(nextOptions);
+    setShippingMethod(option.id);
+    onShippingChangeRef.current?.(option.id, svc.cost, option.label, svc.service);
     setIsOpen(false);
   };
 
+  const exactWeightKg = (totalWeight / 1000).toLocaleString("id-ID", {
+    maximumFractionDigits: 2,
+  });
+  const billableKg = totalWeight > 0 ? Math.max(1, Math.ceil(totalWeight / 1000)) : 0;
+
   return (
     <div className="bg-white shadow-1 rounded-[10px] mt-7.5 overflow-hidden border border-gray-2">
-      <div 
+      <div
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center justify-between py-5 px-4 sm:px-8.5 cursor-pointer hover:bg-gray-1 transition-all"
       >
@@ -173,7 +326,7 @@ const ShippingMethod = ({ onShippingChange, isBooking = false, totalWeight = 100
             <span className="font-medium text-[18px] sm:text-xl">Metode Pengiriman</span>
           </div>
         </div>
-        
+
         <div className="flex items-center gap-3">
           {isLoading && (
             <div className="flex items-center gap-2 bg-blue/5 px-3 py-1.5 rounded-full border border-blue/10">
@@ -189,34 +342,64 @@ const ShippingMethod = ({ onShippingChange, isBooking = false, totalWeight = 100
         </div>
       </div>
 
-      <div className={`transition-all duration-300 ease-in-out overflow-hidden ${isOpen ? "max-h-[1000px] opacity-100" : "max-h-0 opacity-0"}`}>
+      <div className={`transition-all duration-300 ease-in-out overflow-hidden ${isOpen ? "max-h-[1600px] opacity-100" : "max-h-0 opacity-0"}`}>
         <div className="p-6 pt-6 border-t border-gray-2 space-y-4">
-          
           {/* Info Panel Berat & Tujuan */}
-          {destination?.kota && (
-            <div className="bg-blue/5 p-4 rounded-xl border border-blue/10 flex flex-col sm:flex-row justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-blue shadow-sm">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
-                  </svg>
+          {hasDestinationQuery && (
+            <div className="bg-blue/5 p-4 rounded-xl border border-blue/10 space-y-3">
+              <div className="flex flex-col sm:flex-row justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-blue shadow-sm shrink-0">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black text-blue uppercase tracking-widest">Tujuan Pengiriman</p>
+                    <p className="text-sm font-bold text-dark">
+                      {resolvedRoute.destinationLabel ||
+                        [destination?.kecamatan, destination?.kota, destination?.provinsi]
+                          .filter(Boolean)
+                          .join(", ")}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[10px] font-black text-blue uppercase tracking-widest">Tujuan Pengiriman</p>
-                  <p className="text-sm font-bold text-dark">{destination.kota}, {destination.provinsi}</p>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-blue shadow-sm shrink-0">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black text-blue uppercase tracking-widest">Total Berat</p>
+                    <p className="text-sm font-bold text-dark">
+                      {billableKg} Kg{" "}
+                      <span className="text-[10px] font-medium opacity-60">
+                        ({exactWeightKg} Kg / {totalWeight.toLocaleString("id-ID")}g)
+                      </span>
+                    </p>
+                  </div>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-blue shadow-sm">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" />
-                  </svg>
+
+              {rateSource && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue/10 text-[11px]">
+                  <span className="text-dark-4">
+                    Asal: <strong className="text-dark">{resolvedRoute.originLabel || "Pesanggrahan, Jakarta Selatan 12250"}</strong>
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${
+                      rateSource === "rajaongkir"
+                        ? "bg-green/10 text-green"
+                        : "bg-orange/10 text-orange"
+                    }`}
+                  >
+                    {rateSource === "rajaongkir"
+                      ? "Tarif Live RajaOngkir"
+                      : "Estimasi Tarif"}
+                  </span>
                 </div>
-                <div>
-                  <p className="text-[10px] font-black text-blue uppercase tracking-widest">Total Berat</p>
-                  <p className="text-sm font-bold text-dark">{Math.ceil(totalWeight / 1000)} Kg <span className="text-[10px] font-medium opacity-60">({totalWeight}g)</span></p>
-                </div>
-              </div>
+              )}
             </div>
           )}
 
@@ -239,53 +422,80 @@ const ShippingMethod = ({ onShippingChange, isBooking = false, totalWeight = 100
                 <div className={`flex-1 rounded-xl border-2 p-5 transition-all ${shippingMethod === option.id ? "border-blue bg-blue/5" : "border-gray-2 bg-white"}`}>
                   <div className="flex items-center gap-4">
                     {option.logo ? (
-                      <>
-                        <div className="flex flex-col sm:flex-row sm:items-start gap-4 w-full">
-                          <div className="flex items-start gap-4 flex-1">
-                            <div className={`min-w-[60px] sm:min-w-[80px] h-10 px-2 ${option.logoColor} rounded flex items-center justify-center font-black tracking-tighter italic text-sm sm:text-base shrink-0 uppercase`}>
-                              {option.logo}
-                            </div>
-                            <div className="flex-1 sm:border-l sm:border-gray-3 sm:pl-4">
-                              <div className="flex items-start justify-between">
-                                <div className="flex flex-col">
-                                  <p className="font-bold text-dark leading-tight">{option.label}</p>
-                                  {option.subLabel && <p className="font-bold text-dark leading-tight">{option.subLabel}</p>}
-                                </div>
-                                <p className="font-bold text-dark text-lg sm:text-base leading-tight">
-                                  Rp{option.price.toLocaleString("id-ID")}
-                                </p>
-                              </div>
-                              <p className="text-[13px] text-dark-4 mt-1 leading-normal max-w-[200px] sm:max-w-none">
-                                {option.description}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex items-start gap-4 w-full">
-                          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue/10 text-blue rounded flex items-center justify-center shrink-0">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-                            </svg>
+                      <div className="flex flex-col gap-3 w-full">
+                        <div className="flex items-start gap-4 flex-1">
+                          <div className={`min-w-[60px] sm:min-w-[80px] h-10 px-2 ${option.logoColor} rounded flex items-center justify-center font-black tracking-tighter italic text-sm sm:text-base shrink-0 uppercase`}>
+                            {option.logo}
                           </div>
                           <div className="flex-1 sm:border-l sm:border-gray-3 sm:pl-4">
-                            <div className="flex items-start justify-between">
-                              <p className="font-bold text-dark leading-tight">{option.label}</p>
-                              <p className="font-bold text-blue text-lg sm:text-base leading-tight">Gratis</p>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex flex-col">
+                                <p className="font-bold text-dark leading-tight">{option.label}</p>
+                                {option.subLabel && (
+                                  <p className="text-xs font-bold text-blue leading-tight mt-0.5">
+                                    {option.subLabel}
+                                  </p>
+                                )}
+                              </div>
+                              <p className="font-bold text-dark text-lg sm:text-base leading-tight whitespace-nowrap">
+                                Rp{option.price.toLocaleString("id-ID")}
+                              </p>
                             </div>
-                            <p className="text-[13px] text-dark-4 mt-1 leading-normal max-w-[200px] sm:max-w-none">
+                            <p className="text-[13px] text-dark-4 mt-1 leading-normal max-w-[220px] sm:max-w-none">
                               {option.description}
                             </p>
                           </div>
                         </div>
-                      </>
+
+                        {shippingMethod === option.id &&
+                          option.services &&
+                          option.services.length > 1 && (
+                            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-blue/10">
+                              {option.services.map((svc) => {
+                                const isActiveSvc = option.service === svc.service;
+                                return (
+                                  <button
+                                    key={`${option.id}-${svc.service}`}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      handleSelectServiceTier(option, svc);
+                                    }}
+                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                                      isActiveSvc
+                                        ? "bg-blue text-white border-blue"
+                                        : "bg-white text-dark-4 border-gray-3 hover:border-blue/40 hover:text-dark"
+                                    }`}
+                                  >
+                                    {svc.service} · Rp{svc.cost.toLocaleString("id-ID")} ({svc.etd})
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                      </div>
+                    ) : (
+                      <div className="flex items-start gap-4 w-full">
+                        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue/10 text-blue rounded flex items-center justify-center shrink-0">
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+                          </svg>
+                        </div>
+                        <div className="flex-1 sm:border-l sm:border-gray-3 sm:pl-4">
+                          <div className="flex items-start justify-between">
+                            <p className="font-bold text-dark leading-tight">{option.label}</p>
+                            <p className="font-bold text-blue text-lg sm:text-base leading-tight">Gratis</p>
+                          </div>
+                          <p className="text-[13px] text-dark-4 mt-1 leading-normal max-w-[200px] sm:max-w-none">
+                            {option.description}
+                          </p>
+                        </div>
+                      </div>
                     )}
                   </div>
                 </div>
               </label>
-
             ))}
           </div>
         </div>

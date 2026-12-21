@@ -9,11 +9,15 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppDispatch } from "@/redux/store";
 import { addItemToCart } from "@/redux/features/cart-slice";
+import { useCartSync } from "@/hooks/useCartSync";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const SingleOrder = ({ orderItem, isReturned = false }: any) => {
   const searchParams = useSearchParams();
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const { syncCartItemToSupabase } = useCartSync();
   const orderIdFromUrl = searchParams.get("id");
 
   const [showDetails, setShowDetails] = useState(orderIdFromUrl === orderItem.id);
@@ -81,20 +85,55 @@ const SingleOrder = ({ orderItem, isReturned = false }: any) => {
       return;
     }
 
-    items.forEach((item: any) => {
-      dispatch(addItemToCart({
-        id: item.id || item.product_id,
+    const productIds = Array.from(
+      new Set(
+        items
+          .map((item: any) => item.id || item.product_id)
+          .filter((id: any) => id !== null && id !== undefined && id !== "")
+      )
+    );
+    const metaMap = new Map<string, { weight: number; image_url?: string }>();
+    if (productIds.length > 0) {
+      const { data: prodRows } = await supabase
+        .from("products")
+        .select("id, weight, image_url")
+        .in("id", productIds);
+      (prodRows || []).forEach((row: any) => {
+        metaMap.set(String(row.id), {
+          weight: resolveProductUnitWeightGrams(row.weight),
+          image_url: normalizeImageSrc(row.image_url, ""),
+        });
+      });
+    }
+
+    for (const item of items) {
+      const prodId = item.id || item.product_id;
+      const meta = metaMap.get(String(prodId));
+      const resolvedImg =
+        meta?.image_url ||
+        item.image_url ||
+        item.imgs?.thumbnails?.[0] ||
+        item.imgs?.previews?.[0];
+      const cartPayload = {
+        id: prodId,
         title: item.title || item.product_name || item.name || "Produk",
         price: item.price || item.discountedPrice || 0,
         discountedPrice: item.discountedPrice || item.price || 0,
         quantity: item.quantity || 1,
+        weight: meta?.weight ?? resolveProductUnitWeightGrams(item.weight),
         color: item.color,
         sleeve: item.sleeve,
         fit: item.fit,
         variantBreakdown: item.variantBreakdown || item.variant_details,
-        imgs: item.imgs || (item.image_url ? { thumbnails: [item.image_url], previews: [item.image_url] } : undefined)
-      }));
-    });
+        image_url: resolvedImg,
+        imgs:
+          resolvedImg
+            ? { thumbnails: [resolvedImg], previews: [resolvedImg] }
+            : item.imgs,
+      };
+      dispatch(addItemToCart(cartPayload));
+      await syncCartItemToSupabase(cartPayload);
+    }
 
     router.push("/cart");
   };

@@ -1,5 +1,5 @@
 "use client";
-import { selectTotalKodi, selectTotalPrice } from "@/redux/features/cart-slice";
+import { selectTotalKodi, selectTotalPrice, selectTotalWeight } from "@/redux/features/cart-slice";
 import { formatRupiah, getKodiDiscount } from "@/utils/kodiPricing";
 import React from "react";
 import { useAppSelector } from "@/redux/store";
@@ -11,6 +11,7 @@ const OrderSummary = ({ appliedCoupon, appliedCode }: any) => {
   const router = useRouter();
   const totalPrice = useAppSelector(selectTotalPrice);
   const totalKodi = useAppSelector(selectTotalKodi);
+  const totalWeight = useAppSelector(selectTotalWeight);
   const cartItems = useAppSelector((state) => state.cartReducer.items);
   const isCartEmpty = cartItems.length === 0 || totalPrice <= 0;
   
@@ -51,8 +52,17 @@ const OrderSummary = ({ appliedCoupon, appliedCode }: any) => {
           )}
           
           <div className="flex items-center justify-between">
-            <span className="text-dark-4">Pengiriman</span>
-            <span className="text-green font-medium">Gratis</span>
+            <span className="text-dark-4">Estimasi Berat</span>
+            <span className="text-dark font-medium">
+              {totalWeight > 0
+                ? `${Math.max(1, Math.ceil(totalWeight / 1000))} Kg (${(totalWeight / 1000).toLocaleString("id-ID", { maximumFractionDigits: 2 })} Kg)`
+                : "0 Kg"}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-dark-4">Ongkos Kirim</span>
+            <span className="text-blue text-sm font-medium">Dihitung saat checkout</span>
           </div>
         </div>
 

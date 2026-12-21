@@ -78,6 +78,7 @@ export default function ClientLayoutWrapper({
           </div>
           <Toaster
             position="top-center"
+            containerStyle={{ zIndex: 100005 }}
             toastOptions={{
               duration: 3000,
               style: {

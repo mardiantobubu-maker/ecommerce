@@ -10,7 +10,7 @@ import { hydrateWishlist } from "@/redux/features/wishlist-slice";
 export default function SyncInitializer() {
   const { user } = useAuth();
   const dispatch = useAppDispatch();
-  const { performGlobalSync } = useCartSync();
+  const { performGlobalSync, hydrateLocalCartImages } = useCartSync();
   const { performWishlistSync } = (useWishlistSync() as any);
 
   // Unified initialization logic
@@ -19,20 +19,22 @@ export default function SyncInitializer() {
     dispatch(hydrateCart());
     dispatch(hydrateWishlist());
 
-    // 2. If user is logged in, perform remote sync after a short delay
-    if (user) {
-      const deferSync = () => {
+    // 2. If user is logged in, perform remote sync after a short delay; otherwise repair local cart images
+    const deferSync = () => {
+      if (user) {
         performGlobalSync();
         if (performWishlistSync) performWishlistSync();
-      };
-
-      if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-        window.requestIdleCallback(deferSync);
       } else {
-        setTimeout(deferSync, 2000);
+        hydrateLocalCartImages();
       }
+    };
+
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      window.requestIdleCallback(deferSync);
+    } else {
+      setTimeout(deferSync, user ? 2000 : 300);
     }
-  }, [user?.id, dispatch, performGlobalSync, performWishlistSync]);
+  }, [user?.id, dispatch, performGlobalSync, performWishlistSync, hydrateLocalCartImages]);
 
   return null;
 }

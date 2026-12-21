@@ -8,6 +8,7 @@ import CustomSelect from "../ShopWithSidebar/CustomSelect";
 
 import { supabase } from "@/lib/supabase";
 import ProductSkeleton from "../Common/ProductSkeleton";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
 const ShopWithoutSidebar = () => {
   const [products, setProducts] = useState<any[]>([]);
@@ -40,7 +41,8 @@ const ShopWithoutSidebar = () => {
             previews: item.previews || [item.image_url]
           },
           discountedPrice: displayPrice,
-          price: normalPrice
+          price: normalPrice,
+          weight: resolveProductUnitWeightGrams(item.weight)
         };
       });
       setProducts(mapped);

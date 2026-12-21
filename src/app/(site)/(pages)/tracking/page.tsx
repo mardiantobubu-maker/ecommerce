@@ -82,6 +82,37 @@ const TrackingContent = () => {
   const [returnLiveTracking, setReturnLiveTracking] =
     useState<CourierTrackingResult | null>(null);
   const [loadingReturnTracking, setLoadingReturnTracking] = useState(false);
+  const [orderLiveTracking, setOrderLiveTracking] =
+    useState<CourierTrackingResult | null>(null);
+  const [loadingOrderTracking, setLoadingOrderTracking] = useState(false);
+
+  const handleTrackOrderCourier = async (
+    courierName: string | null | undefined,
+    awb: string,
+    phone?: string | null
+  ) => {
+    if (!awb.trim()) return;
+    setLoadingOrderTracking(true);
+    try {
+      const params = new URLSearchParams({
+        courier: courierName || "",
+        awb: awb.trim(),
+      });
+      if (phone) {
+        params.set("last_phone_number", phone);
+      }
+      const res = await fetch(`/api/shipping/track?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data: CourierTrackingResult = await res.json();
+      setOrderLiveTracking(data);
+    } catch {
+      const toast = (await import("react-hot-toast")).default;
+      toast.error("Gagal menghubungi API kurir");
+    } finally {
+      setLoadingOrderTracking(false);
+    }
+  };
 
   const handleTrackReturnCourier = async (
     courierName: string | null | undefined,
@@ -126,6 +157,13 @@ const TrackingContent = () => {
 
       if (!error && data) {
         setOrder(data);
+        if (data.tracking_number) {
+          handleTrackOrderCourier(
+            data.courier || data.shipping_method,
+            data.tracking_number,
+            data.shipping_address?.phone
+          );
+        }
         try {
           const returnRes = await fetch(
             `/api/orders/return?orderId=${encodeURIComponent(orderId)}`,
@@ -349,7 +387,10 @@ const TrackingContent = () => {
 
   const formattedTotal = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(order.total_amount || 0));
 
-  const items = order.order_items || [];
+  const items =
+    (Array.isArray(order.items) && order.items.length > 0
+      ? order.items
+      : order.order_items) || [];
 
   const formatDateTime = (dateStr: string) => {
     if (!dateStr) return "";
@@ -413,21 +454,10 @@ const TrackingContent = () => {
     ),
   };
 
-  const getTrackingLogs = () => {
-    if (!order.tracking_number) return [];
-    
-    const logs = [
-      { status: "Pesanan telah tiba di tujuan", location: "Alamat Penerima", time: order.status === 'delivered' ? formatDateTime(order.updated_at) : null },
-      { status: "Paket dibawa kurir menuju alamat", location: "Kurir J&T Express", time: order.status === 'shipping' ? formatDateTime(order.updated_at) : null },
-      { status: "Paket tiba di gudang transit", location: "Jakarta Selatan", time: order.status === 'shipping' ? formatDateTime(new Date(new Date(order.updated_at).getTime() - 7200000).toISOString()) : null },
-      { status: "Paket dikirim dari gudang asal", location: "Gudang Pusat Seragam", time: order.status === 'shipping' ? formatDateTime(new Date(new Date(order.updated_at).getTime() - 14400000).toISOString()) : null },
-      { status: "Pesanan diproses oleh penjual", location: "Sistem", time: formatDateTime(order.created_at) }
-    ];
-
-    return logs.filter(l => l.time !== null);
-  };
-
-  const trackingLogs = getTrackingLogs();
+  const orderCourierLabel = order.courier || order.shipping_method || "";
+  const officialCourierUrl = order.tracking_number
+    ? getCourierTrackingUrl(orderCourierLabel, order.tracking_number)
+    : "";
 
   return (
     <main className="min-h-screen bg-[#f1f5f9] pb-24">
@@ -476,21 +506,39 @@ const TrackingContent = () => {
                   <rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" />
                 </svg>
               </div>
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <p className="text-[10px] font-black text-blue uppercase tracking-[0.2em] mb-1">Nomor Resi {order.courier ? `(${order.courier})` : ""}</p>
-                <p className="text-xl font-black text-[#212121] tracking-wider">{order.tracking_number}</p>
+                <p className="text-xl font-black text-[#212121] tracking-wider break-all">{order.tracking_number}</p>
               </div>
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(order.tracking_number);
-                  import("react-hot-toast").then(({ default: toast }) => toast.success("Nomor resi disalin!"));
-                }}
-                className="w-10 h-10 flex items-center justify-center bg-gray-1 text-dark-4 rounded-xl hover:bg-blue hover:text-white transition-all shadow-sm"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                </svg>
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={loadingOrderTracking}
+                  onClick={() =>
+                    handleTrackOrderCourier(
+                      orderCourierLabel,
+                      order.tracking_number,
+                      order.shipping_address?.phone
+                    )
+                  }
+                  className="px-3 py-2 bg-blue text-white rounded-xl text-xs font-bold hover:bg-blue-dark transition-all disabled:opacity-50"
+                >
+                  {loadingOrderTracking ? "Melacak..." : "Lacak Live"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(order.tracking_number);
+                    import("react-hot-toast").then(({ default: toast }) => toast.success("Nomor resi disalin!"));
+                  }}
+                  className="w-10 h-10 flex items-center justify-center bg-gray-1 text-dark-4 rounded-xl hover:bg-blue hover:text-white transition-all shadow-sm"
+                  aria-label="Salin nomor resi"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -547,22 +595,63 @@ const TrackingContent = () => {
                       </div>
                     )}
 
-                    {/* Detailed Logs for 'Shipping' phase */}
-                    {step.key === "shipping" && isCurrent && trackingLogs.length > 0 && (
-                      <div className="mt-4 p-4 bg-gray-1 rounded-2xl border border-gray-2 space-y-4 animate-fadeIn">
-                        {trackingLogs.map((log, idx) => (
-                          <div key={idx} className="flex gap-3">
-                            <div className="w-1.5 h-1.5 rounded-full bg-blue mt-1.5 shrink-0" />
-                            <div>
-                              <p className="text-[11px] font-bold text-dark leading-tight">{log.status}</p>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-[9px] text-dark-4 font-medium uppercase tracking-tighter">{log.location}</span>
-                                <span className="text-[9px] text-dark-5">•</span>
-                                <span className="text-[9px] text-dark-5 font-medium italic">{log.time?.split(' · ')[1]}</span>
+                    {/* Live Courier Tracking Logs from RajaOngkir API */}
+                    {step.key === "shipping" && order.tracking_number && (
+                      <div className="mt-4 p-4 bg-gray-1 rounded-2xl border border-gray-2 space-y-3 animate-fadeIn">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-black uppercase tracking-wider text-blue">
+                            {loadingOrderTracking
+                              ? "Menghubungkan ke API Kurir..."
+                              : orderLiveTracking?.liveAvailable
+                              ? `Live Status: ${orderLiveTracking.status || "Tersedia"}`
+                              : "Lacak Pengiriman Kurir"}
+                          </span>
+                          {officialCourierUrl && (
+                            <a
+                              href={officialCourierUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[11px] font-bold text-blue hover:underline"
+                            >
+                              Buka Web Resmi →
+                            </a>
+                          )}
+                        </div>
+
+                        {orderLiveTracking?.liveAvailable &&
+                        orderLiveTracking.history.length > 0 ? (
+                          <div className="space-y-3 max-h-[260px] overflow-y-auto pr-1">
+                            {orderLiveTracking.history.map((log, idx) => (
+                              <div key={idx} className="flex gap-3">
+                                <div className="w-1.5 h-1.5 rounded-full bg-blue mt-1.5 shrink-0" />
+                                <div>
+                                  <p className="text-[12px] font-bold text-dark leading-snug">
+                                    {log.desc}
+                                  </p>
+                                  <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                                    {log.location && (
+                                      <span className="text-[10px] text-dark-4 font-medium">
+                                        {log.location}
+                                      </span>
+                                    )}
+                                    {log.location && log.date && (
+                                      <span className="text-[10px] text-dark-5">•</span>
+                                    )}
+                                    {log.date && (
+                                      <span className="text-[10px] text-dark-5 font-medium italic">
+                                        {log.date}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
                               </div>
-                            </div>
+                            ))}
                           </div>
-                        ))}
+                        ) : !loadingOrderTracking && orderLiveTracking?.message ? (
+                          <p className="text-[11px] text-dark-4 leading-relaxed">
+                            {orderLiveTracking.message}
+                          </p>
+                        ) : null}
                       </div>
                     )}
                   </div>
@@ -579,24 +668,33 @@ const TrackingContent = () => {
               Produk Dikirim
             </h3>
             <div className="space-y-3">
-              {items.map((item: any, idx: number) => (
-                <div key={idx} className="flex items-center gap-3 p-3 bg-gray-1 rounded-xl">
-                  {item.image_url && (
-                    <img src={item.image_url} alt={item.product_name || item.name} className="w-12 h-12 rounded-lg object-cover" />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[13px] font-bold text-dark truncate">{item.product_name || item.name || "Produk"}</p>
-                    <p className="text-[11px] text-dark-4">
-                      {item.quantity} pcs
-                      {item.color && ` · ${item.color}`}
-                      {item.size && ` · ${item.size}`}
+              {items.map((item: any, idx: number) => {
+                const itemTitle = item.title || item.product_name || item.name || "Produk";
+                const itemImage =
+                  item.image_url ||
+                  item.imgs?.thumbnails?.[0] ||
+                  item.imgs?.previews?.[0];
+                const unitPrice = Number(item.discountedPrice ?? item.price ?? 0);
+                return (
+                  <div key={idx} className="flex items-center gap-3 p-3 bg-gray-1 rounded-xl">
+                    {itemImage && (
+                      <img src={itemImage} alt={itemTitle} className="w-12 h-12 rounded-lg object-cover" />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] font-bold text-dark truncate">{itemTitle}</p>
+                      <p className="text-[11px] text-dark-4">
+                        {item.quantity} pcs
+                        {item.color && ` · ${item.color}`}
+                        {item.size && ` · ${item.size}`}
+                        {item.sleeve && ` · ${item.sleeve}`}
+                      </p>
+                    </div>
+                    <p className="text-[13px] font-black text-dark whitespace-nowrap">
+                      Rp{(unitPrice * (item.quantity || 1)).toLocaleString("id-ID")}
                     </p>
                   </div>
-                  <p className="text-[13px] font-black text-dark whitespace-nowrap">
-                    Rp{((item.price || 0) * (item.quantity || 1)).toLocaleString("id-ID")}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -672,7 +770,7 @@ const TrackingContent = () => {
               {order.tracking_number && (
                 <a
                   href={getCourierTrackingUrl(
-                    order.courier,
+                    orderCourierLabel,
                     order.tracking_number
                   )}
                   target="_blank"

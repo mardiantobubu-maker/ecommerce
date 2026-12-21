@@ -1,6 +1,7 @@
 import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { RootState } from "../store";
 import { KODI_SIZE, MIN_ORDER_PCS, getKodiDiscount, calculateKodiPrice } from "@/utils/kodiPricing";
+import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
 type InitialState = {
   items: CartItem[];
@@ -18,6 +19,8 @@ export type CartItem = {
   fit?: string;
   variantBreakdown?: { [key: string]: number }; // Key: "size-color"
   totalKodi?: number;
+  image_url?: string;
+  image?: string;
   imgs?: {
     thumbnails: string[];
     previews: string[];
@@ -72,6 +75,9 @@ export const cart = createSlice({
 
       if (existingItem) {
         existingItem.quantity += finalQuantity;
+        if (action.payload.weight) {
+          existingItem.weight = resolveProductUnitWeightGrams(action.payload.weight);
+        }
         if (variantBreakdown && existingItem.variantBreakdown) {
           Object.entries(variantBreakdown).forEach(([key, qty]) => {
             existingItem.variantBreakdown![key] = (existingItem.variantBreakdown![key] || 0) + qty;
@@ -79,7 +85,11 @@ export const cart = createSlice({
         }
         existingItem.totalKodi = Number((existingItem.quantity / KODI_SIZE).toFixed(2));
       } else {
-        const newItem = { ...action.payload, quantity: finalQuantity };
+        const newItem = {
+          ...action.payload,
+          weight: resolveProductUnitWeightGrams(action.payload.weight),
+          quantity: finalQuantity,
+        };
         newItem.totalKodi = Number((newItem.quantity / KODI_SIZE).toFixed(2));
         state.items.push(newItem);
       }
@@ -128,12 +138,14 @@ export const cart = createSlice({
       const items = loadCartFromStorage();
       state.items = items.map(item => ({
         ...item,
+        weight: resolveProductUnitWeightGrams(item.weight),
         totalKodi: Number(((item.quantity || 0) / KODI_SIZE).toFixed(2))
       }));
     },
     setCartItems: (state, action: PayloadAction<CartItem[]>) => {
       state.items = action.payload.map(item => ({
         ...item,
+        weight: resolveProductUnitWeightGrams(item.weight),
         totalKodi: Number(((item.quantity || 0) / KODI_SIZE).toFixed(2))
       }));
       saveCartToStorage(state.items);
@@ -170,8 +182,10 @@ export const selectTotalQuantity = createSelector([selectCartItems], (items) => 
 });
 
 export const selectTotalWeight = createSelector([selectCartItems], (items) => {
-  // Default weight 250g per item if not specified
-  return items.reduce((total, item) => total + (item.weight || 250) * item.quantity, 0);
+  return items.reduce(
+    (total, item) => total + resolveProductUnitWeightGrams(item.weight) * item.quantity,
+    0
+  );
 });
 
 export const {

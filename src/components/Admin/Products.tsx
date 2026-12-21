@@ -5,6 +5,7 @@ import { adminDb, revalidateProductCaches } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { formatRupiah, getDiscountTiers, calculateKodiPrice, KODI_SIZE } from "@/utils/kodiPricing";
+import { kodiKgToUnitGrams, unitGramsToKodiKg } from "@/lib/product-weight";
 import { compressImageToWebP } from "@/utils/imageCompression";
 
 import { CATEGORIES, COLOR_OPTIONS, GENDER_OPTIONS, SIZE_OPTIONS, VARIATION_OPTIONS } from "@/utils/constants";
@@ -128,7 +129,7 @@ const AdminProducts = () => {
     fits: "",
     is_new: false,
     is_best: false,
-    weight: "250",
+    weight: "5",
     profit_margin: "",
     profit_margin_panjang: "",
     size_prices: {} as any
@@ -270,6 +271,7 @@ const AdminProducts = () => {
       const parsedStock = (parseInt(formData.stock.replace(/\./g, '')) || 0) * KODI_SIZE;
       const parsedPrice = formData.price ? (parseFloat(formData.price.replace(/\./g, '')) / KODI_SIZE) : 0;
       const parsedDiscounted = formData.discounted_price ? (parseFloat(formData.discounted_price.replace(/\./g, '')) / KODI_SIZE) : null;
+      const weightInGrams = kodiKgToUnitGrams(formData.weight);
 
       const productData = {
         ...formData,
@@ -284,7 +286,7 @@ const AdminProducts = () => {
         sizes: parsedSizes,
         sleeves: parsedSleeves,
         fits: formData.fits.split(";").map((s: string) => s.trim()).filter(Boolean),
-        weight: parseInt(formData.weight) || 250,
+        weight: weightInGrams,
         profit_margin: formData.profit_margin ? parseFloat(formData.profit_margin) : 0,
         profit_margin_panjang: formData.profit_margin_panjang ? parseFloat(formData.profit_margin_panjang) : 0,
         size_prices: Object.keys(sizePrices).reduce((acc, sz) => {
@@ -382,7 +384,7 @@ const AdminProducts = () => {
       sizes: "",
       sleeves: "",
       fits: "",
-      weight: "250",
+      weight: "5",
       profit_margin: "",
       profit_margin_panjang: "",
       size_prices: {}
@@ -414,7 +416,7 @@ const AdminProducts = () => {
       sizes: normalizedSizes,
       sleeves: toSemicolonString(p.sleeves),
       fits: toSemicolonString(p.fits),
-      weight: (p.weight || 250).toString(),
+      weight: String(unitGramsToKodiKg(p.weight)),
       profit_margin: p.discounted_price ? (p.profit_margin?.toString() || "") : "",
       profit_margin_panjang: p.discounted_price_panjang ? (p.profit_margin_panjang?.toString() || "") : "",
       size_prices: p.size_prices || {},
@@ -874,14 +876,23 @@ const AdminProducts = () => {
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-dark-4">Berat Produk (Gram)</label>
+              <div className="flex justify-between items-center gap-2">
+                <label className="text-sm font-medium text-dark-4">Berat Produk (Kg / Kodi 20 Unit)</label>
+                {formData.weight && (
+                  <span className="text-[10px] font-bold text-blue uppercase bg-blue/5 px-2 py-0.5 rounded whitespace-nowrap">
+                    = {kodiKgToUnitGrams(formData.weight)} Gram / Unit
+                  </span>
+                )}
+              </div>
               <input
                 required
                 type="number"
+                step="0.01"
+                min="0.01"
                 value={formData.weight}
                 onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
                 className="p-3 border border-gray-3 rounded-md outline-none focus:border-blue"
-                placeholder="Contoh: 250"
+                placeholder="Contoh: 5 (untuk 5 Kg / kodi)"
               />
             </div>
 
