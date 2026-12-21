@@ -20,6 +20,11 @@ import { calculateKodiPrice, isValidKodiQuantity, formatRupiah, getDiscountTiers
 import { buildProductSeoDetails, sanitizeSpecificationsObject } from "@/lib/product-seo";
 import { normalizeImageSrc } from "@/lib/image-url";
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
+import {
+  openFacebookShare,
+  openWhatsAppShare,
+  shareViaNativeOrCopy,
+} from "@/lib/share";
 
 
 
@@ -556,44 +561,12 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
   };
 
   const handleNativeShareOrCopy = async (platformLabel: string) => {
-    const currentUrl = window.location.href;
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({
-          title: product.title,
-          text: `Cek produk ini: ${product.title}`,
-          url: currentUrl,
-        });
-        return;
-      } catch (err) {
-        if ((err as Error).name === "AbortError") return;
-      }
-    }
-
-    if (navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(currentUrl);
-        toast.success(`Link disalin! Silakan tempel di ${platformLabel} Anda.`);
-        return;
-      } catch {
-        // Fallback to execCommand below
-      }
-    }
-
-    try {
-      const textarea = document.createElement("textarea");
-      textarea.value = currentUrl;
-      textarea.setAttribute("readonly", "");
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-      toast.success(`Link disalin! Silakan tempel di ${platformLabel} Anda.`);
-    } catch {
-      toast.error("Gagal menyalin link.");
-    }
+    await shareViaNativeOrCopy({
+      title: product.title,
+      text: `Cek produk ini: ${product.title}`,
+      url: window.location.href,
+      platformLabel,
+    });
   };
 
   const types = product?.sleeves?.length > 0
@@ -1056,9 +1029,11 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                       <div className="flex flex-wrap gap-3">
                         {/* WhatsApp */}
                         <button 
+                          type="button"
                           onClick={() => {
-                            const url = `https://wa.me/?text=${encodeURIComponent(`Cek produk ini di Seragam Sekolah: ${product.title} - ${window.location.href}`)}`;
-                            window.open(url, '_blank', 'noopener,noreferrer');
+                            openWhatsAppShare({
+                              message: `Cek produk ini di Seragam Sekolah: ${product.title} - ${window.location.href}`,
+                            });
                           }}
                           className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all font-bold text-sm border border-[#25D366]/20"
                         >
@@ -1070,12 +1045,10 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
                         <button 
                           type="button"
                           onClick={() => {
-                            const currentUrl = window.location.href;
-                            if (currentUrl.includes('localhost')) {
-                              toast.error("Facebook tidak bisa membaca link localhost. Web harus online.");
-                            }
-                            const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentUrl)}&quote=${encodeURIComponent(`Cek produk ini di Seragam Sekolah: ${product.title}`)}`;
-                            window.open(shareUrl, '_blank', 'noopener,noreferrer');
+                            openFacebookShare({
+                              url: window.location.href,
+                              quote: `Cek produk ini di Seragam Sekolah: ${product.title}`,
+                            });
                           }}
                           className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2] hover:text-white transition-all font-bold text-sm border border-[#1877F2]/20"
                         >
