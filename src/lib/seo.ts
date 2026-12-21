@@ -46,7 +46,7 @@ export function generateStoreSchema() {
     url: domain,
     image: `${domain}/images/hero/og-seragam-sekolah.jpg`,
     telephone: "+6287794945670",
-    email: "cs@seragamsekolah.co.id",
+    email: "adminseragamsekolah@gmail.com",
     priceRange: "Rp25.000 - Rp1.600.000",
     address: {
       "@type": "PostalAddress",

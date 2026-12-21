@@ -67,7 +67,7 @@ const Footer = () => {
               </li>
 
               <li>
-                <Link href="mailto:cs@seragamsekolah.co.id" className="flex items-center gap-4.5 hover:text-blue transition-colors">
+                <Link href="mailto:adminseragamsekolah@gmail.com" className="flex items-center gap-4.5 hover:text-blue transition-colors">
                   <svg
                     width="24"
                     height="24"
@@ -82,7 +82,7 @@ const Footer = () => {
                       fill="#3C50E0"
                     />
                   </svg>
-                  cs@seragamsekolah.co.id
+                  adminseragamsekolah@gmail.com
                 </Link>
               </li>
             </ul>

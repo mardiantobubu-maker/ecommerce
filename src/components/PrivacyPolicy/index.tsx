@@ -158,9 +158,9 @@ const PrivacyPolicy = () => {
                       Tim privasi kami siap membantu Anda memahami bagaimana data Anda dilindungi.
                     </p>
                     <div className="flex flex-wrap gap-4">
-                      <a href="mailto:cs@seragamsekolah.co.id" className="inline-flex items-center gap-2 text-blue font-bold hover:underline transition-all">
+                      <a href="mailto:adminseragamsekolah@gmail.com" className="inline-flex items-center gap-2 text-blue font-bold hover:underline transition-all">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></svg>
-                        cs@seragamsekolah.co.id
+                        adminseragamsekolah@gmail.com
                       </a>
                     </div>
                   </div>

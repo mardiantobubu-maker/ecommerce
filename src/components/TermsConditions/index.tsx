@@ -121,7 +121,7 @@ const TermsConditions = () => {
                   <h3 className="text-lg font-semibold text-dark mb-3">Pertanyaan?</h3>
                   <p className="text-dark-4 leading-relaxed">
                     Hubungi kami di{" "}
-                    <a href="mailto:cs@seragamsekolah.co.id" className="text-blue hover:underline">cs@seragamsekolah.co.id</a>
+                    <a href="mailto:adminseragamsekolah@gmail.com" className="text-blue hover:underline">adminseragamsekolah@gmail.com</a>
                     {" "}atau telepon <strong>087794945670</strong>.
                   </p>
                 </div>

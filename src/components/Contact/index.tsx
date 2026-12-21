@@ -151,7 +151,7 @@ const Contact = () => {
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                   </div>
                   <h4 className="font-bold text-dark mb-1">Email</h4>
-                  <p className="text-dark-4 text-sm">cs@seragamsekolah.co.id</p>
+                  <p className="text-dark-4 text-sm break-all">adminseragamsekolah@gmail.com</p>
                 </div>
                 <div className="bg-white p-6 rounded-xl shadow-1 border border-gray-3 flex flex-col items-center text-center">
                   <div className="w-12 h-12 bg-blue/10 rounded-full flex items-center justify-center text-blue mb-4">
