@@ -501,7 +501,7 @@ const NewArrival = ({
           className={
             productStyle === "grid"
               ? "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 xl:gap-7"
-              : "grid grid-cols-1 gap-4 xl:gap-6"
+              : "grid grid-cols-1 lg:grid-cols-2 gap-4 xl:gap-6"
           }
         >
           {loading ? (
@@ -512,7 +512,7 @@ const NewArrival = ({
             ))
           ) : displayedProducts.length > 0 ? (
             displayedProducts.map((item, key) => (
-              <div key={item.id ?? key} className={productStyle === "grid" ? "h-full" : undefined}>
+              <div key={item.id ?? key} className="h-full">
                 <ProductItem item={item} priority={key < 2} viewMode={productStyle} />
               </div>
             ))

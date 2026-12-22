@@ -88,7 +88,7 @@ const ProductItem = ({
     <div
       className={`group bg-white transition-all hover:shadow-xl rounded-[10px] border border-transparent hover:border-gray-100 ${
         isListLayout
-          ? "p-4 flex flex-col sm:flex-row sm:items-center sm:gap-6"
+          ? "p-4 h-full flex flex-col sm:flex-row sm:items-center sm:gap-6 lg:gap-4 xl:gap-5"
           : isGridCompact
             ? "p-2.5 sm:p-4 h-full flex flex-col"
             : "p-4"
@@ -98,7 +98,7 @@ const ProductItem = ({
       <div
         className={`relative aspect-square bg-white rounded-[8px] overflow-hidden ${
           isListLayout
-            ? "w-full sm:w-[240px] md:w-[270px] shrink-0 mb-4 sm:mb-0"
+            ? "w-full sm:w-[240px] md:w-[270px] lg:w-[190px] xl:w-[230px] shrink-0 mb-4 sm:mb-0"
             : isGridCompact
               ? "w-full mb-2.5 sm:mb-4"
               : "w-full mb-4"
