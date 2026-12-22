@@ -42,7 +42,13 @@ const getStoredProduct = () => {
   }
 };
 
-const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
+const ShopDetails = ({
+  initialProduct = null,
+  initialReviews = null,
+}: {
+  initialProduct?: any;
+  initialReviews?: any[] | null;
+}) => {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -55,6 +61,11 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
   );
 
   const cartItems = useAppSelector((state) => state.cartReducer.items);
+
+  const productFromReduxRef = useRef(productFromRedux);
+  useEffect(() => {
+    productFromReduxRef.current = productFromRedux;
+  }, [productFromRedux]);
 
   const [product, setProduct] = useState<any>(initialProduct);
   const [activeColor, setActiveColor] = useState(initialProduct?.colors?.[0] || "");
@@ -92,11 +103,30 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
   }, [isReviewDropdownOpen]);
 
   // Review states
-  const [reviews, setReviews] = useState<any[]>([]);
+  const hasInitialReviews = Array.isArray(initialReviews);
+  const [reviews, setReviews] = useState<any[]>(hasInitialReviews ? initialReviews : []);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    if (initialProduct?.id) {
+      setProduct(initialProduct);
+      setActiveColor(initialProduct.colors?.[0] || "");
+      setType((initialProduct.sleeves?.[0] || "").toLowerCase());
+      setSelectedSize(initialProduct.sizes?.[0] || "");
+      setPreviewImg(0);
+      setVariantBreakdown({});
+      localStorage.setItem("productDetails", JSON.stringify(initialProduct));
+    }
+  }, [initialProduct]);
+
+  useEffect(() => {
+    if (Array.isArray(initialReviews)) {
+      setReviews(initialReviews);
+    }
+  }, [initialReviews]);
 
   const syncProductReviewSummary = async () => {
     if (!product?.id) return;
@@ -134,13 +164,13 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
     let isMounted = true;
     let channel: any = null;
 
-    const setupReviewsAndChannel = (resolvedProductId: any, dbReviews = 0, dbRating = 0) => {
+    const setupReviewsAndChannel = (resolvedProductId: any, skipInitialFetch = false) => {
       const fetchReviewsSafe = async () => {
         if (!resolvedProductId) return;
         
         const { data } = await supabase
           .from('testimonials')
-          .select('*')
+          .select('id, name, role, image_url, rating, comment')
           .eq('product_id', resolvedProductId)
           .order('created_at', { ascending: false });
 
@@ -175,23 +205,16 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
             setProduct((prev: any) =>
               prev?.id ? { ...prev, reviews: derivedReviewsCount, rating: derivedRating } : prev
             );
-
-            // Sinkronisasi rating ke tabel products via API (service role key, bypass RLS)
-            await fetch('/api/update-product-rating', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ productId: resolvedProductId, reviews: derivedReviewsCount, rating: derivedRating })
-            });
           }
-        } else {
+        } else if (isMounted) {
           // Jangan reset rating/reviews bawaan dari tabel products jika tabel testimonials kosong.
-          if (isMounted) {
-            setReviews([]);
-          }
+          setReviews([]);
         }
       };
 
-      fetchReviewsSafe();
+      if (!skipInitialFetch) {
+        fetchReviewsSafe();
+      }
 
       // Set up Realtime subscription (Broadcast + Postgres Changes fallback)
       channel = supabase
@@ -232,54 +255,42 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
         .subscribe();
     };
 
-    const fetchLatestProductSafe = async () => {
-      let resolvedProduct = productFromRedux;
-
-      if (productIdFromUrl) {
-        const normalizedId = Number(productIdFromUrl);
-        const lookupId = Number.isNaN(normalizedId) ? productIdFromUrl : normalizedId;
-
-        const { data: directProduct } = await supabase
-          .from('products')
-          .select('*')
-          .eq('id', lookupId)
-          .maybeSingle();
-
-        if (!isMounted) return;
-
-        if (directProduct) {
-          resolvedProduct = directProduct;
-        } else {
-          localStorage.removeItem("productDetails");
-          setProduct({ title: "NOT_FOUND" });
-          return;
-        }
-      }
-
-      if (!isMounted) return;
-
-      if (!resolvedProduct || !resolvedProduct.id) {
-        if (!productIdFromUrl) {
-          resolvedProduct = productFromRedux && productFromRedux.title ? productFromRedux : getStoredProduct();
-        }
-      }
-
-      if (!resolvedProduct || !resolvedProduct.id) {
-        if (!productIdFromUrl) {
-          router.replace("/seragamsekolah");
-          return;
-        }
-        setProduct({ title: "NOT_FOUND" });
+    const initializeProduct = async () => {
+      // Fast path: server already provided fresh/cached product data for this route
+      if (
+        initialProduct?.id &&
+        (!productIdFromUrl || String(initialProduct.id) === String(productIdFromUrl))
+      ) {
+        setupReviewsAndChannel(initialProduct.id, hasInitialReviews);
         return;
       }
 
-      const { data: updatedProduct, error } = await supabase.from('products').select('*').eq('id', resolvedProduct.id).maybeSingle();
+      let lookupId: string | number | null = null;
+
+      if (productIdFromUrl) {
+        const normalizedId = Number(productIdFromUrl);
+        lookupId = Number.isNaN(normalizedId) ? productIdFromUrl : normalizedId;
+      } else {
+        const fallbackProduct =
+          (productFromReduxRef.current?.id ? productFromReduxRef.current : null) ||
+          getStoredProduct();
+        if (!fallbackProduct?.id) {
+          router.replace("/seragamsekolah");
+          return;
+        }
+        lookupId = fallbackProduct.id;
+      }
+
+      const { data: updatedProduct, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('id', lookupId)
+        .maybeSingle();
+
       if (!isMounted) return;
 
       if (updatedProduct && !error) {
-        // Setup reviews dengan data rating & review dari DB
-        setupReviewsAndChannel(resolvedProduct.id, updatedProduct.reviews || 0, updatedProduct.rating || 0);
-        // Setup Variants logic (condensed for brevety as in previous view)
+        setupReviewsAndChannel(updatedProduct.id, false);
         const dbSizes = Array.isArray(updatedProduct.sizes) ? updatedProduct.sizes : ["7,8", "9,10", "11,12", "13,14", "15,16", "17,18", "19,20"];
         const dbColors = Array.isArray(updatedProduct.colors) ? updatedProduct.colors : ["Putih"];
         const dbSleeves = Array.isArray(updatedProduct.sleeves) ? updatedProduct.sleeves : ["Pendek", "Panjang"];
@@ -325,13 +336,13 @@ const ShopDetails = ({ initialProduct = null }: { initialProduct?: any }) => {
       }
     };
 
-    fetchLatestProductSafe();
+    initializeProduct();
 
     return () => {
       isMounted = false;
       if (channel) supabase.removeChannel(channel);
     };
-  }, [productIdFromUrl, productFromRedux, router]);
+  }, [productIdFromUrl, initialProduct?.id, hasInitialReviews, router]);
 
   const handleVariantChange = (key: string, value: number) => {
     setVariantBreakdown(prev => ({ ...prev, [key]: value }));

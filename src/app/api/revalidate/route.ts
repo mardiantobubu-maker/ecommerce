@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function POST(request: NextRequest) {
   try {
@@ -8,6 +8,7 @@ export async function POST(request: NextRequest) {
     if (path) {
       revalidatePath(path);
       if (path === '/seragamsekolah-details') {
+        revalidateTag('products', { expire: 0 });
         revalidatePath('/seragamsekolah-details/[slug]', 'page');
       } else if (path === '/blogs') {
         revalidatePath('/blogs/[slug]', 'page');

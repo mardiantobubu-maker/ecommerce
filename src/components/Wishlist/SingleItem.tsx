@@ -32,10 +32,6 @@ const SingleItem = ({ item }) => {
 
   const handleProductDetails = () => {
     dispatch(updateproductDetails({ ...item }));
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
   };
 
   return (

@@ -12,12 +12,22 @@ import Image from "next/image";
 
 import { useCartSync } from "@/hooks/useCartSync";
 import { useWishlistSync } from "@/hooks/useWishlistSync";
-import { KODI_SIZE } from "@/utils/kodiPricing";
+import { KODI_SIZE, calculateKodiPrice, formatRupiah } from "@/utils/kodiPricing";
 import { normalizeImageSrc } from "@/lib/image-url";
 import { getProductPath } from "@/lib/product-url";
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
-const ProductItem = ({ item, priority = false }: { item: Product; priority?: boolean }) => {
+const ProductItem = ({
+  item,
+  priority = false,
+  viewMode = "default",
+}: {
+  item: Product;
+  priority?: boolean;
+  viewMode?: "default" | "grid" | "list";
+}) => {
+  const isGridCompact = viewMode === "grid";
+  const isListLayout = viewMode === "list";
   const [imgLoaded, setImgLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const imageSrc = normalizeImageSrc(item.imgs?.previews?.[0], "/images/products/terbaru-seragam-sd.png");
@@ -70,19 +80,30 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
 
   const handleProductDetails = () => {
     dispatch(updateproductDetails({ ...item }));
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
   };
 
-  const { calculateKodiPrice, formatRupiah } = require("@/utils/kodiPricing");
   const kodiPrice = calculateKodiPrice(item.discountedPrice || 0);
 
   return (
-    <div className="group bg-white transition-all hover:shadow-xl rounded-[10px] p-4 border border-transparent hover:border-gray-100">
+    <div
+      className={`group bg-white transition-all hover:shadow-xl rounded-[10px] border border-transparent hover:border-gray-100 ${
+        isListLayout
+          ? "p-4 flex flex-col sm:flex-row sm:items-center sm:gap-6"
+          : isGridCompact
+            ? "p-2.5 sm:p-4 h-full flex flex-col"
+            : "p-4"
+      }`}
+    >
       {/* Image Section - Top */}
-      <div className="relative aspect-square w-full bg-white rounded-[8px] mb-4 overflow-hidden">
+      <div
+        className={`relative aspect-square bg-white rounded-[8px] overflow-hidden ${
+          isListLayout
+            ? "w-full sm:w-[240px] md:w-[270px] shrink-0 mb-4 sm:mb-0"
+            : isGridCompact
+              ? "w-full mb-2.5 sm:mb-4"
+              : "w-full mb-4"
+        }`}
+      >
         {!imgLoaded && (
           <div className="absolute inset-4 rounded-[8px] bg-gray-100 animate-pulse pointer-events-none" />
         )}
@@ -96,16 +117,26 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
             src={imageSrc} 
             alt={item.title} 
             fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            sizes={
+              isGridCompact
+                ? "(max-width: 639px) 50vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 25vw"
+                : "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            }
             priority={priority}
             onLoad={() => setImgLoaded(true)}
             onError={() => setImgLoaded(true)}
-            className="object-contain p-4 group-hover:scale-105 transition-transform duration-500" 
+            className={`object-contain group-hover:scale-105 transition-transform duration-500 ${
+              isGridCompact ? "p-1.5 sm:p-4" : "p-4"
+            }`}
           />
         </Link>
 
         {/* Action Buttons on Hover */}
-        <div className="absolute inset-x-5 bottom-12 flex items-center justify-center gap-1 opacity-0 translate-y-3 ease-out duration-500 group-hover:opacity-100 group-hover:translate-y-0 z-20">
+        <div
+          className={`absolute inset-x-5 bottom-12 items-center justify-center gap-1 opacity-0 translate-y-3 ease-out duration-500 group-hover:opacity-100 group-hover:translate-y-0 z-20 ${
+            isGridCompact ? "hidden sm:flex" : "flex"
+          }`}
+        >
           {/* Quick View / Eye Button */}
           <button
             onClick={() => {
@@ -159,9 +190,17 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
       </div>
 
       {/* Text Info Section - Bottom */}
-      <div className="p-4 text-left">
+      <div
+        className={`text-left ${
+          isListLayout
+            ? "p-4 sm:p-2 flex-1 min-w-0"
+            : isGridCompact
+              ? "px-0.5 pt-1 pb-1 sm:p-4 flex-1 flex flex-col"
+              : "p-4"
+        }`}
+      >
         {/* Rating */}
-        <div className="flex items-center gap-1.5 mb-2">
+        <div className="flex items-center gap-1 sm:gap-1.5 mb-2">
           <div className="flex items-center gap-0.5">
             {[...Array(5)].map((_, i) => {
               const currentRating = item.reviews > 0 ? Math.round(item.rating || 0) : 0;
@@ -177,7 +216,13 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
         </div>
 
         {/* Title */}
-        <h3 className="font-semibold text-[21px] text-dark leading-tight mb-2 line-clamp-2 min-h-[3rem]">
+        <h3
+          className={`font-semibold text-dark mb-2 line-clamp-2 ${
+            isGridCompact
+              ? "text-[16px] sm:text-[21px] leading-snug sm:leading-tight min-h-[2.75rem] sm:min-h-[3rem]"
+              : "text-[21px] leading-tight min-h-[3rem]"
+          }`}
+        >
           <Link href={getProductPath(item.id, item.title)} onClick={() => handleProductDetails()} className="hover:text-blue transition-colors">
             {item.title}
           </Link>
@@ -185,11 +230,27 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
 
         {/* Pricing */}
         <div className="flex flex-col gap-0.5 mb-3">
-          <div className="flex items-baseline gap-1">
-            <span className="text-blue font-bold text-[22px]">{formatRupiah(kodiPrice)}</span>
-            <span className="text-[14px] text-blue font-semibold uppercase">/ KODI</span>
+          <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0">
+            <span
+              className={`text-blue font-bold whitespace-nowrap ${
+                isGridCompact ? "text-[17px] sm:text-[22px]" : "text-[22px]"
+              }`}
+            >
+              {formatRupiah(kodiPrice)}
+            </span>
+            <span
+              className={`text-blue font-semibold uppercase whitespace-nowrap ${
+                isGridCompact ? "text-[11px] sm:text-[14px]" : "text-[14px]"
+              }`}
+            >
+              / KODI
+            </span>
           </div>
-          <div className="flex items-center gap-2 text-[14px]">
+          <div
+            className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 ${
+              isGridCompact ? "text-[12px] sm:text-[14px]" : "text-[14px]"
+            }`}
+          >
             {item.price > item.discountedPrice && (
               <span className="text-[#212121] line-through decoration-1">{formatRupiah(item.price * KODI_SIZE)}</span>
             )}
@@ -200,18 +261,27 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
         </div>
 
         {/* Variants Selection Labels */}
-        <div className="flex flex-col gap-3 mb-4">
+        <div className={`flex flex-col ${isGridCompact ? "gap-2.5 sm:gap-3 mb-3 sm:mb-4" : "gap-3 mb-4"}`}>
           {item.colors && item.colors.length > 0 && (
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-bold text-dark/70 uppercase tracking-wider shrink-0">WARNA</span>
-              <div className="flex flex-wrap items-center gap-1.5 overflow-hidden">
+              <div className={`flex flex-wrap items-center overflow-hidden ${isGridCompact ? "gap-1 sm:gap-1.5" : "gap-1.5"}`}>
                 {item.colors.slice(0, 2).map((c, i) => (
-                  <span key={i} className="px-2.5 py-1 rounded-md bg-blue/5 text-[12px] font-bold text-blue border border-blue/20 capitalize">
+                  <span
+                    key={i}
+                    className={`rounded-md bg-blue/5 font-bold text-blue border border-blue/20 capitalize ${
+                      isGridCompact
+                        ? "px-2 py-0.5 sm:px-2.5 sm:py-1 text-[11px] sm:text-[12px]"
+                        : "px-2.5 py-1 text-[12px]"
+                    }`}
+                  >
                     {c}
                   </span>
                 ))}
                 {item.colors.length > 2 && (
-                  <span className="text-[12px] font-bold text-gray-400 self-center">+{item.colors.length - 2}</span>
+                  <span className={`${isGridCompact ? "text-[11px] sm:text-[12px]" : "text-[12px]"} font-bold text-gray-400 self-center`}>
+                    +{item.colors.length - 2}
+                  </span>
                 )}
               </div>
             </div>
@@ -219,7 +289,13 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
           {item.gender && (
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-bold text-dark/70 uppercase tracking-wider shrink-0">GENDER</span>
-              <span className="px-2.5 py-1 rounded-md bg-blue/5 text-[12px] font-bold text-blue border border-blue/20 capitalize w-fit">
+              <span
+                className={`rounded-md bg-blue/5 font-bold text-blue border border-blue/20 capitalize w-fit ${
+                  isGridCompact
+                    ? "px-2 py-0.5 sm:px-2.5 sm:py-1 text-[11px] sm:text-[12px]"
+                    : "px-2.5 py-1 text-[12px]"
+                }`}
+              >
                 {item.gender}
               </span>
             </div>
@@ -227,11 +303,15 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
           {item.sizes && item.sizes.length > 0 && (
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-bold text-dark/70 uppercase tracking-wider shrink-0">UKURAN</span>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className={`flex flex-wrap items-center ${isGridCompact ? "gap-1 sm:gap-1.5" : "gap-1.5"}`}>
                 {item.sizes.slice(0, 4).map((s, i) => (
                   <span 
                     key={i} 
-                    className="px-2.5 py-1 rounded-md bg-blue/5 text-[11px] sm:text-[12px] font-bold text-blue border border-blue/20 uppercase min-w-[32px] sm:min-w-[36px] text-center hover:bg-blue/10 transition-all duration-200"
+                    className={`rounded-md bg-blue/5 font-bold text-blue border border-blue/20 uppercase text-center hover:bg-blue/10 transition-all duration-200 ${
+                      isGridCompact
+                        ? "px-2 py-0.5 sm:px-2.5 sm:py-1 text-[11px] sm:text-[12px] min-w-[28px] sm:min-w-[36px]"
+                        : "px-2.5 py-1 text-[11px] sm:text-[12px] min-w-[32px] sm:min-w-[36px]"
+                    }`}
                   >
                     {s}
                   </span>
@@ -247,8 +327,14 @@ const ProductItem = ({ item, priority = false }: { item: Product; priority?: boo
         </div>
 
         {/* Stock Badge */}
-        <div className="flex justify-start mt-4">
-          <span className={`inline-flex items-center px-4 py-1.5 rounded-full text-[14px] font-bold ${item.stock && item.stock >= 20 ? 'bg-green/10 text-green' : 'bg-red/10 text-red'}`}>
+        <div className={`flex justify-start ${isGridCompact ? "mt-auto pt-2 sm:mt-4 sm:pt-0" : "mt-4"}`}>
+          <span
+            className={`inline-flex items-center rounded-full font-bold ${
+              isGridCompact
+                ? "px-3 py-1 sm:px-4 sm:py-1.5 text-[12px] sm:text-[14px]"
+                : "px-4 py-1.5 text-[14px]"
+            } ${item.stock && item.stock >= 20 ? 'bg-green/10 text-green' : 'bg-red/10 text-red'}`}
+          >
             {item.stock && item.stock < 20 ? (item.stock === 0 ? 'Stok: 0 Kodi' : `Stok Terbatas: < 1 Kodi`) : `Stok: ${Math.floor((item.stock || 0) / 20)} Kodi`}
           </span>
         </div>

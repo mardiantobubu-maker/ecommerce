@@ -31,10 +31,6 @@ const SingleItem = ({ item, priority = false }: { item: Product; priority?: bool
 
   const handleProductDetails = () => {
     dispatch(updateproductDetails({ ...item }));
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
   };
 
   // update the QuickView state

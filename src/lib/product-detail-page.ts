@@ -1,4 +1,6 @@
+import { cache } from "react";
 import { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 import { domain, generateProductSchema } from "@/lib/seo";
 import { supabase } from "@/lib/supabase";
@@ -16,8 +18,8 @@ function decodeSlug(slug?: string): string {
   }
 }
 
-async function fetchProductByIdOrSlug(id?: string, slug?: string) {
-  if (id) {
+const getCachedProductById = unstable_cache(
+  async (id: string) => {
     const normalizedId = Number(id);
     const lookupId = Number.isNaN(normalizedId) ? id : normalizedId;
 
@@ -28,22 +30,58 @@ async function fetchProductByIdOrSlug(id?: string, slug?: string) {
       .maybeSingle();
 
     return data || null;
+  },
+  ["product-by-id"],
+  { revalidate: 60, tags: ["products"] }
+);
+
+const getCachedProductSlugIndex = unstable_cache(
+  async () => {
+    const { data } = await supabase
+      .from("products")
+      .select("id, title")
+      .order("id", { ascending: true });
+
+    return data || [];
+  },
+  ["product-slug-index"],
+  { revalidate: 60, tags: ["products"] }
+);
+
+const getCachedProductTestimonials = unstable_cache(
+  async (productId: string) => {
+    const normalizedId = Number(productId);
+    const lookupId = Number.isNaN(normalizedId) ? productId : normalizedId;
+
+    const { data, error } = await supabase
+      .from("testimonials")
+      .select("id, name, role, image_url, rating, comment, created_at")
+      .eq("product_id", lookupId)
+      .order("created_at", { ascending: false });
+
+    if (error) return [];
+    return data || [];
+  },
+  ["product-testimonials"],
+  { revalidate: 60, tags: ["products", "product-reviews"] }
+);
+
+const fetchProductByIdOrSlug = cache(async (id?: string, slug?: string) => {
+  if (id) {
+    return getCachedProductById(id);
   }
 
   const normalizedSlug = slugifyProductTitle(decodeSlug(slug));
   if (!normalizedSlug) return null;
 
-  const { data: products } = await supabase
-    .from("products")
-    .select("*")
-    .order("id", { ascending: true });
-
-  return (
-    (products || []).find(
-      (item: any) => slugifyProductTitle(item?.title) === normalizedSlug
-    ) || null
+  const products = await getCachedProductSlugIndex();
+  const match = products.find(
+    (item: any) => slugifyProductTitle(item?.title) === normalizedSlug
   );
-}
+
+  if (!match?.id) return null;
+  return getCachedProductById(String(match.id));
+});
 
 /** Generate SEO metadata and canonical URL for a product detail route. */
 export async function buildProductPageMetadata({
@@ -82,7 +120,7 @@ export async function buildProductPageMetadata({
   };
 }
 
-/** Load product detail data, JSON-LD schema, and canonical redirect path if URL lacks/mismatches slug. */
+/** Load product detail data, JSON-LD schema, initial reviews, and canonical redirect path if URL lacks/mismatches slug. */
 export async function loadProductPageData({
   id,
   slug,
@@ -93,12 +131,17 @@ export async function loadProductPageData({
   if (!id && !slug) {
     return {
       initialProduct: null,
+      initialReviews: null as any[] | null,
       productSchema: null,
       redirectPath: null as string | null,
     };
   }
 
-  const product = await fetchProductByIdOrSlug(id, slug);
+  const [product, prefetchedTestimonials] = await Promise.all([
+    fetchProductByIdOrSlug(id, slug),
+    id ? getCachedProductTestimonials(id) : Promise.resolve(null),
+  ]);
+
   if (!product) {
     notFound();
   }
@@ -112,16 +155,35 @@ export async function loadProductPageData({
   if (needsCanonicalRedirect) {
     return {
       initialProduct: null,
+      initialReviews: null as any[] | null,
       productSchema: null,
       redirectPath: getProductPath(product.id, product.title),
     };
   }
 
-  const { data: testimonialsData } = await supabase
-    .from("testimonials")
-    .select("name, rating, comment, created_at")
-    .eq("product_id", product.id)
-    .order("created_at", { ascending: false });
+  const testimonialsData =
+    prefetchedTestimonials !== null && String(product.id) === String(id)
+      ? prefetchedTestimonials
+      : await getCachedProductTestimonials(String(product.id));
+
+  const uniqueRawReviews = (testimonialsData || []).filter(
+    (item: any, index: number, arr: any[]) =>
+      arr.findIndex(
+        (other: any) =>
+          other.name === item.name &&
+          other.comment === item.comment &&
+          other.rating === item.rating
+      ) === index
+  );
+
+  const initialReviews = uniqueRawReviews.map((item: any) => ({
+    id: item.id,
+    name: item.name,
+    role: item.role,
+    image: item.image_url || "/images/users/user-01.jpg",
+    rating: item.rating,
+    comment: item.comment,
+  }));
 
   const initialProduct = normalizeProduct(product);
   const seoDetails = buildProductSeoDetails(initialProduct);
@@ -171,6 +233,7 @@ export async function loadProductPageData({
 
   return {
     initialProduct,
+    initialReviews,
     productSchema,
     redirectPath: null as string | null,
   };

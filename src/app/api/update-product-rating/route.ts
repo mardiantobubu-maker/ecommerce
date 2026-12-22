@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 
 // Gunakan service role key di sisi server — tidak ter-expose ke browser
@@ -23,6 +24,9 @@ export async function POST(request: NextRequest) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    revalidateTag('product-reviews', { expire: 0 });
+    revalidateTag('products', { expire: 0 });
 
     // Broadcast real-time update ke semua client yang sedang membuka produk ini
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;

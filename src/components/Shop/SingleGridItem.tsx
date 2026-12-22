@@ -48,10 +48,6 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
   
   const handleProductDetails = () => {
     dispatch(updateproductDetails({ ...item }));
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
   };
 
   const handleItemToWishList = () => {
@@ -69,8 +65,8 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
   };
 
   return (
-    <div className="group bg-white transition-all hover:shadow-xl rounded-[10px] p-3 pb-6 border border-transparent hover:border-gray-100">
-      <div className="relative aspect-square w-full bg-white rounded-[8px] mb-4 overflow-hidden">
+    <div className="group bg-white transition-all hover:shadow-xl rounded-[10px] p-2.5 pb-4 sm:p-3 sm:pb-6 border border-transparent hover:border-gray-100 h-full flex flex-col">
+      <div className="relative aspect-square w-full bg-white rounded-[8px] mb-2.5 sm:mb-4 overflow-hidden">
         {!imgLoaded && (
           <div className="absolute inset-4 rounded-[8px] bg-gray-100 animate-pulse pointer-events-none" />
         )}
@@ -86,7 +82,7 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
             width={400} 
             height={400} 
             priority={priority}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
+            sizes="(max-width: 639px) 50vw, (max-width: 1024px) 50vw, 300px"
             onLoad={() => setImgLoaded(true)}
             onError={() => setImgLoaded(true)}
             className="object-contain"
@@ -94,7 +90,7 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
         </Link>
 
         {/* Action Buttons on Hover */}
-        <div className="absolute inset-x-5 bottom-12 flex items-center justify-center gap-1 opacity-0 translate-y-3 ease-out duration-500 group-hover:opacity-100 group-hover:translate-y-0 z-20">
+        <div className="hidden sm:flex absolute inset-x-5 bottom-12 items-center justify-center gap-1 opacity-0 translate-y-3 ease-out duration-500 group-hover:opacity-100 group-hover:translate-y-0 z-20">
           {/* Quick View / Eye Button */}
           <button
             onClick={() => {
@@ -137,8 +133,8 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
         </div>
       </div>
 
-      <div className="px-2">
-        <div className="flex items-center gap-1.5 mb-2">
+      <div className="px-0.5 sm:px-2">
+        <div className="flex items-center gap-1 sm:gap-1.5 mb-2">
           <div className="flex items-center gap-0.5">
             {[...Array(5)].map((_, i) => {
               const currentRating = item.reviews > 0 ? Math.round(item.rating || 0) : 0;
@@ -153,18 +149,18 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
           <p className="text-[12px] text-gray-400">({item.reviews || 0})</p>
         </div>
 
-        <h3 className="font-semibold text-[21px] text-dark leading-tight mb-2 line-clamp-2 min-h-[3rem]">
+        <h3 className="font-semibold text-[16px] sm:text-[21px] text-dark leading-snug sm:leading-tight mb-2 line-clamp-2 min-h-[2.75rem] sm:min-h-[3rem]">
           <Link href={getProductPath(item.id, item.title)} onClick={handleProductDetails} className="hover:text-blue transition-colors">
             {item.title}
           </Link>
         </h3>
 
-        <div className="flex flex-col gap-1 mb-3">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-blue font-bold text-[22px]">{formatRupiah(calculateKodiPrice(item.discountedPrice))}</span>
-            <span className="text-[14px] text-blue font-medium uppercase tracking-tighter">/ Kodi</span>
+        <div className="flex flex-col gap-0.5 sm:gap-1 mb-3">
+          <div className="flex flex-wrap items-baseline gap-x-1 sm:gap-x-1.5 gap-y-0">
+            <span className="text-blue font-bold text-[17px] sm:text-[22px] whitespace-nowrap">{formatRupiah(calculateKodiPrice(item.discountedPrice))}</span>
+            <span className="text-[11px] sm:text-[14px] text-blue font-medium uppercase tracking-tighter whitespace-nowrap">/ Kodi</span>
           </div>
-          <div className="flex items-center gap-2 text-[14px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] sm:text-[14px]">
             <span className="text-[#212121] line-through">{formatRupiah(item.price)}</span>
             <span className="text-green font-bold">Hemat {formatRupiah((item.price - item.discountedPrice) * 20)}/Kodi</span>
           </div>
@@ -172,19 +168,19 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
       </div>
 
       {/* Variants Display */}
-      <div className="px-2">
-        <div className="flex flex-col gap-3 mb-4">
+      <div className="px-0.5 sm:px-2 flex-1 flex flex-col">
+        <div className="flex flex-col gap-2.5 sm:gap-3 mb-3 sm:mb-4">
           {(item as any).colors && (Array.isArray((item as any).colors) ? (item as any).colors.length > 0 : (item as any).colors) && (
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-bold text-dark/70 uppercase tracking-wider shrink-0">WARNA</span>
-              <div className="flex flex-wrap items-center gap-1.5 overflow-hidden">
+              <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 overflow-hidden">
                 {(Array.isArray((item as any).colors) ? (item as any).colors : (typeof (item as any).colors === "string" ? (item as any).colors.split(/[;,]/) : [])).slice(0, 2).map((c: string, i: number) => (
-                  <span key={i} className="px-2.5 py-1 rounded-md bg-blue/5 text-[12px] font-bold text-blue border border-blue/20 capitalize">
+                  <span key={i} className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-blue/5 text-[11px] sm:text-[12px] font-bold text-blue border border-blue/20 capitalize">
                     {c.trim()}
                   </span>
                 ))}
                 {(Array.isArray((item as any).colors) ? (item as any).colors : (typeof (item as any).colors === "string" ? (item as any).colors.split(/[;,]/) : [])).length > 2 && (
-                  <span className="text-[12px] font-bold text-gray-400 self-center">
+                  <span className="text-[11px] sm:text-[12px] font-bold text-gray-400 self-center">
                     +{(Array.isArray((item as any).colors) ? (item as any).colors : (typeof (item as any).colors === "string" ? (item as any).colors.split(/[;,]/) : [])).length - 2}
                   </span>
                 )}
@@ -194,7 +190,7 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
           {item.gender && (
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-bold text-dark/70 uppercase tracking-wider shrink-0">GENDER</span>
-              <span className="px-2.5 py-1 rounded-md bg-blue/5 text-[12px] font-bold text-blue border border-blue/20 capitalize w-fit">
+              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-blue/5 text-[11px] sm:text-[12px] font-bold text-blue border border-blue/20 capitalize w-fit">
                 {item.gender}
               </span>
             </div>
@@ -202,11 +198,11 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
           {(item as any).sizes && (Array.isArray((item as any).sizes) ? (item as any).sizes.length > 0 : (item as any).sizes) && (
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-bold text-dark/70 uppercase tracking-wider shrink-0">UKURAN</span>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
                 {(Array.isArray((item as any).sizes) ? (item as any).sizes : (typeof (item as any).sizes === "string" ? (item as any).sizes.split(/[;,]/) : [])).slice(0, 4).map((s: string, i: number) => (
                   <span 
                     key={i} 
-                    className="px-2.5 py-1 rounded-md bg-blue/5 text-[11px] sm:text-[12px] font-bold text-blue border border-blue/20 uppercase min-w-[32px] sm:min-w-[36px] text-center hover:bg-blue/10 transition-all duration-200"
+                    className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-blue/5 text-[11px] sm:text-[12px] font-bold text-blue border border-blue/20 uppercase min-w-[28px] sm:min-w-[36px] text-center hover:bg-blue/10 transition-all duration-200"
                   >
                     {s.trim()}
                   </span>
@@ -221,8 +217,8 @@ const SingleGridItem = ({ item, priority = false }: { item: Product; priority?: 
           )}
         </div>
 
-        <div className="flex justify-start mt-4">
-          <span className={`inline-flex items-center px-4 py-1.5 rounded-full text-[14px] font-bold ${item.stock && item.stock >= 20 ? 'bg-green/10 text-green' : 'bg-red/10 text-red'}`}>
+        <div className="flex justify-start mt-auto pt-2 sm:mt-4 sm:pt-0">
+          <span className={`inline-flex items-center px-3 py-1 sm:px-4 sm:py-1.5 rounded-full text-[12px] sm:text-[14px] font-bold ${item.stock && item.stock >= 20 ? 'bg-green/10 text-green' : 'bg-red/10 text-red'}`}>
             {item.stock && item.stock < 20 ? (item.stock === 0 ? 'Stok: 0 Kodi' : `Stok Terbatas: < 1 Kodi`) : `Stok: ${Math.floor((item.stock || 0) / 20)} Kodi`}
           </span>
         </div>

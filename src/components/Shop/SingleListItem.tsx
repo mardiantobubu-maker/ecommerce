@@ -39,10 +39,6 @@ const SingleListItem = ({ item, priority = false }: { item: Product; priority?: 
 
   const handleProductDetails = () => {
     dispatch(updateproductDetails({ ...item }));
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
   };
 
   const handleItemToWishList = () => {

@@ -4,8 +4,6 @@ import { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 import { buildProductPageMetadata, loadProductPageData } from "@/lib/product-detail-page";
 
-export const dynamic = "force-dynamic";
-
 type Props = {
   searchParams: Promise<{ id?: string }>;
 };
@@ -17,7 +15,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 const SeragamSekolahDetailsPage = async ({ searchParams }: Props) => {
   const { id } = await searchParams;
-  const { initialProduct, productSchema, redirectPath } = await loadProductPageData({ id });
+  const { initialProduct, initialReviews, productSchema, redirectPath } = await loadProductPageData({ id });
 
   if (redirectPath) {
     permanentRedirect(redirectPath);
@@ -32,7 +30,7 @@ const SeragamSekolahDetailsPage = async ({ searchParams }: Props) => {
         />
       )}
       <React.Suspense fallback={null}>
-        <ShopDetails initialProduct={initialProduct} />
+        <ShopDetails initialProduct={initialProduct} initialReviews={initialReviews} />
       </React.Suspense>
     </>
   );

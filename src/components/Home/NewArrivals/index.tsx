@@ -136,6 +136,7 @@ const NewArrival = ({
   initialCatalogProducts,
 }: NewArrivalProps) => {
   const [activeTab, setActiveTab] = useState<ProductTabKey>("terbaru");
+  const [productStyle, setProductStyle] = useState<"grid" | "list">("grid");
   const [newArrivals, setNewArrivals] = useState<Product[]>(initialNewArrivals || []);
   const [bestSellers, setBestSellers] = useState<Product[]>(initialBestSellers || []);
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(
@@ -386,36 +387,87 @@ const NewArrival = ({
         }`}
       >
         <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
-          <div
-            ref={tabsContainerRef}
-            role="tablist"
-            aria-label="Filter kategori produk beranda"
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseLeave}
-            onClickCapture={handleClickCapture}
-            className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-0.5 select-none cursor-grab active:cursor-grabbing touch-pan-x"
-          >
-            {visibleTabs.map((tab) => {
-              const isActive = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={(e) => handleTabClick(tab.key, e.currentTarget)}
-                  className={`shrink-0 whitespace-nowrap px-5 py-2.5 rounded-full border text-sm font-medium transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/40 ${
-                    isActive
-                      ? "bg-blue text-white border-blue shadow-[0_6px_16px_-4px_rgba(60,80,224,0.45)]"
-                      : "bg-white text-dark border-gray-3 hover:border-blue hover:text-blue hover:shadow-sm"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-2.5">
+            {/* View style toggle (Grid / List) on the left of Produk Baru */}
+            <div
+              className="flex items-center gap-1.5 sm:gap-2 shrink-0"
+              role="group"
+              aria-label="Pilih tampilan produk"
+            >
+              <button
+                type="button"
+                onClick={() => setProductStyle("grid")}
+                aria-label="Tampilan grid"
+                aria-pressed={productStyle === "grid"}
+                className={`${
+                  productStyle === "grid"
+                    ? "bg-blue border-blue text-white shadow-[0_6px_16px_-4px_rgba(60,80,224,0.45)]"
+                    : "text-dark bg-white border-gray-3 hover:border-blue hover:text-blue"
+                } flex items-center justify-center w-10 h-10 rounded-lg border transition-all duration-200 active:scale-[0.97]`}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="14" width="7" height="7"></rect>
+                  <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setProductStyle("list")}
+                aria-label="Tampilan list"
+                aria-pressed={productStyle === "list"}
+                className={`${
+                  productStyle === "list"
+                    ? "bg-blue border-blue text-white shadow-[0_6px_16px_-4px_rgba(60,80,224,0.45)]"
+                    : "text-dark bg-white border-gray-3 hover:border-blue hover:text-blue"
+                } flex items-center justify-center w-10 h-10 rounded-lg border transition-all duration-200 active:scale-[0.97]`}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="8" y1="6" x2="21" y2="6"></line>
+                  <line x1="8" y1="12" x2="21" y2="12"></line>
+                  <line x1="8" y1="18" x2="21" y2="18"></line>
+                  <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                  <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                  <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+
+            <div className="h-6 w-px bg-gray-3 shrink-0" aria-hidden="true" />
+
+            <div
+              ref={tabsContainerRef}
+              role="tablist"
+              aria-label="Filter kategori produk beranda"
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseLeave}
+              onClickCapture={handleClickCapture}
+              className="flex-1 min-w-0 flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-0.5 select-none cursor-grab active:cursor-grabbing touch-pan-x"
+            >
+              {visibleTabs.map((tab) => {
+                const isActive = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={(e) => handleTabClick(tab.key, e.currentTarget)}
+                    className={`shrink-0 whitespace-nowrap px-5 py-2.5 rounded-full border text-sm font-medium transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/40 ${
+                      isActive
+                        ? "bg-blue text-white border-blue shadow-[0_6px_16px_-4px_rgba(60,80,224,0.45)]"
+                        : "bg-white text-dark border-gray-3 hover:border-blue hover:text-blue hover:shadow-sm"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -445,7 +497,13 @@ const NewArrival = ({
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 xl:gap-7">
+        <div
+          className={
+            productStyle === "grid"
+              ? "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 xl:gap-7"
+              : "grid grid-cols-1 gap-4 xl:gap-6"
+          }
+        >
           {loading ? (
             Array(HOME_GRID_LIMIT).fill(0).map((_, i) => (
               <div key={i}>
@@ -454,8 +512,8 @@ const NewArrival = ({
             ))
           ) : displayedProducts.length > 0 ? (
             displayedProducts.map((item, key) => (
-              <div key={item.id ?? key}>
-                <ProductItem item={item} priority={key < 2} />
+              <div key={item.id ?? key} className={productStyle === "grid" ? "h-full" : undefined}>
+                <ProductItem item={item} priority={key < 2} viewMode={productStyle} />
               </div>
             ))
           ) : (
