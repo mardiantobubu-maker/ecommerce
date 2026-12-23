@@ -135,6 +135,59 @@ export default async function RootLayout({
           src="https://www.googletagmanager.com/gtm.js?id=GTM-WQXZKNMG"
           strategy="afterInteractive"
         />
+        <Script id="tawk-to-init" strategy="beforeInteractive">
+          {`
+            window.Tawk_API = window.Tawk_API || {};
+            window.Tawk_LoadStart = window.Tawk_LoadStart || new Date();
+            (function () {
+              var isCompact = typeof window !== 'undefined' && window.innerWidth < 1280;
+              window.Tawk_API.customStyle = window.Tawk_API.customStyle || {
+                zIndex: 10000,
+                visibility: {
+                  desktop: {
+                    position: 'br',
+                    xOffset: isCompact ? 14 : 20,
+                    yOffset: isCompact ? 154 : 88
+                  },
+                  mobile: {
+                    position: 'br',
+                    xOffset: 14,
+                    yOffset: 154
+                  }
+                }
+              };
+              var prevBeforeLoad = window.Tawk_API.onBeforeLoad;
+              window.Tawk_API.onBeforeLoad = function () {
+                if (typeof prevBeforeLoad === 'function') prevBeforeLoad();
+                try {
+                  if (window.location.pathname !== '/' && window.Tawk_API.hideWidget) {
+                    window.Tawk_API.hideWidget();
+                  }
+                } catch (e) {}
+              };
+              var prevOnLoad = window.Tawk_API.onLoad;
+              window.Tawk_API.onLoad = function () {
+                if (typeof prevOnLoad === 'function') prevOnLoad();
+                try {
+                  if (window.location.pathname !== '/') {
+                    if (window.Tawk_API.isChatMaximized && window.Tawk_API.isChatMaximized()) {
+                      window.Tawk_API.minimize && window.Tawk_API.minimize();
+                    }
+                    window.Tawk_API.hideWidget && window.Tawk_API.hideWidget();
+                  } else if (window.Tawk_API.showWidget) {
+                    window.Tawk_API.showWidget();
+                  }
+                } catch (e) {}
+              };
+            })();
+          `}
+        </Script>
+        <Script
+          id="tawk-to-embed"
+          src="https://embed.tawk.to/6b138781e2258aa1a44597bf/1k924ikr9"
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+        />
         <ClientLayoutWrapper initialCategories={categories || []}>{children}</ClientLayoutWrapper>
         <SpeedInsights />
       </body>
