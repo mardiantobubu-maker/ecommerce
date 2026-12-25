@@ -36,7 +36,7 @@ const WALKTHROUGH_STEPS = [
     id: "color",
     title: "Pilih Warna & Jenis",
     description:
-      "Buka dropdown pertama lalu pilih warna dan jenis seragam yang ingin dipesan (contoh: Merah SD, Putih Pendek, atau Putih Panjang).",
+      "Buka dropdown pertama lalu pilih warna dan jenis seragam yang ingin dipesan (contoh: Putih Pendek, atau Putih Panjang).",
     tip: "Setiap kombinasi warna & jenis dapat memiliki harga berbeda.",
   },
   {
