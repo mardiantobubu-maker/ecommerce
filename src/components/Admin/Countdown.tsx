@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { adminDb } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
+import { compressImageToWebP } from "@/utils/imageCompression";
 
 const AdminCountdown = () => {
   const [promo, setPromo] = useState<any>(null);
@@ -13,7 +14,7 @@ const AdminCountdown = () => {
     title: "Persiapan Masuk Sekolah Dimulai!",
     description: "Dapatkan koleksi seragam terbaru dengan harga promo sebelum tahun ajaran baru dimulai.",
     target_date: "",
-    image_url: "/images/promo/promo-01.png",
+    image_url: "/images/promo/promo-01.webp",
     button_text: "Lihat Sekarang!",
     button_link: "/shop"
   });
@@ -47,14 +48,15 @@ const AdminCountdown = () => {
   }, []);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
     setIsUploading(true);
-    const toastId = toast.loading("Mengunggah gambar promo...");
+    const toastId = toast.loading("Mengompresi & mengunggah gambar promo...");
 
     try {
-      const fileExt = file.name.split('.').pop();
+      const file = await compressImageToWebP(rawFile, 1200, 0.85, true);
+      const fileExt = file.name.split('.').pop() || 'webp';
       const fileName = `promo-${Date.now()}.${fileExt}`;
       const filePath = `banner/${fileName}`;
 
@@ -230,7 +232,7 @@ const AdminCountdown = () => {
                       alt="Preview" 
                       className="max-h-full max-w-full object-contain" 
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = "/images/products/terbaru-seragam-sd.png";
+                        (e.target as HTMLImageElement).src = "/images/products/terbaru-seragam-sd.webp";
                       }}
                     />
                     <button 

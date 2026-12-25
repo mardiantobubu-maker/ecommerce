@@ -30,7 +30,7 @@ const ProductItem = ({
   const isListLayout = viewMode === "list";
   const [imgLoaded, setImgLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
-  const imageSrc = normalizeImageSrc(item.imgs?.previews?.[0], "/images/products/terbaru-seragam-sd.png");
+  const imageSrc = normalizeImageSrc(item.imgs?.previews?.[0], "/images/products/terbaru-seragam-sd.webp");
 
   useEffect(() => {
     if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {

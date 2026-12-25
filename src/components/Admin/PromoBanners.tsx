@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import Image from "next/image";
+import { compressImageToWebP } from "@/utils/imageCompression";
 
 const HERO_BANNER_TYPES = new Set([
   "HERO_MAIN",
@@ -58,7 +59,7 @@ const AdminPromoBanners = () => {
           title: 'Seragam Sekolah Kualitas Terbaik',
           subtitle: 'Bahan premium nyaman dipakai seharian.',
           discount_text: '25% DISKON',
-          image_url: '/images/hero/seragam-sekolah-kualitas-terbaik.png',
+          image_url: '/images/hero/seragam-sekolah-kualitas-terbaik.webp',
           button_text: 'Belanja Sekarang',
           button_link: '/seragamsekolah',
           bg_color: '#ffffff',
@@ -69,7 +70,7 @@ const AdminPromoBanners = () => {
           title: 'Paket Seragam Lengkap',
           subtitle: 'Promo Terbatas',
           discount_text: 'Harga Spesial',
-          image_url: '/images/products/terbaru-seragam-sd.png',
+          image_url: '/images/products/terbaru-seragam-sd.webp',
           button_text: 'Lihat Produk',
           button_link: '/seragamsekolah',
           bg_color: '#ffffff',
@@ -80,7 +81,7 @@ const AdminPromoBanners = () => {
           title: 'Seragam SMP & SMA',
           subtitle: 'Promo Seragam',
           discount_text: '20% OFF',
-          image_url: '/images/products/seragam-smp.png',
+          image_url: '/images/products/seragam-smp.webp',
           button_text: 'Lihat Produk',
           button_link: '/seragamsekolah',
           bg_color: '#ffffff',
@@ -120,14 +121,15 @@ const AdminPromoBanners = () => {
   }, []);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
     setIsUploading(true);
-    const toastId = toast.loading("Mengunggah gambar...");
+    const toastId = toast.loading("Mengompresi & mengunggah gambar...");
 
     try {
-      const fileExt = file.name.split('.').pop();
+      const file = await compressImageToWebP(rawFile, 1600, 0.85, true);
+      const fileExt = file.name.split('.').pop() || 'webp';
       const fileName = `banner-${Date.now()}.${fileExt}`;
       const filePath = `banners/${fileName}`;
 

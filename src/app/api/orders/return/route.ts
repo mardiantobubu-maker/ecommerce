@@ -129,13 +129,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const fileName = `return-proofs/${orderId}-${Date.now()}.jpg`;
+    const photoExt =
+      photo.type === "image/png"
+        ? "png"
+        : photo.type === "image/jpeg"
+          ? "jpg"
+          : "webp";
+    const fileName = `return-proofs/${orderId}-${Date.now()}.${photoExt}`;
     const buffer = Buffer.from(await photo.arrayBuffer());
 
     const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
       .from("payment-proofs")
       .upload(fileName, buffer, {
-        contentType: photo.type || "image/jpeg",
+        contentType: photo.type || "image/webp",
         upsert: true,
       });
 
@@ -325,15 +331,21 @@ export async function PATCH(request: Request) {
       }
 
       const ext =
-        receipt.name?.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ||
-        "jpg";
+        receipt.type === "image/png"
+          ? "png"
+          : receipt.type === "image/jpeg"
+            ? "jpg"
+            : receipt.type === "image/webp"
+              ? "webp"
+              : receipt.name?.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ||
+                "webp";
       const fileName = `return-receipts/${orderId}-${Date.now()}.${ext}`;
       const buffer = Buffer.from(await receipt.arrayBuffer());
 
       const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
         .from("payment-proofs")
         .upload(fileName, buffer, {
-          contentType: receipt.type || "image/jpeg",
+          contentType: receipt.type || "image/webp",
           upsert: true,
         });
 

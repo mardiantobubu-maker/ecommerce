@@ -8,7 +8,7 @@ import { store } from "@/redux/store";
 import { normalizeImageSrc } from "@/lib/image-url";
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 
-const DEFAULT_FALLBACK_IMAGE = "/images/products/terbaru-seragam-sd.png";
+const DEFAULT_FALLBACK_IMAGE = "/images/products/terbaru-seragam-sd.webp";
 
 interface ProductCartMeta {
   imageUrl: string;

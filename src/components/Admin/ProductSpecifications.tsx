@@ -205,7 +205,7 @@ const AdminProductSpecifications = () => {
                   >
                     <div className="w-11 h-11 rounded-lg bg-gray-1 border border-gray-2 overflow-hidden shrink-0">
                       <img
-                        src={p.image_url || "/images/products/terbaru-seragam-sd.png"}
+                        src={p.image_url || "/images/products/terbaru-seragam-sd.webp"}
                         alt={p.title}
                         className="w-full h-full object-cover"
                       />

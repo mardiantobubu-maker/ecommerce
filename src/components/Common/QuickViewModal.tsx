@@ -55,7 +55,7 @@ const QuickViewModal = () => {
   const handlePreviewSlider = () => {
     const fallbackImg = normalizeImageSrc(
       product?.image_url,
-      "/images/products/terbaru-seragam-sd.png"
+      "/images/products/terbaru-seragam-sd.webp"
     );
     const previewData = {
       ...product,
@@ -228,7 +228,7 @@ const QuickViewModal = () => {
                     />
                   ) : (
                     <Image
-                      src={product?.image_url || "/images/products/seragam-smp.png"}
+                      src={product?.image_url || "/images/products/seragam-smp.webp"}
                       alt="products-details"
                       width={500}
                       height={500}

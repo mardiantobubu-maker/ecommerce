@@ -1,14 +1,16 @@
 /**
- * Compress an image File in the browser onto an opaque white canvas as WebP
- * so transparent backgrounds do not render black and thumbnails load quickly.
+ * Compress an image File in the browser as WebP.
+ * Set `preserveAlpha = true` for assets with transparent backgrounds (e.g., category icons/banners).
  */
 export async function compressImageToWebP(
   file: File,
   maxDim = 1200,
-  quality = 0.85
+  quality = 0.85,
+  preserveAlpha = false
 ): Promise<File> {
+  const normalizedType = file.type.toLowerCase();
   const compressibleTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
-  if (!compressibleTypes.includes(file.type.toLowerCase())) {
+  if (!compressibleTypes.includes(normalizedType)) {
     return file;
   }
 
@@ -30,13 +32,19 @@ export async function compressImageToWebP(
           resolve(file);
           return;
         }
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(0, 0, width, height);
+        if (!preserveAlpha) {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, width, height);
+        }
         ctx.drawImage(img, 0, 0, width, height);
         canvas.toBlob(
           (blob) => {
             URL.revokeObjectURL(objectUrl);
-            if (blob && blob.size < file.size) {
+            const shouldUseBlob =
+              blob &&
+              blob.type === "image/webp" &&
+              (normalizedType !== "image/webp" || blob.size < file.size);
+            if (shouldUseBlob) {
               const webpName = file.name.replace(/\.[^.]+$/, "") + ".webp";
               resolve(new File([blob], webpName, { type: "image/webp" }));
             } else {

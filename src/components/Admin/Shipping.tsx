@@ -10,6 +10,7 @@ import {
   getCourierTrackingUrl,
   validateTrackingNumberFormat,
 } from "@/lib/courier-tracking";
+import { compressImageToWebP } from "@/utils/imageCompression";
 
 const AdminShipping = () => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -606,12 +607,14 @@ const AdminShipping = () => {
                             className="hidden" 
                             accept="image/*"
                             onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              const load = toast.loading("Mengunggah foto resi...");
+                              const rawFile = e.target.files?.[0];
+                              if (!rawFile) return;
+                              const load = toast.loading("Mengompresi & mengunggah foto resi...");
                               
                               try {
-                                const fileName = `tracking-proofs/${order.id}-${Date.now()}`;
+                                const file = await compressImageToWebP(rawFile, 1600, 0.82);
+                                const fileExt = file.name.split('.').pop() || 'webp';
+                                const fileName = `tracking-proofs/${order.id}-${Date.now()}.${fileExt}`;
                                 const formDataUpload = new FormData();
                                 formDataUpload.append("file", file);
                                 formDataUpload.append("bucket", "payment-proofs");

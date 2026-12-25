@@ -194,8 +194,8 @@ const CameraProofCapture = ({
         onCapture?.(blob);
         setMode("captured");
       },
-      "image/jpeg",
-      0.9
+      "image/webp",
+      0.88
     );
   };
 

@@ -74,7 +74,7 @@ const SingleItem = ({ item }) => {
             <Image
               src={normalizeImageSrc(
                 item.image_url || item.imgs?.thumbnails?.[0] || item.imgs?.previews?.[0],
-                "/images/products/terbaru-seragam-sd.png"
+                "/images/products/terbaru-seragam-sd.webp"
               )}
               alt="product"
               width={70}

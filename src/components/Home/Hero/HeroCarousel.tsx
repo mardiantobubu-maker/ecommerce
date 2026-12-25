@@ -47,7 +47,7 @@ const HeroCarousel = ({ banners = [], priority = true, headingAs = "h1" }: { ban
             {/* Image Section — prominent on mobile, fills remaining space on desktop */}
             <div className="relative w-full h-[180px] sm:flex-1 sm:h-full flex-shrink-0">
               <ImageWithSkeleton
-                src="/images/hero/seragam-sekolah-kualitas-terbaik.png"
+                src="/images/hero/seragam-sekolah-kualitas-terbaik.webp"
                 alt="seragam sekolah kualitas terbaik"
                 fill
                 priority={priority}

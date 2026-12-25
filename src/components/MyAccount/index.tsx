@@ -9,6 +9,7 @@ import { translateError } from "@/lib/error-translator";
 import { Suspense } from "react";
 import PreLoader from "../Common/PreLoader";
 import CameraProofCapture from "../Orders/CameraProofCapture";
+import { compressImageToWebP } from "@/utils/imageCompression";
 
 const MyAccountContent = () => {
   const router = useRouter();
@@ -197,16 +198,25 @@ const MyAccountContent = () => {
 
     // 1. Upload Avatar (Profile Photo)
     if (tempPhotoFile) {
+      const rawAvatar =
+        tempPhotoFile instanceof File
+          ? tempPhotoFile
+          : new File([tempPhotoFile], "avatar.webp", { type: tempPhotoFile.type || "image/webp" });
+      const avatarFile = await compressImageToWebP(rawAvatar, 1000, 0.85);
+      const contentType = avatarFile.type || "image/webp";
       const fileExt =
-        tempPhotoFile instanceof File && tempPhotoFile.name.includes(".")
-          ? tempPhotoFile.name.split(".").pop()?.toLowerCase() || "jpg"
-          : "jpg";
-      const contentType = tempPhotoFile.type || "image/jpeg";
+        contentType === "image/png"
+          ? "png"
+          : contentType === "image/jpeg"
+            ? "jpg"
+            : contentType === "image/webp"
+              ? "webp"
+              : avatarFile.name.split(".").pop()?.toLowerCase() || "webp";
       const fileName = `avatar-${currentUser?.id}-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('avatar')
-        .upload(fileName, tempPhotoFile, { contentType, upsert: true });
+        .upload(fileName, avatarFile, { contentType, upsert: true });
 
       if (uploadError) {
         toast.error(`Gagal upload foto profil: ${uploadError.message}`);
@@ -221,11 +231,18 @@ const MyAccountContent = () => {
 
     // 2. Upload Store Photo
     if (tempStorePhotoFile) {
-      const fileName = `store-${currentUser?.id}-${Date.now()}.jpg`;
+      const rawStore =
+        tempStorePhotoFile instanceof File
+          ? tempStorePhotoFile
+          : new File([tempStorePhotoFile], "store.webp", { type: tempStorePhotoFile.type || "image/webp" });
+      const storeFile = await compressImageToWebP(rawStore, 1200, 0.85);
+      const contentType = storeFile.type || "image/webp";
+      const fileExt = contentType === "image/png" ? "png" : contentType === "image/jpeg" ? "jpg" : "webp";
+      const fileName = `store-${currentUser?.id}-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('avatar')
-        .upload(fileName, tempStorePhotoFile, { contentType: 'image/jpeg', upsert: true });
+        .upload(fileName, storeFile, { contentType, upsert: true });
 
       if (uploadError) {
         toast.error(`Gagal upload foto toko: ${uploadError.message}`);

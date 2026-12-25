@@ -88,7 +88,7 @@ const BlogDetails = ({ blog }: { blog: BlogItem }) => {
           <div className="rounded-[10px] overflow-hidden mb-7.5 bg-gray-50 group relative">
             <Image
               className="rounded-[10px] w-full object-contain max-h-[500px]"
-              src={blog.img || (blog as any).image_url || "/images/products/terbaru-seragam-sd.png"}
+              src={blog.img || (blog as any).image_url || "/images/products/terbaru-seragam-sd.webp"}
               alt={blog.title}
               width={750}
               height={477}

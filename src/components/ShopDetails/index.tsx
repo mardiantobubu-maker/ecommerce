@@ -302,7 +302,7 @@ const ShopDetails = ({
           
           const allPrices = [updatedProduct.discounted_price, updatedProduct.price, updatedProduct.discounted_price_panjang, updatedProduct.price_panjang].filter(p => p && p > 0);
           const displayPrice = allPrices.length > 0 ? Math.min(...allPrices) : 0;
-          const fallbackImg = "/images/products/terbaru-seragam-sd.png";
+          const fallbackImg = "/images/products/terbaru-seragam-sd.webp";
           const mainImage = normalizeImageSrc(updatedProduct.image_url, fallbackImg);
           const normalizeImgList = (list: unknown) => {
             const arr = Array.isArray(list) ? list : [mainImage];
@@ -772,6 +772,11 @@ const ShopDetails = ({
     </div>
   );
 
+  const mainImageSrc = normalizeImageSrc(
+    product.imgs?.previews?.[previewImg] || product.image_url,
+    "/images/products/seragam-smp.webp"
+  );
+
   return (
     <>
       <Breadcrumb title={"Detail Produk"} pages={["detail produk"]} headingAs="p" />
@@ -783,11 +788,13 @@ const ShopDetails = ({
             <div className="w-full lg:w-1/2 flex flex-col">
               <div className="flex-1 bg-white rounded-2xl shadow-xl p-4 sm:p-8 flex items-center justify-center border border-gray-3 overflow-hidden group min-h-[300px] sm:min-h-[500px] relative">
                 <Image
-                  src={normalizeImageSrc(product.imgs?.previews?.[previewImg] || product.image_url, "/images/products/seragam-smp.png")}
+                  src={mainImageSrc}
                   alt={product.title}
                   width={500}
                   height={500}
                   priority
+                  loading="eager"
+                  fetchPriority="high"
                   className="object-contain group-hover:scale-105 transition-transform duration-500"
                 />
                 <button
@@ -818,21 +825,25 @@ const ShopDetails = ({
                 </button>
               </div>
               <div className="flex flex-wrap gap-4 mt-10 lg:mt-6 justify-center">
-                {(product.imgs?.thumbnails || [product.image_url]).map((item, key) => (
-                  <button
-                    key={key}
-                    onClick={() => setPreviewImg(key)}
-                    className={`w-22 h-22 rounded-xl border-2 overflow-hidden bg-white shadow-md transition-all p-1 ${key === previewImg ? "border-blue ring-4 ring-blue/10 scale-105" : "border-transparent opacity-60 hover:opacity-100 hover:scale-105"}`}
-                  >
-                    <Image
-                      src={normalizeImageSrc(item, "/images/products/seragam-smp.png")}
-                      alt={`Product thumbnail ${key + 1}`}
-                      width={80}
-                      height={80}
-                      className="w-full h-full object-contain rounded-lg"
-                    />
-                  </button>
-                ))}
+                {(product.imgs?.thumbnails || [product.image_url]).map((item, key) => {
+                  const thumbSrc = normalizeImageSrc(item, "/images/products/seragam-smp.webp");
+                  return (
+                    <button
+                      key={key}
+                      onClick={() => setPreviewImg(key)}
+                      className={`w-22 h-22 rounded-xl border-2 overflow-hidden bg-white shadow-md transition-all p-1 ${key === previewImg ? "border-blue ring-4 ring-blue/10 scale-105" : "border-transparent opacity-60 hover:opacity-100 hover:scale-105"}`}
+                    >
+                      <Image
+                        src={thumbSrc}
+                        alt={`Product thumbnail ${key + 1}`}
+                        width={80}
+                        height={80}
+                        loading={thumbSrc === mainImageSrc ? "eager" : "lazy"}
+                        className="w-full h-full object-contain rounded-lg"
+                      />
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

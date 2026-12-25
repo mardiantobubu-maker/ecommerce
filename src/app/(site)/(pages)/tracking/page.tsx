@@ -46,7 +46,7 @@ const compressReceiptImage = (file: Blob): Promise<Blob> =>
       ctx.drawImage(img, 0, 0, width, height);
       canvas.toBlob(
         (blob) => resolve(blob || file),
-        "image/jpeg",
+        "image/webp",
         0.82
       );
     };
@@ -255,7 +255,8 @@ const TrackingContent = () => {
       formData.append("orderId", order.id);
       formData.append("reason", returnReason.trim());
       formData.append("detail", returnDetail.trim());
-      formData.append("photo", returnPhotoBlob, `return-${order.id}.jpg`);
+      const photoExt = returnPhotoBlob.type === "image/png" ? "png" : returnPhotoBlob.type === "image/jpeg" ? "jpg" : "webp";
+      formData.append("photo", returnPhotoBlob, `return-${order.id}.${photoExt}`);
 
       const response = await fetch("/api/orders/return", {
         method: "POST",
@@ -310,7 +311,8 @@ const TrackingContent = () => {
       formData.append("return_tracking_number", normalizedTracking);
       if (returnReceiptFile) {
         const compressed = await compressReceiptImage(returnReceiptFile);
-        formData.append("receipt", compressed, "return-receipt.jpg");
+        const receiptExt = compressed.type === "image/png" ? "png" : compressed.type === "image/jpeg" ? "jpg" : "webp";
+        formData.append("receipt", compressed, `return-receipt.${receiptExt}`);
       }
 
       const response = await fetch("/api/orders/return", {

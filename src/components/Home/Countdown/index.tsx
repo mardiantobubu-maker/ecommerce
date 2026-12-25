@@ -139,7 +139,7 @@ const CounDown = () => {
           </div>
 
           <Image
-            src="/images/countdown/countdown-bg.png"
+            src="/images/countdown/countdown-bg.webp"
             alt="bg shapes"
             className="hidden sm:block absolute right-0 bottom-0 -z-1 opacity-50"
             width={737}
@@ -147,7 +147,7 @@ const CounDown = () => {
           />
           <div className="hidden lg:block absolute right-4 xl:right-33 bottom-4 xl:bottom-10 -z-1 drop-shadow-2xl animate-float">
              <Image
-               src={promo.image_url || "/images/products/terbaru-seragam-sd.png"}
+               src={promo.image_url || "/images/products/terbaru-seragam-sd.webp"}
                alt={promo.title || "Promo"}
                width={450}
                height={450}

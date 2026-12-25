@@ -57,7 +57,7 @@ const SingleItem = ({ item }: { item: any }) => {
 
   const displayImage = normalizeImageSrc(
     item.image_url || item.image || item.imgs?.thumbnails?.[0] || item.imgs?.previews?.[0],
-    "/images/products/terbaru-seragam-sd.png"
+    "/images/products/terbaru-seragam-sd.webp"
   );
 
   return (

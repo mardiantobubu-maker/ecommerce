@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { normalizeImageSrc } from "@/lib/image-url";
+import { compressImageToWebP } from "@/utils/imageCompression";
 
 const AdminCategories = () => {
   const [categories, setCategories] = useState<any[]>([]);
@@ -34,14 +35,15 @@ const AdminCategories = () => {
   }, []);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
     setIsUploading(true);
-    const toastId = toast.loading("Mengunggah gambar kategori...");
+    const toastId = toast.loading("Mengompresi & mengunggah gambar kategori...");
 
     try {
-      const fileExt = file.name.split('.').pop();
+      const file = await compressImageToWebP(rawFile, 1200, 0.85, true);
+      const fileExt = file.name.split('.').pop() || 'webp';
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
       const filePath = `categories/${fileName}`;
 

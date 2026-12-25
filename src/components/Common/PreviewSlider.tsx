@@ -113,7 +113,7 @@ const PreviewSliderModal = () => {
           <SwiperSlide>
             <div className="flex justify-center items-center">
               <Image
-                src={data?.image_url || "/images/products/seragam-smp.png"}
+                src={data?.image_url || "/images/products/seragam-smp.webp"}
                 alt={"product image"}
                 width={600}
                 height={600}

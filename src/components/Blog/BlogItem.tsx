@@ -30,7 +30,7 @@ const BlogItem = ({
   const HeadingTag = headingAs;
   const imageSrc = normalizeImageSrc(
     blog.img || (blog as any).image_url,
-    "/images/products/terbaru-seragam-sd.png"
+    "/images/products/terbaru-seragam-sd.webp"
   );
 
   React.useEffect(() => {

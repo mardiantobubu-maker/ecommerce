@@ -26,7 +26,7 @@ export function normalizeProduct(item: any) {
 
   const displayPrice = allPrices.length > 0 ? Math.min(...allPrices) : 0;
   const normalPrice = item.price || item.price_panjang || displayPrice;
-  const fallbackImage = "/images/products/terbaru-seragam-sd.png";
+  const fallbackImage = "/images/products/terbaru-seragam-sd.webp";
   const mainImage = normalizeImageSrc(item.image_url, fallbackImage);
   const normalizeImages = (list: unknown) => {
     const arr = Array.isArray(list) ? list : [mainImage];

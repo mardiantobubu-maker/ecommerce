@@ -65,7 +65,7 @@ const SingleListItem = ({ item, priority = false }: { item: Product; priority?: 
             className="w-full h-full flex items-center justify-center"
           >
             <Image 
-              src={normalizeImageSrc(item.imgs?.previews?.[0], "/images/products/terbaru-seragam-sd.png")} 
+              src={normalizeImageSrc(item.imgs?.previews?.[0], "/images/products/terbaru-seragam-sd.webp")} 
               alt={item.title} 
               width={400} 
               height={400} 

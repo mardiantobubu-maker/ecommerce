@@ -13,12 +13,12 @@ const shopData: Product[] = [
     id: 1,
     imgs: {
       thumbnails: [
-        "/images/products/terbaru-seragam-sd.png",
-        "/images/products/terbaru-seragam-sd.png",
+        "/images/products/terbaru-seragam-sd.webp",
+        "/images/products/terbaru-seragam-sd.webp",
       ],
       previews: [
-        "/images/products/terbaru-seragam-sd.png",
-        "/images/products/terbaru-seragam-sd.png",
+        "/images/products/terbaru-seragam-sd.webp",
+        "/images/products/terbaru-seragam-sd.webp",
       ],
     },
   },
@@ -34,12 +34,12 @@ const shopData: Product[] = [
     id: 2,
     imgs: {
       thumbnails: [
-        "/images/products/seragam-smp.png",
-        "/images/products/seragam-smp.png",
+        "/images/products/seragam-smp.webp",
+        "/images/products/seragam-smp.webp",
       ],
       previews: [
-        "/images/products/seragam-smp.png",
-        "/images/products/seragam-smp.png",
+        "/images/products/seragam-smp.webp",
+        "/images/products/seragam-smp.webp",
       ],
     },
   },
@@ -55,12 +55,12 @@ const shopData: Product[] = [
     id: 3,
     imgs: {
       thumbnails: [
-        "/images/products/seragam-sma.png",
-        "/images/products/seragam-sma.png",
+        "/images/products/seragam-sma.webp",
+        "/images/products/seragam-sma.webp",
       ],
       previews: [
-        "/images/products/seragam-sma.png",
-        "/images/products/seragam-sma.png",
+        "/images/products/seragam-sma.webp",
+        "/images/products/seragam-sma.webp",
       ],
     },
   },
@@ -76,12 +76,12 @@ const shopData: Product[] = [
     id: 4,
     imgs: {
       thumbnails: [
-        "/images/products/seragam-pramuka.png",
-        "/images/products/seragam-pramuka.png",
+        "/images/products/seragam-pramuka.webp",
+        "/images/products/seragam-pramuka.webp",
       ],
       previews: [
-        "/images/products/seragam-pramuka.png",
-        "/images/products/seragam-pramuka.png",
+        "/images/products/seragam-pramuka.webp",
+        "/images/products/seragam-pramuka.webp",
       ],
     },
   },

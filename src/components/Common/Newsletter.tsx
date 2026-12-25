@@ -104,7 +104,7 @@ const Newsletter = () => {
         <div className="relative z-1 overflow-hidden rounded-xl shadow-lg transform hover:scale-[1.01] transition-all duration-300">
           {/* <!-- bg shapes --> */}
           <Image
-            src="/images/shapes/newsletter-bg.jpg"
+            src="/images/shapes/newsletter-bg.webp"
             alt="background illustration"
             fill
             sizes="(max-width: 1170px) 100vw, 1170px"

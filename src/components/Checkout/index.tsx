@@ -177,10 +177,12 @@ const Checkout = () => {
     const toastId = toast.loading("Mengunggah foto dokumen MOU...");
 
     try {
-      const fileName = `mou/${Date.now()}.jpg`;
+      const contentType = file.type || "image/webp";
+      const fileExt = contentType === "image/png" ? "png" : contentType === "image/jpeg" ? "jpg" : "webp";
+      const fileName = `mou/${Date.now()}.${fileExt}`;
       const { data, error } = await supabase.storage
         .from('payment-proofs')
-        .upload(fileName, file, { contentType: 'image/jpeg' });
+        .upload(fileName, file, { contentType });
 
       if (error) throw error;
 

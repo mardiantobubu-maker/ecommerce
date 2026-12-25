@@ -69,7 +69,7 @@ const BlogDetailsWithSidebar = ({ blog }: { blog: BlogItem }) => {
               <div className="rounded-[10px] overflow-hidden mb-7.5">
                 <Image
                   className="rounded-[10px] w-full object-cover max-h-[450px]"
-                  src={blog.img || (blog as any).image_url || "/images/products/terbaru-seragam-sd.png"}
+                  src={blog.img || (blog as any).image_url || "/images/products/terbaru-seragam-sd.webp"}
                   alt={blog.title}
                   width={750}
                   height={477}

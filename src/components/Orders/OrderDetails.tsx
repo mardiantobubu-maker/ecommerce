@@ -216,10 +216,12 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
     const loadingToast = toast.loading("Sedang mengunggah bukti...");
 
     try {
-      const fileName = `payment-proofs/${orderId}-${Date.now()}.jpg`;
+      const contentType = file.type || "image/webp";
+      const fileExt = contentType === "image/png" ? "png" : contentType === "image/jpeg" ? "jpg" : "webp";
+      const fileName = `payment-proofs/${orderId}-${Date.now()}.${fileExt}`;
       const { data, error } = await supabase.storage
         .from("payment-proofs")
-        .upload(fileName, file, { contentType: "image/jpeg" });
+        .upload(fileName, file, { contentType });
 
       if (error) throw error;
 

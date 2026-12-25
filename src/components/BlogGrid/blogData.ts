@@ -6,7 +6,7 @@ const blogData: BlogItem[] = [
     views: 0,
     title: "Cara Memilih Seragam Sekolah yang Nyaman dan Awet untuk Buah Hati",
     slug: "tips-memilih-seragam-sekolah",
-    img: "/images/products/terbaru-seragam-sd.png",
+    img: "/images/products/terbaru-seragam-sd.webp",
     category: "Seragam SD",
     content: `
       <p class="mb-6">Memasuki tahun ajaran baru, salah satu persiapan terpenting bagi orang tua adalah menyediakan seragam sekolah yang berkualitas. Seragam bukan sekadar pakaian formal, melainkan identitas dan kenyamanan anak selama belajar di sekolah seharian penuh. Memilih seragam yang tepat dapat meningkatkan rasa percaya diri anak dan memastikan mereka tetap fokus pada pelajaran.</p>
@@ -33,7 +33,7 @@ const blogData: BlogItem[] = [
     views: 0,
     title: "Cara Merawat Seragam Sekolah Agar Warnanya Tidak Cepat Pudar",
     slug: "cara-merawat-seragam-sekolah",
-    img: "/images/products/seragam-smp.png",
+    img: "/images/products/seragam-smp.webp",
     category: "Seragam SMP",
     content: `
       <p class="mb-6">Seragam sekolah adalah pakaian yang digunakan hampir setiap hari oleh anak-anak. Karena frekuensi penggunaannya yang tinggi dan proses pencucian yang sering, warna seragam—terutama yang berwarna gelap seperti biru SMP atau abu-abu SMA—sering kali cepat memudar. Namun, dengan perawatan yang tepat, Anda bisa menjaga seragam tetap terlihat baru lebih lama.</p>
@@ -60,7 +60,7 @@ const blogData: BlogItem[] = [
     views: 0,
     title: "Persiapan Tahun Ajaran Baru: Daftar Perlengkapan Sekolah Wajib",
     slug: "persiapan-tahun-ajaran-baru",
-    img: "/images/products/seragam-sma.png",
+    img: "/images/products/seragam-sma.webp",
     category: "Seragam SMA",
   },
   {
@@ -68,7 +68,7 @@ const blogData: BlogItem[] = [
     views: 0,
     title: "Mengenal Jenis-Jenis Bahan Seragam Sekolah yang Adem",
     slug: "jenis-bahan-seragam-sekolah",
-    img: "/images/products/seragam-pramuka.png",
+    img: "/images/products/seragam-pramuka.webp",
     category: "Seragam Pramuka",
   },
   {
@@ -76,7 +76,7 @@ const blogData: BlogItem[] = [
     views: 0,
     title: "Panduan Ukuran Seragam Sekolah yang Pas untuk Anak",
     slug: "panduan-ukuran-seragam-sekolah",
-    img: "/images/products/terbaru-seragam-sd.png",
+    img: "/images/products/terbaru-seragam-sd.webp",
     category: "Seragam SD",
   },
 ];
