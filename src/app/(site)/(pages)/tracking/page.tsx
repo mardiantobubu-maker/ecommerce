@@ -13,6 +13,7 @@ import {
   getCourierTrackingUrl,
   validateTrackingNumberFormat,
 } from "@/lib/courier-tracking";
+import { STORE_PICKUP_LOCATION, isCodOrder } from "@/lib/store-location";
 
 const compressReceiptImage = (file: Blob): Promise<Blob> =>
   new Promise((resolve) => {
@@ -405,6 +406,7 @@ const TrackingContent = () => {
   const currentIdx = statusOrder.indexOf(order.status);
 
   const isPickup = order.shipping_method === "free";
+  const isCod = isCodOrder(order.payment_method);
 
   const statusSteps = [
     { 
@@ -701,8 +703,8 @@ const TrackingContent = () => {
           </div>
         )}
 
-        {/* Shipping Address */}
-        {order.shipping_address && (
+        {/* Shipping Address / COD Store Destination */}
+        {(isCod || order.shipping_address) && (
           <div className="bg-white rounded-[24px] border border-gray-2 shadow-xl shadow-blue/5 p-6 mb-6">
             <h3 className="text-[14px] font-black uppercase tracking-[0.2em] mb-3" style={{ color: "#212121" }}>
               Alamat Tujuan
@@ -713,17 +715,41 @@ const TrackingContent = () => {
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
                 </svg>
               </div>
-              <div>
-                <p className="text-[15px] font-black text-[#212121]">{order.shipping_address.recipientName}</p>
-                <p className="text-[13px] text-dark-4 mt-1.5 leading-relaxed font-medium">
-                  {order.shipping_address.streetAddress}
-                  {order.shipping_address.kelurahan && `, ${order.shipping_address.kelurahan}`}
-                  {order.shipping_address.kecamatan && `, ${order.shipping_address.kecamatan}`}
-                  <br />
-                  {order.shipping_address.kota && `${order.shipping_address.kota}, `}
-                  {order.shipping_address.provinsi} {order.shipping_address.kodePos}
-                </p>
-              </div>
+              {isCod ? (
+                <div className="flex-1 min-w-0">
+                  <p className="text-[15px] font-black text-[#212121]">
+                    {STORE_PICKUP_LOCATION.name}
+                  </p>
+                  <p className="text-[13px] text-dark-4 mt-1.5 leading-relaxed font-medium">
+                    {STORE_PICKUP_LOCATION.addressLine1}
+                    <br />
+                    {STORE_PICKUP_LOCATION.addressLine2}
+                  </p>
+                  <a
+                    href={STORE_PICKUP_LOCATION.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 mt-3 px-3.5 py-2 rounded-xl bg-green/10 text-green text-xs font-bold hover:bg-green hover:text-white transition-all"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
+                    </svg>
+                    Buka di Google Maps →
+                  </a>
+                </div>
+              ) : (
+                <div>
+                  <p className="text-[15px] font-black text-[#212121]">{order.shipping_address.recipientName}</p>
+                  <p className="text-[13px] text-dark-4 mt-1.5 leading-relaxed font-medium">
+                    {order.shipping_address.streetAddress}
+                    {order.shipping_address.kelurahan && `, ${order.shipping_address.kelurahan}`}
+                    {order.shipping_address.kecamatan && `, ${order.shipping_address.kecamatan}`}
+                    <br />
+                    {order.shipping_address.kota && `${order.shipping_address.kota}, `}
+                    {order.shipping_address.provinsi} {order.shipping_address.kodePos}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -36,40 +36,46 @@ const NotificationDropdown = () => {
   };
 
   const fetchNotifications = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
 
-    const { data, error } = await supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
 
-    if (data && !error) {
-      const mapped = data.map(n => {
-        const title = n.title?.toLowerCase() || "";
-        const message = n.message?.toLowerCase() || "";
-        const isOrder = n.type === 'order' || 
-                        title.includes('pesanan') || title.includes('transaksi') || title.includes('bayar') ||
-                        message.includes('pesanan') || message.includes('transaksi') || message.includes('bayar');
-        
-        const finalType = isOrder ? 'order' : 'promo';
-        const orderId = n.order_id || n.metadata?.order_id;
-        const targetLink = isOrder ? (orderId ? `/transactions?id=${orderId}` : '/transactions') : (n.link || '/shop');
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
 
-        return {
-          ...n,
-          type: finalType,
-          isRead: n.is_read,
-          time: formatRelativeTime(n.created_at),
-          link: targetLink
-        };
-      });
-      setNotifications(mapped);
-      // Hanya update badge count jika sedang tidak dalam mode "suppress"
-      if (!suppressPollRef.current) {
-        setUnreadCount(mapped.filter(n => !n.isRead).length);
+      if (data && !error) {
+        const mapped = data.map(n => {
+          const title = n.title?.toLowerCase() || "";
+          const message = n.message?.toLowerCase() || "";
+          const isOrder = n.type === 'order' || 
+                          title.includes('pesanan') || title.includes('transaksi') || title.includes('bayar') ||
+                          message.includes('pesanan') || message.includes('transaksi') || message.includes('bayar');
+          
+          const finalType = isOrder ? 'order' : 'promo';
+          const orderId = n.order_id || n.metadata?.order_id;
+          const targetLink = isOrder ? (orderId ? `/transactions?id=${orderId}` : '/transactions') : (n.link || '/shop');
+
+          return {
+            ...n,
+            type: finalType,
+            isRead: n.is_read,
+            time: formatRelativeTime(n.created_at),
+            link: targetLink
+          };
+        });
+        setNotifications(mapped);
+        // Hanya update badge count jika sedang tidak dalam mode "suppress"
+        if (!suppressPollRef.current) {
+          setUnreadCount(mapped.filter(n => !n.isRead).length);
+        }
       }
+    } catch {
+      // Ignore transient network/offline errors during background polling
     }
   };
 

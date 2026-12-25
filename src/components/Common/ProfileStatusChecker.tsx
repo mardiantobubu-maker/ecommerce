@@ -6,35 +6,41 @@ const ProfileStatusChecker = () => {
   useEffect(() => {
     let isMounted = true;
     const checkProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!isMounted) return;
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
 
-      if (!user) {
-        localStorage.setItem('profile_incomplete', 'false');
-        return;
-      }
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!isMounted) return;
 
-      // 1. Cek metadata terlebih dahulu
-      const meta = user.user_metadata;
-      let isComplete = false;
-
-      if (meta && meta.company_name && meta.whatsapp && meta.business_type && meta.store_photo_url) {
-        isComplete = true;
-      } else {
-        // 2. Fallback cek ke tabel profiles
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        if (profile && profile.company_name && profile.whatsapp && profile.business_type && profile.store_photo_url) {
-          isComplete = true;
+        if (!user) {
+          localStorage.setItem('profile_incomplete', 'false');
+          return;
         }
-      }
 
-      if (isMounted) {
-        localStorage.setItem('profile_incomplete', (!isComplete).toString());
+        // 1. Cek metadata terlebih dahulu
+        const meta = user.user_metadata;
+        let isComplete = false;
+
+        if (meta && meta.company_name && meta.whatsapp && meta.business_type && meta.store_photo_url) {
+          isComplete = true;
+        } else {
+          // 2. Fallback cek ke tabel profiles
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', user.id)
+            .maybeSingle();
+
+          if (profile && profile.company_name && profile.whatsapp && profile.business_type && profile.store_photo_url) {
+            isComplete = true;
+          }
+        }
+
+        if (isMounted) {
+          localStorage.setItem('profile_incomplete', (!isComplete).toString());
+        }
+      } catch {
+        // Ignore transient network/offline errors during background profile check
       }
     };
 

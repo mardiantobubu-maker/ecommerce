@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import BankTransferInfo from "../Common/BankTransferInfo";
+import StorePickupAddress from "../Common/StorePickupAddress";
 
 const PaymentMethod = ({ selected, onSelect, isBooking = false, shippingMethod = "free" }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -93,27 +94,28 @@ const PaymentMethod = ({ selected, onSelect, isBooking = false, shippingMethod =
 
             {/* COD - Hanya muncul jika ambil di toko DAN BUKAN booking */}
             {shippingMethod === "free" && !isBooking && (
-              <label htmlFor="cash" className="flex cursor-pointer select-none items-center gap-4">
-                <div className="relative">
+              <div className="flex items-center gap-4">
+                <label htmlFor="cash" className="cursor-pointer select-none">
                   <input type="radio" name="payment" id="cash" className="sr-only" checked={selected === "cash"} onChange={() => handleSelect("cash")} />
                   <div className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${selected === "cash" ? "border-blue" : "border-gray-4"}`}>
                     {selected === "cash" && <div className="h-2.5 w-2.5 rounded-full bg-blue"></div>}
                   </div>
-                </div>
+                </label>
                 <div className={`flex-1 rounded-xl border-2 p-5 transition-all ${selected === "cash" ? "border-blue bg-blue/5 shadow-sm" : "border-gray-2 bg-white"}`}>
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-white rounded-lg shadow-sm flex items-center justify-center p-2">
+                  <label htmlFor="cash" className="flex cursor-pointer select-none items-center gap-4">
+                    <div className="w-12 h-12 bg-white rounded-lg shadow-sm flex items-center justify-center p-2 shrink-0">
                       <div className="text-blue font-black text-sm">RP</div>
                     </div>
                     <div>
                       <p className="font-bold text-dark">Bayar di Tempat (COD)</p>
                       <p className="text-xs text-dark-4">
-                        {shippingMethod === "free" ? "Bayar langsung secara tunai." : "Bayar langsung secara tunai saat pesanan Anda tiba."}
+                        Pelanggan datang langsung ke alamat toko & bayar secara tunai.
                       </p>
                     </div>
-                  </div>
+                  </label>
+                  <StorePickupAddress compact className="mt-3" />
                 </div>
-              </label>
+              </div>
             )}
           </div>
         </div>

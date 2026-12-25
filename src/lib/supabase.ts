@@ -12,12 +12,63 @@ if (supabaseUrl === "https://placeholder.supabase.co") {
   console.warn("ATTENTION: Supabase URL is missing! Check your Vercel Environment Variables.");
 }
 
-const globalForSupabase = globalThis as unknown as { supabase: SupabaseClient };
+const globalForSupabase = globalThis as unknown as {
+  supabase: SupabaseClient;
+  supabaseNetworkListenersAttached?: boolean;
+};
+
+const authLockQueues = new Map<string, Promise<unknown>>();
+
+// Serialize auth token operations in-process to avoid browser Web Locks
+// `steal: true` aborts when concurrent tabs/focus checks overlap.
+const inProcessAuthLock = async <R>(
+  name: string,
+  _acquireTimeout: number,
+  fn: () => Promise<R>
+): Promise<R> => {
+  const previous = authLockQueues.get(name) ?? Promise.resolve();
+  const next = previous.catch(() => undefined).then(() => fn());
+  const tail = next.then(
+    () => undefined,
+    () => undefined
+  );
+  authLockQueues.set(name, tail);
+  try {
+    return await next;
+  } finally {
+    if (authLockQueues.get(name) === tail) {
+      authLockQueues.delete(name);
+    }
+  }
+};
 
 export const supabase =
-  globalForSupabase.supabase || createClient(supabaseUrl, supabaseAnonKey);
+  globalForSupabase.supabase ||
+  createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      lock: inProcessAuthLock,
+      persistSession: true,
+      autoRefreshToken: true,
+    },
+  });
 
 if (process.env.NODE_ENV !== "production") globalForSupabase.supabase = supabase;
+
+if (typeof window !== "undefined" && !globalForSupabase.supabaseNetworkListenersAttached) {
+  globalForSupabase.supabaseNetworkListenersAttached = true;
+
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    supabase.auth.stopAutoRefresh();
+  }
+
+  window.addEventListener("offline", () => {
+    supabase.auth.stopAutoRefresh();
+  });
+
+  window.addEventListener("online", () => {
+    supabase.auth.startAutoRefresh();
+  });
+}
 
 // Safe Realtime Teardown Patch
 // This handles cases where the connection is still in 'connecting' (0) state

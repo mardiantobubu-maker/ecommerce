@@ -2,7 +2,9 @@ import React from "react";
 import Link from "next/link";
 import CameraProofCapture from "./CameraProofCapture";
 import BankTransferInfo from "../Common/BankTransferInfo";
+import StorePickupAddress from "../Common/StorePickupAddress";
 import { formatKodiSummary, formatRupiah } from "@/utils/kodiPricing";
+import { isCodOrder } from "@/lib/store-location";
 
 const STATUS_META_MAP: Record<
   string,
@@ -186,6 +188,7 @@ const PAYMENT_SUMMARY_GRID_CLASS =
 const OrderDetails = ({ orderItem, toggleModal }: any) => {
   const status = String(orderItem?.status || "pending").toLowerCase();
   const isPaymentProofMode = status === "pending" || status === "on-hold";
+  const isCod = isCodOrder(orderItem?.payment_method);
   const statusMeta = getOrderStatusMeta(status);
   const orderId = String(orderItem?.orderId || orderItem?.id || "");
   const shortOrderId = orderId ? orderId.slice(-8).toUpperCase() : "...";
@@ -411,21 +414,27 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
           )}
 
           <div className="pt-2 border-t border-gray-2">
-            <p className="text-xs font-semibold text-dark-4 mb-1">
-              Alamat Penerima
-            </p>
-            {address ? (
-              <div className="text-sm text-dark leading-relaxed">
-                <p className="font-bold">
-                  {address.recipientName}
-                  {address.phone ? ` (${address.phone})` : ""}
-                </p>
-                <p className="text-dark-3 text-xs mt-0.5">{address.detail}</p>
-              </div>
+            {isCod ? (
+              <StorePickupAddress compact />
             ) : (
-              <p className="text-xs text-dark-4">
-                Detail alamat tidak tersedia
-              </p>
+              <>
+                <p className="text-xs font-semibold text-dark-4 mb-1">
+                  Alamat Penerima
+                </p>
+                {address ? (
+                  <div className="text-sm text-dark leading-relaxed">
+                    <p className="font-bold">
+                      {address.recipientName}
+                      {address.phone ? ` (${address.phone})` : ""}
+                    </p>
+                    <p className="text-dark-3 text-xs mt-0.5">{address.detail}</p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-dark-4">
+                    Detail alamat tidak tersedia
+                  </p>
+                )}
+              </>
             )}
           </div>
 
@@ -551,12 +560,20 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
       </div>
 
       <div className="w-full md:mt-2 md:border-t md:border-gray-3 md:pt-4">
-        <p className="font-bold text-dark mb-2">Alamat Pengiriman:</p>
-        <p className="text-sm text-dark-3 mb-4">
-          {address
-            ? `${address.recipientName ? `${address.recipientName}, ` : ""}${address.detail}`
-            : "Detail alamat tidak tersedia"}
-        </p>
+        {isCod ? (
+          <div className="mb-4">
+            <StorePickupAddress compact />
+          </div>
+        ) : (
+          <>
+            <p className="font-bold text-dark mb-2">Alamat Pengiriman:</p>
+            <p className="text-sm text-dark-3 mb-4">
+              {address
+                ? `${address.recipientName ? `${address.recipientName}, ` : ""}${address.detail}`
+                : "Detail alamat tidak tersedia"}
+            </p>
+          </>
+        )}
 
         <BookingDpSummary orderItem={orderItem} />
       </div>
@@ -764,8 +781,8 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
             Metode Bayar di Tempat (COD)
           </p>
           <p className="text-sm text-green/80">
-            Pesanan Anda akan diproses. Silakan siapkan pembayaran tunai sebesar{" "}
-            <strong>{formattedTotal}</strong> saat pesanan tiba di lokasi Anda. Tidak perlu mengunggah bukti transfer.
+            Pesanan Anda akan diproses. Silakan datang langsung ke toko kami dan siapkan pembayaran tunai sebesar{" "}
+            <strong>{formattedTotal}</strong> saat pengambilan pesanan. Tidak perlu mengunggah bukti transfer.
           </p>
         </div>
       )}
