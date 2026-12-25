@@ -16,7 +16,7 @@ interface KodiSizeMatrixProps {
   unitPrice: number;
   unitPricePendek: number;
   unitPricePanjang: number;
-  sizePrices: {[size: string]: {[variation: string]: number}};
+  sizePrices: { [size: string]: { [variation: string]: number } };
   selectedSize: string;
   setSelectedSize: (s: string) => void;
   activeSleeve: string;
@@ -43,7 +43,7 @@ const WALKTHROUGH_STEPS = [
     id: "size",
     title: "Pilih Ukuran",
     description:
-      "Pilih ukuran seragam pada kolom kedua yang tersedia (contoh: 25/26). Pastikan ukurannya sudah sesuai, ya!",
+      "Pilih ukuran seragam pada kolom yang tersedia (contoh: 25/26). Pastikan ukurannya sudah sesuai, ya!",
     tip: "Cek tab Panduan Ukuran di bawah halaman jika ragu memilih ukuran.",
   },
   {
@@ -186,7 +186,7 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
 
   // Use the dynamic sizes from Admin if available, otherwise use a generic standard
   const displaySizes = sizes.length > 0 ? sizes : ["7,8", "9,10", "11,12", "13,14", "15,16", "17,18", "19,20"];
-  
+
   const activeColorItem = colors.find(c => c.label === activeColorLabel) || colors[0];
   const targetSizes = displaySizes;
 
@@ -259,9 +259,8 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
                     type="button"
                     onClick={() => goToWalkthroughStep(idx)}
                     aria-label={`Ke langkah ${idx + 1}: ${step.title}`}
-                    className={`h-2 rounded-full transition-all ${
-                      idx === walkthroughStep ? "w-6 bg-blue" : "w-2 bg-blue/25 hover:bg-blue/50"
-                    }`}
+                    className={`h-2 rounded-full transition-all ${idx === walkthroughStep ? "w-6 bg-blue" : "w-2 bg-blue/25 hover:bg-blue/50"
+                      }`}
                   />
                 ))}
               </div>
@@ -302,7 +301,7 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
             </div>
           </div>
         )}
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Color Selection */}
           <div ref={colorStepRef} className={`flex flex-col gap-2 ${getStepHighlightClass(0)}`}>
@@ -315,12 +314,12 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
               )}
             </span>
             <div className="relative">
-              <select 
-                value={activeColorLabel} 
+              <select
+                value={activeColorLabel}
                 onChange={(e) => {
                   const newVal = e.target.value;
                   setActiveColorLabel(newVal);
-                  
+
                   // Determine variation type dynamically from label
                   const labelLower = newVal.toLowerCase();
                   let newType = "pendek";
@@ -330,7 +329,7 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
                   else if (labelLower.includes("sma")) newType = "sma";
                   else if (labelLower.includes("smk")) newType = "smk";
                   else if (labelLower.includes("pramuka")) newType = "pramuka";
-                  
+
                   setSleeveType(newType);
                 }}
                 className="w-full bg-white border-2 border-gray-2 rounded-xl px-4 py-3.5 font-bold text-sm text-dark outline-none focus:border-blue focus:ring-4 focus:ring-blue/10 transition-all shadow-sm cursor-pointer appearance-none"
@@ -341,7 +340,7 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-dark-4">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M7 10L12 15L17 10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M7 10L12 15L17 10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
             </div>
@@ -358,8 +357,8 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
               )}
             </span>
             <div className="relative">
-              <select 
-                value={selectedSize} 
+              <select
+                value={selectedSize}
                 onChange={(e) => setSelectedSize(e.target.value)}
                 className="w-full bg-white border-2 border-gray-2 rounded-xl px-4 py-3.5 font-bold text-sm text-dark outline-none focus:border-blue focus:ring-4 focus:ring-blue/10 transition-all shadow-sm cursor-pointer appearance-none"
               >
@@ -369,7 +368,7 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-dark-4">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M7 10L12 15L17 10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M7 10L12 15L17 10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
             </div>
@@ -461,7 +460,7 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
                           {val} Unit
                         </span>
                       </div>
-                      
+
                       {/* Row 2: Size & Price */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -487,12 +486,12 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
                       </div>
                     </div>
 
-                    <button 
+                    <button
                       onClick={() => onChange(key, 0)}
                       className="text-red hover:bg-red/5 p-2 rounded-lg transition-all border border-transparent hover:border-red/10"
                       title="Hapus"
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12" /></svg>
                     </button>
                   </div>
                 );
