@@ -7,6 +7,7 @@ import { translateError } from "@/lib/error-translator";
 import { formatRupiah, getDiscountTiers, calculateKodiPrice, KODI_SIZE } from "@/utils/kodiPricing";
 import { kodiKgToUnitGrams, unitGramsToKodiKg } from "@/lib/product-weight";
 import { compressImageToWebP } from "@/utils/imageCompression";
+import { slugifyProductTitle } from "@/lib/product-url";
 
 import { CATEGORIES, COLOR_OPTIONS, GENDER_OPTIONS, SIZE_OPTIONS, VARIATION_OPTIONS } from "@/utils/constants";
 
@@ -234,8 +235,23 @@ const AdminProducts = () => {
 
     try {
       const file = await compressImageToWebP(rawFile);
-      const fileExt = file.name.split('.').pop() || 'webp';
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const fileExt = file.type === "image/webp"
+        ? "webp"
+        : (file.name.split(".").pop()?.toLowerCase() || "webp");
+      const titleSlug = slugifyProductTitle(formData.title);
+      const originalSlug = slugifyProductTitle(rawFile.name.replace(/\.[^.]+$/, ""));
+      const baseSlug = titleSlug || originalSlug || `produk-${Date.now()}`;
+      const hasDuplicateTitle =
+        Boolean(titleSlug) &&
+        products.some(
+          (p) =>
+            p.id !== editingProduct?.id &&
+            slugifyProductTitle(p.title) === titleSlug
+        );
+      const finalSlug = hasDuplicateTitle
+        ? `${baseSlug}-${editingProduct?.id || Date.now()}`
+        : baseSlug;
+      const fileName = `${finalSlug}.${fileExt}`;
       const filePath = `products/${fileName}`;
 
       const formDataUpload = new FormData();
@@ -251,7 +267,13 @@ const AdminProducts = () => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Gagal mengunggah");
 
-      setFormData((prev: any) => ({ ...prev, image_url: result.url }));
+      const uploadedUrl =
+        editingProduct?.image_url &&
+        String(editingProduct.image_url).split("?")[0] === result.url
+          ? `${result.url}?v=${Date.now()}`
+          : result.url;
+
+      setFormData((prev: any) => ({ ...prev, image_url: uploadedUrl }));
       toast.success("Gambar berhasil diunggah!", { id: toastId });
     } catch (error: any) {
       toast.error("Gagal mengunggah gambar: " + error.message, { id: toastId });
