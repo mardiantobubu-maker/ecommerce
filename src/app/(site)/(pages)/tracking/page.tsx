@@ -407,6 +407,7 @@ const TrackingContent = () => {
 
   const isPickup = order.shipping_method === "free";
   const isCod = isCodOrder(order.payment_method);
+  const isProcessing = String(order.status || "").toLowerCase() === "processing";
 
   const statusSteps = [
     { 
@@ -703,8 +704,8 @@ const TrackingContent = () => {
           </div>
         )}
 
-        {/* Shipping Address / COD Store Destination */}
-        {(isCod || order.shipping_address) && (
+        {/* Shipping Address / COD Store Destination (hidden while processing) */}
+        {!isProcessing && (isCod || order.shipping_address) && (
           <div className="bg-white rounded-[24px] border border-gray-2 shadow-xl shadow-blue/5 p-6 mb-6">
             <h3 className="text-[14px] font-black uppercase tracking-[0.2em] mb-3" style={{ color: "#212121" }}>
               Alamat Tujuan

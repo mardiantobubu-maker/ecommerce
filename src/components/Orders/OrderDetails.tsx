@@ -413,30 +413,32 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
             </div>
           )}
 
-          <div className="pt-2 border-t border-gray-2">
-            {isCod ? (
-              <StorePickupAddress compact />
-            ) : (
-              <>
-                <p className="text-xs font-semibold text-dark-4 mb-1">
-                  Alamat Penerima
-                </p>
-                {address ? (
-                  <div className="text-sm text-dark leading-relaxed">
-                    <p className="font-bold">
-                      {address.recipientName}
-                      {address.phone ? ` (${address.phone})` : ""}
-                    </p>
-                    <p className="text-dark-3 text-xs mt-0.5">{address.detail}</p>
-                  </div>
-                ) : (
-                  <p className="text-xs text-dark-4">
-                    Detail alamat tidak tersedia
+          {!(isCod && status === "processing") && (
+            <div className="pt-2 border-t border-gray-2">
+              {isCod ? (
+                <StorePickupAddress compact />
+              ) : (
+                <>
+                  <p className="text-xs font-semibold text-dark-4 mb-1">
+                    Alamat Penerima
                   </p>
-                )}
-              </>
-            )}
-          </div>
+                  {address ? (
+                    <div className="text-sm text-dark leading-relaxed">
+                      <p className="font-bold">
+                        {address.recipientName}
+                        {address.phone ? ` (${address.phone})` : ""}
+                      </p>
+                      <p className="text-dark-3 text-xs mt-0.5">{address.detail}</p>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-dark-4">
+                      Detail alamat tidak tersedia
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
           {orderItem?.notes && (
             <div className="pt-2 border-t border-gray-2">
