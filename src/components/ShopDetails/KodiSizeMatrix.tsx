@@ -448,51 +448,62 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
               {selectedVariants.map(([key, val]) => {
                 const [size, ...colorParts] = key.split("-");
                 const color = colorParts.join("-");
+                const labelLower = color.toLowerCase();
+                let type = "pendek";
+                if (labelLower.includes("panjang")) type = "panjang";
+                else if (labelLower.includes("sd")) type = "sd";
+                else if (labelLower.includes("smp")) type = "smp";
+                else if (labelLower.includes("sma")) type = "sma";
+                else if (labelLower.includes("smk")) type = "smk";
+                else if (labelLower.includes("pramuka")) type = "pramuka";
+
+                const customPrice = sizePrices?.[size]?.[type];
+                const activeUnitPrice = customPrice
+                  ? customPrice
+                  : type === "panjang"
+                    ? unitPricePanjang
+                    : unitPricePendek;
+
                 return (
-                  <div key={key} className="flex items-center justify-between px-0 py-4 border-b border-gray-3 group hover:border-blue transition-all">
-                    <div className="flex-1 space-y-3 pr-4">
-                      {/* Row 1: Varian & Unit */}
-                      <div className="flex items-center justify-between">
-                        <span className="px-2.5 py-1.5 rounded-lg bg-blue/5 text-[12px] font-black text-blue border border-blue/10 uppercase whitespace-nowrap">
-                          {color}
-                        </span>
-                        <span className="text-[14px] font-black text-dark uppercase tracking-tight">
+                  <div key={key} className="py-4 border-b border-gray-3 group hover:border-blue transition-all space-y-3 sm:space-y-3.5">
+                    {/* Row 1: Varian, Unit & Hapus */}
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="px-2.5 py-1.5 rounded-lg bg-blue/5 text-[11px] sm:text-[12px] font-black text-blue border border-blue/10 uppercase truncate max-w-[65%]">
+                        {color}
+                      </span>
+                      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        <span className="text-[13px] sm:text-[14px] font-black text-dark uppercase tracking-tight whitespace-nowrap">
                           {val} Unit
                         </span>
-                      </div>
-
-                      {/* Row 2: Size & Price */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[12px] font-bold text-[#212121] uppercase opacity-70">Size</span>
-                          <span className="w-8.5 h-8.5 rounded-lg bg-gray-2 flex items-center justify-center text-[12px] font-black text-blue">{size}</span>
-                        </div>
-                        <span className="text-[18px] font-bold text-blue">
-                          {(() => {
-                            const labelLower = color.toLowerCase();
-                            let type = "pendek";
-                            if (labelLower.includes("panjang")) type = "panjang";
-                            else if (labelLower.includes("sd")) type = "sd";
-                            else if (labelLower.includes("smp")) type = "smp";
-                            else if (labelLower.includes("sma")) type = "sma";
-                            else if (labelLower.includes("smk")) type = "smk";
-                            else if (labelLower.includes("pramuka")) type = "pramuka";
-
-                            const customPrice = sizePrices?.[size]?.[type];
-                            const activeUnitPrice = customPrice ? customPrice : (type === "panjang" ? unitPricePanjang : unitPricePendek);
-                            return formatRupiah(activeUnitPrice * val);
-                          })()}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onChange(key, 0)}
+                          className="text-red hover:bg-red/5 p-1.5 -mr-1.5 rounded-lg transition-all border border-transparent hover:border-red/10"
+                          title="Hapus"
+                          aria-label={`Hapus ${color} ukuran ${size}`}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                        </button>
                       </div>
                     </div>
 
-                    <button
-                      onClick={() => onChange(key, 0)}
-                      className="text-red hover:bg-red/5 p-2 rounded-lg transition-all border border-transparent hover:border-red/10"
-                      title="Hapus"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                    </button>
+                    {/* Row 2: Size & Subtotal (sejajar) */}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[12px] font-bold text-[#212121] uppercase opacity-70">Size</span>
+                        <span className="min-w-[34px] h-8.5 px-2.5 rounded-lg bg-gray-2 flex items-center justify-center text-[12px] font-black text-blue whitespace-nowrap">{size}</span>
+                      </div>
+                      <span className="text-[17px] sm:text-[18px] font-bold text-blue leading-none whitespace-nowrap">
+                        {formatRupiah(activeUnitPrice * val)}
+                      </span>
+                    </div>
+
+                    {/* Row 3: Harga Satuan */}
+                    <div className="flex justify-end">
+                      <span className="inline-block px-2.5 py-1.5 rounded-lg bg-blue/5 border border-blue/10 text-[10px] sm:text-[11px] font-black text-blue uppercase leading-none whitespace-nowrap">
+                        Harga Satuan: {formatRupiah(activeUnitPrice)}
+                      </span>
+                    </div>
                   </div>
                 );
               })}
