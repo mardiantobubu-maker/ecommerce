@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import Image from "next/image";
 import { compressImageToWebP } from "@/utils/imageCompression";
+import { slugifyProductTitle } from "@/lib/product-url";
 
 const HERO_BANNER_TYPES = new Set([
   "HERO_MAIN",
@@ -129,8 +130,23 @@ const AdminPromoBanners = () => {
 
     try {
       const file = await compressImageToWebP(rawFile, 1600, 0.85, true);
-      const fileExt = file.name.split('.').pop() || 'webp';
-      const fileName = `banner-${Date.now()}.${fileExt}`;
+      const fileExt = file.type === "image/webp"
+        ? "webp"
+        : (file.name.split(".").pop()?.toLowerCase() || "webp");
+      const titleSlug = slugifyProductTitle(formData.title || editingItem?.type);
+      const originalSlug = slugifyProductTitle(rawFile.name.replace(/\.[^.]+$/, ""));
+      const baseSlug = titleSlug || originalSlug || `banner-${Date.now()}`;
+      const hasDuplicate =
+        Boolean(titleSlug) &&
+        banners.some(
+          (b) =>
+            b.id !== editingItem?.id &&
+            slugifyProductTitle(b.title || b.type) === titleSlug
+        );
+      const finalSlug = hasDuplicate
+        ? `${baseSlug}-${editingItem?.id || Date.now()}`
+        : baseSlug;
+      const fileName = `${finalSlug}.${fileExt}`;
       const filePath = `banners/${fileName}`;
 
       const formDataUpload = new FormData();
@@ -146,7 +162,13 @@ const AdminPromoBanners = () => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Gagal mengunggah");
 
-      setFormData((prev) => ({ ...prev, image_url: result.url }));
+      const uploadedUrl =
+        editingItem?.image_url &&
+        String(editingItem.image_url).split("?")[0] === result.url
+          ? `${result.url}?v=${Date.now()}`
+          : result.url;
+
+      setFormData((prev) => ({ ...prev, image_url: uploadedUrl }));
       toast.success("Gambar berhasil diunggah!", { id: toastId });
     } catch (error: any) {
       toast.error("Gagal mengunggah: " + error.message, { id: toastId });

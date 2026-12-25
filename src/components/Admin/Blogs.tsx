@@ -5,6 +5,7 @@ import { adminDb, revalidateBlogCaches } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { compressImageToWebP } from "@/utils/imageCompression";
+import { slugifyProductTitle } from "@/lib/product-url";
 import blogData from "../BlogGrid/blogData";
 
 const AdminBlogs = () => {
@@ -85,8 +86,23 @@ const AdminBlogs = () => {
 
     try {
       const file = await compressImageToWebP(rawFile, 800, 0.78);
-      const fileExt = file.name.split('.').pop() || 'webp';
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const fileExt = file.type === "image/webp"
+        ? "webp"
+        : (file.name.split(".").pop()?.toLowerCase() || "webp");
+      const titleSlug = slugifyProductTitle(formData.title || formData.slug);
+      const originalSlug = slugifyProductTitle(rawFile.name.replace(/\.[^.]+$/, ""));
+      const baseSlug = titleSlug || originalSlug || `artikel-${Date.now()}`;
+      const hasDuplicate =
+        Boolean(titleSlug) &&
+        blogs.some(
+          (b) =>
+            b.id !== editingBlog?.id &&
+            slugifyProductTitle(b.title || b.slug) === titleSlug
+        );
+      const finalSlug = hasDuplicate
+        ? `${baseSlug}-${editingBlog?.id || Date.now()}`
+        : baseSlug;
+      const fileName = `${finalSlug}.${fileExt}`;
       const filePath = `thumbnails/${fileName}`;
 
       const formDataUpload = new FormData();
@@ -102,7 +118,13 @@ const AdminBlogs = () => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Gagal mengunggah");
 
-      setFormData((prev) => ({ ...prev, img: result.url }));
+      const uploadedUrl =
+        editingBlog?.img &&
+        String(editingBlog.img).split("?")[0] === result.url
+          ? `${result.url}?v=${Date.now()}`
+          : result.url;
+
+      setFormData((prev) => ({ ...prev, img: uploadedUrl }));
       toast.success("Gambar sampul berhasil diunggah!", { id: toastId });
     } catch (error: any) {
       toast.error("Gagal mengunggah gambar: " + error.message, { id: toastId });

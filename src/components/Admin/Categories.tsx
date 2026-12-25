@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { normalizeImageSrc } from "@/lib/image-url";
 import { compressImageToWebP } from "@/utils/imageCompression";
+import { slugifyProductTitle } from "@/lib/product-url";
 
 const AdminCategories = () => {
   const [categories, setCategories] = useState<any[]>([]);
@@ -43,8 +44,23 @@ const AdminCategories = () => {
 
     try {
       const file = await compressImageToWebP(rawFile, 1200, 0.85, true);
-      const fileExt = file.name.split('.').pop() || 'webp';
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const fileExt = file.type === "image/webp"
+        ? "webp"
+        : (file.name.split(".").pop()?.toLowerCase() || "webp");
+      const nameSlug = slugifyProductTitle(formData.name);
+      const originalSlug = slugifyProductTitle(rawFile.name.replace(/\.[^.]+$/, ""));
+      const baseSlug = nameSlug || originalSlug || `kategori-${Date.now()}`;
+      const hasDuplicate =
+        Boolean(nameSlug) &&
+        categories.some(
+          (c) =>
+            c.id !== editingCategory?.id &&
+            slugifyProductTitle(c.name) === nameSlug
+        );
+      const finalSlug = hasDuplicate
+        ? `${baseSlug}-${editingCategory?.id || Date.now()}`
+        : baseSlug;
+      const fileName = `${finalSlug}.${fileExt}`;
       const filePath = `categories/${fileName}`;
 
       const formDataUpload = new FormData();
@@ -60,7 +76,13 @@ const AdminCategories = () => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Gagal mengunggah");
 
-      setFormData((prev) => ({ ...prev, image_url: result.url }));
+      const uploadedUrl =
+        editingCategory?.image_url &&
+        String(editingCategory.image_url).split("?")[0] === result.url
+          ? `${result.url}?v=${Date.now()}`
+          : result.url;
+
+      setFormData((prev) => ({ ...prev, image_url: uploadedUrl }));
       toast.success("Gambar kategori berhasil diunggah!", { id: toastId });
     } catch (error: any) {
       toast.error("Gagal mengunggah gambar: " + error.message, { id: toastId });

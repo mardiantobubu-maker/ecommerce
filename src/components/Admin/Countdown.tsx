@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/admin-db";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { compressImageToWebP } from "@/utils/imageCompression";
+import { slugifyProductTitle } from "@/lib/product-url";
 
 const AdminCountdown = () => {
   const [promo, setPromo] = useState<any>(null);
@@ -56,8 +57,13 @@ const AdminCountdown = () => {
 
     try {
       const file = await compressImageToWebP(rawFile, 1200, 0.85, true);
-      const fileExt = file.name.split('.').pop() || 'webp';
-      const fileName = `promo-${Date.now()}.${fileExt}`;
+      const fileExt = file.type === "image/webp"
+        ? "webp"
+        : (file.name.split(".").pop()?.toLowerCase() || "webp");
+      const titleSlug = slugifyProductTitle(formData.title);
+      const originalSlug = slugifyProductTitle(rawFile.name.replace(/\.[^.]+$/, ""));
+      const finalSlug = titleSlug || originalSlug || `promo-${Date.now()}`;
+      const fileName = `${finalSlug}.${fileExt}`;
       const filePath = `banner/${fileName}`;
 
       const formDataUpload = new FormData();
@@ -73,7 +79,13 @@ const AdminCountdown = () => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Gagal mengunggah");
 
-      setFormData((prev) => ({ ...prev, image_url: result.url }));
+      const uploadedUrl =
+        promo?.image_url &&
+        String(promo.image_url).split("?")[0] === result.url
+          ? `${result.url}?v=${Date.now()}`
+          : result.url;
+
+      setFormData((prev) => ({ ...prev, image_url: uploadedUrl }));
       toast.success("Gambar promo berhasil diunggah!", { id: toastId });
     } catch (error: any) {
       toast.error("Gagal mengunggah gambar: " + error.message, { id: toastId });
