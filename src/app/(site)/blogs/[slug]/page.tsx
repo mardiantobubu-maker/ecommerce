@@ -1,8 +1,11 @@
 import BlogDetails from "@/components/BlogDetails";
-import React from "react";
+import React, { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import { notFound, permanentRedirect } from "next/navigation";
 import { domain } from "@/lib/seo";
+
+export const revalidate = 60;
 
 const normalizeBlogSlug = (value: string) =>
   value
@@ -74,10 +77,18 @@ async function findBlog(slug: string, columns: string): Promise<any | null> {
   return fuzzy;
 }
 
+const getCachedBlog = unstable_cache(
+  async (slug: string) => findBlog(slug, '*'),
+  ["blog-by-slug"],
+  { revalidate: 60, tags: ["blogs"] }
+);
+
+const loadBlog = cache(async (slug: string) => getCachedBlog(slug));
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   
-  const blog = await findBlog(slug, 'slug, title, img, content');
+  const blog = await loadBlog(slug);
 
   if (!blog) return { title: "Blog Not Found" };
 
@@ -107,7 +118,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 const BlogDetailsPage = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const { slug } = await params;
 
-  const blog = await findBlog(slug, '*');
+  const blog = await loadBlog(slug);
 
   if (!blog) {
     notFound();

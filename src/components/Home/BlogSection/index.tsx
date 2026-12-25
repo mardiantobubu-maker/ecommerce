@@ -2,7 +2,6 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Swiper, SwiperSlide } from "swiper/react";
-import "swiper/css";
 import BlogItem from "@/components/Blog/BlogItem";
 import BlogSkeleton from "@/components/Common/BlogSkeleton";
 import { supabase } from "@/lib/supabase";
@@ -84,6 +83,7 @@ const BlogSection = ({ initialBlogs }: { initialBlogs?: BlogItemType[] }) => {
 
           <Link
             href="/blogs/seragamsekolah"
+            prefetch={true}
             className="inline-flex font-medium text-custom-sm py-2.5 px-7 rounded-md border-gray-3 border bg-gray-1 text-dark ease-out duration-200 hover:bg-blue hover:text-white hover:border-blue whitespace-nowrap shrink-0"
           >
             Lihat Semua
@@ -120,7 +120,7 @@ const BlogSection = ({ initialBlogs }: { initialBlogs?: BlogItemType[] }) => {
                 <div className="w-full h-full">
                   <BlogItem
                     blog={blog}
-                    priority={idx < 2}
+                    priority={false}
                     headingAs="h3"
                     compact
                   />

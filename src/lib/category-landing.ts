@@ -125,28 +125,6 @@ export const CATEGORY_LANDING_MAP: Record<string, CategoryLandingConfig> = {
       "Seluruh produk baju, celana kempol, celana panjang, dan rok pramuka tersedia dalam jumlah kodian untuk memenuhi kebutuhan rutin sekolah, pramuka gugus depan, serta toko seragam di seluruh nusantara.",
     ],
   },
-  "seragam-batik": {
-    slug: "seragam-batik",
-    categoryName: "Seragam Batik",
-    keyword: "Konveksi Seragam Batik Sekolah Custom Jakarta",
-    title: "Konveksi Seragam Batik Sekolah Custom Jakarta | SeragamGrosir",
-    description:
-      "Konveksi seragam batik sekolah custom Jakarta untuk TK, SD, SMP, dan SMA. Bisa cetak motif & logo sekolah sendiri, bahan katun & BSY adem, harga grosir tangan pertama.",
-    h1: "Konveksi Seragam Batik Sekolah Custom Jakarta",
-    subtitle:
-      "Layanan konveksi seragam batik sekolah custom Jakarta untuk jenjang TK, SD, SMP, dan SMA. Tersedia stok motif nasional siap kirim dan layanan cetak motif/logo sekolah sendiri.",
-    highlights: [
-      "Melayani pemesanan batik sekolah custom motif & logo yayasan/sekolah",
-      "Pilihan bahan katun prima, katun primisima, hingga BSY yang adem",
-      "Hasil cetak warna tajam, tidak mudah luntur, dan jahitan rapi",
-      "Lokasi produksi strategis di Jakarta, siap kirim ke seluruh Indonesia",
-    ],
-    seoTitle: "Konveksi Seragam Batik Sekolah Custom Jakarta Terpercaya",
-    seoParagraphs: [
-      "Sedang mencari konveksi seragam batik sekolah custom Jakarta yang berpengalaman menangani pengadaan sekolah negeri maupun swasta? SeragamGrosir melayani pembuatan seragam batik sekolah custom mulai dari desain motif, pencantuman logo sekolah, hingga proses jahit siap pakai.",
-      "Selain pesanan custom, kami juga menyediakan stok seragam batik sekolah motif umum/nasional dengan harga grosir kodian yang siap langsung dikirim. Konsultasikan kebutuhan jumlah, ukuran, dan bahan seragam batik sekolah Anda bersama tim kami.",
-    ],
-  },
   aksesoris: {
     slug: "aksesoris",
     categoryName: "Aksesoris",
@@ -176,7 +154,6 @@ export const CATEGORY_NAME_TO_SLUG: Record<string, string> = {
   "Seragam SMP": "/seragam-smp",
   "Seragam SMA": "/seragam-sma",
   "Seragam Pramuka": "/seragam-pramuka",
-  "Seragam Batik": "/seragam-batik",
   "Aksesoris": "/aksesoris",
   "Aksesori": "/aksesoris",
   "Aksesori Sekolah": "/aksesoris",
@@ -194,7 +171,6 @@ const KNOWN_CATEGORY_QUERIES = new Set([
   "seragam smp",
   "seragam sma",
   "seragam pramuka",
-  "seragam batik",
   "seragam olahraga",
   ...ACCESSORY_CATEGORY_ALIASES,
 ]);

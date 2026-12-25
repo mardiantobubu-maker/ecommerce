@@ -7,6 +7,8 @@ import { supabase } from "@/lib/supabase";
 import PreLoader from "../Common/PreLoader";
 import BlogSkeleton from "../Common/BlogSkeleton";
 
+const BLOG_LIST_COLUMNS = "id, title, slug, category, date, views, img, created_at";
+
 const BlogGridContent = ({
   initialBlogs,
   initialTotalItems,
@@ -25,6 +27,7 @@ const BlogGridContent = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [totalItems, setTotalItems] = useState(initialTotalItems || 0);
   const itemsPerPage = 6;
+  const hasUserInteractedRef = useRef(false);
 
   useEffect(() => {
     const tagFromUrl = searchParams.get("tag");
@@ -35,6 +38,7 @@ const BlogGridContent = ({
   const [tags, setTags] = useState<string[]>(initialTags || ["Semua"]);
 
   useEffect(() => {
+    if (initialTags && initialTags.length > 1) return;
     const fetchCategories = async () => {
       const { data } = await supabase
         .from('blogs')
@@ -56,7 +60,7 @@ const BlogGridContent = ({
       }
     };
     fetchCategories();
-  }, []);
+  }, [initialTags]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -69,17 +73,25 @@ const BlogGridContent = ({
   };
 
   useEffect(() => {
+    if (
+      !hasUserInteractedRef.current &&
+      initialBlogs !== undefined &&
+      selectedTag === "Semua" &&
+      currentPage === 1
+    ) {
+      return;
+    }
+    hasUserInteractedRef.current = true;
+
     let isMounted = true;
     const fetchBlogsSafe = async () => {
-      if (blogs.length === 0 || selectedTag !== "Semua" || currentPage !== 1) {
-        setLoading(true);
-      }
+      setLoading(true);
       const from = (currentPage - 1) * itemsPerPage;
       const to = from + itemsPerPage - 1;
 
       let query = supabase
         .from('blogs')
-        .select('*', { count: 'exact' });
+        .select(BLOG_LIST_COLUMNS, { count: 'exact' });
 
       if (selectedTag !== "Semua") {
         const tagKey = selectedTag.split(" ").pop();

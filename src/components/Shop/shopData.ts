@@ -85,29 +85,6 @@ const shopData: Product[] = [
       ],
     },
   },
-  {
-    id: 5,
-    title: "Seragam Batik Sekolah Nasional",
-    category: "Seragam Batik",
-    gender: "Perempuan",
-    sizes: ["M", "L"],
-    colors: ["pink", "blue"],
-    price: 95000,
-    discountedPrice: 110000,
-    description: "Seragam batik sekolah dengan motif nasional yang indah. Bahan katun primisima yang halus dan menyerap keringat. Tersedia dalam berbagai ukuran.",
-    rating: 4.9,
-    reviews: 120,
-    imgs: {
-      thumbnails: ["/images/products/seragam-batik.png", "/images/products/seragam-batik.png"],
-      previews: ["/images/products/seragam-batik.png", "/images/products/seragam-batik.png"],
-    },
-    specifications: {
-      "Ukuran": "S, M, L, XL",
-      "Lengan": "Pendek",
-      "Bahan": "Katun Primisima",
-      "Instruksi Cuci": "Cuci manual, jangan disikat keras"
-    }
-  }
 ];
 
 export default shopData;

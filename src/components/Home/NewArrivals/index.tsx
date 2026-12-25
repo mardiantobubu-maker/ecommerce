@@ -15,7 +15,6 @@ type ProductTabKey =
   | "smp"
   | "sma"
   | "pramuka"
-  | "batik"
   | "olahraga"
   | "aksesoris";
 
@@ -74,14 +73,6 @@ const HOME_PRODUCT_TABS: HomeProductTab[] = [
     heading: "Seragam Pramuka",
     href: "/seragam-pramuka",
     categoryTarget: "Seragam Pramuka",
-  },
-  {
-    key: "batik",
-    label: "Seragam Batik",
-    subtitle: "Kategori Pilihan",
-    heading: "Seragam Batik",
-    href: "/seragam-batik",
-    categoryTarget: "Seragam Batik",
   },
   {
     key: "olahraga",

@@ -52,7 +52,7 @@ const HeroCarousel = ({ banners = [], priority = true, headingAs = "h1" }: { ban
                 fill
                 priority={priority}
                 loading="eager"
-                fetchPriority="high"
+                fetchPriority={priority ? "high" : undefined}
                 sizes="(max-width: 640px) 250px, (max-width: 1024px) 400px, 480px"
                 quality={70}
                 className="object-contain object-bottom transition-transform duration-500 relative z-10"
@@ -118,7 +118,7 @@ const HeroCarousel = ({ banners = [], priority = true, headingAs = "h1" }: { ban
                 fill
                 priority={priority}
                 loading="eager"
-                fetchPriority="high"
+                fetchPriority={priority ? "high" : undefined}
                 sizes="(max-width: 640px) 250px, (max-width: 1024px) 400px, 480px"
                 quality={70}
                 className="object-contain object-bottom transition-transform duration-700 hover:scale-105 relative z-10"

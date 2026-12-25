@@ -152,7 +152,7 @@ const Categories = ({ initialCategories }: { initialCategories?: any[] }) => {
             ) : (
               categories.map((item, key) => (
                 <div key={key} className="min-w-[140px] md:min-w-[160px] lg:min-w-[180px] flex-shrink-0 snap-start">
-                  <SingleItem item={item} isPriority={key < 2} />
+                  <SingleItem item={item} isPriority={false} />
                 </div>
               ))
             )}

@@ -1,7 +1,7 @@
 const nextConfig = {
   compress: true,
   experimental: {
-    optimizeCss: true,
+    inlineCss: true,
     optimizePackageImports: [
       'swiper', 
       '@supabase/supabase-js', 

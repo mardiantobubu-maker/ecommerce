@@ -20,11 +20,6 @@ const data = [
     img: "/images/products/seragam-pramuka.png",
   },
   {
-    title: "Seragam Batik",
-    id: 5,
-    img: "/images/products/seragam-batik.png",
-  },
-  {
     title: "Seragam Olahraga",
     id: 6,
     img: "/images/products/seragam-smp.png", // Fallback to SMP for now

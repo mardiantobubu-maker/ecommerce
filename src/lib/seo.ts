@@ -42,7 +42,7 @@ export function generateStoreSchema() {
     name: "Seragam Grosir - Pusat Seragam Sekolah",
     alternateName: "Grosir Sekolah SD SMP SMA",
     description:
-      "Supplier dan konveksi seragam sekolah tangan pertama di Jakarta. Menyediakan grosir sekolah SD, grosir sekolah SMP, grosir sekolah SMA, seragam pramuka, batik sekolah, dan aksesoris harga kodian.",
+      "Supplier dan konveksi seragam sekolah tangan pertama di Jakarta. Menyediakan grosir sekolah SD, grosir sekolah SMP, grosir sekolah SMA, seragam pramuka, dan aksesoris harga kodian.",
     url: domain,
     image: `${domain}/images/hero/og-seragam-sekolah.jpg`,
     telephone: "+6287794945670",
@@ -67,7 +67,6 @@ export function generateStoreSchema() {
       "grosir sekolah smp",
       "grosir sekolah sma",
       "seragam pramuka",
-      "seragam batik sekolah",
     ],
     hasOfferCatalog: {
       "@type": "OfferCatalog",
@@ -100,11 +99,6 @@ export function generateStoreSchema() {
         },
         {
           "@type": "OfferCatalog",
-          name: "Konveksi Seragam Batik Sekolah",
-          url: `${domain}/seragam-batik`,
-        },
-        {
-          "@type": "OfferCatalog",
           name: "Aksesoris Seragam Sekolah",
           url: `${domain}/aksesoris`,
         },
@@ -134,7 +128,6 @@ export function generateHomeNavigationSchema() {
     { name: "Grosir Sekolah SMP", url: `${domain}/seragam-smp` },
     { name: "Grosir Sekolah SMA", url: `${domain}/seragam-sma` },
     { name: "Seragam Pramuka", url: `${domain}/seragam-pramuka` },
-    { name: "Seragam Batik Sekolah", url: `${domain}/seragam-batik` },
     { name: "Aksesoris Sekolah", url: `${domain}/aksesoris` },
     { name: "Panduan Seragam Sekolah", url: `${domain}/blogs/seragamsekolah` },
   ];

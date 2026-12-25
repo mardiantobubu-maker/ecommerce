@@ -118,22 +118,72 @@ export default function MerchantWidget() {
       syncWrapper();
     };
 
+    let deferredTimer: number | null = null;
+    let idleCallbackId: number | null = null;
+    let scriptStarted = false;
+    const interactionEvents = ["scroll", "pointerdown", "touchstart", "keydown"] as const;
+
+    const cleanupTriggers = () => {
+      if (deferredTimer !== null) {
+        window.clearTimeout(deferredTimer);
+        deferredTimer = null;
+      }
+      if (idleCallbackId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleCallbackId);
+        idleCallbackId = null;
+      }
+      window.removeEventListener("load", scheduleLoad);
+      interactionEvents.forEach((evt) => window.removeEventListener(evt, loadScript));
+    };
+
+    const loadScript = () => {
+      if (cleanedUp || scriptStarted || !isAllowedRef.current) return;
+      scriptStarted = true;
+      cleanupTriggers();
+
+      if (window.merchantwidget?.start) {
+        startWidget();
+        return;
+      }
+
+      let script = document.getElementById(
+        MERCHANT_SCRIPT_ID
+      ) as HTMLScriptElement | null;
+      if (!script) {
+        script = document.createElement("script");
+        script.id = MERCHANT_SCRIPT_ID;
+        script.src = MERCHANT_SCRIPT_SRC;
+        script.defer = true;
+        script.addEventListener("load", startWidget);
+        document.body.appendChild(script);
+      } else {
+        script.addEventListener("load", startWidget);
+      }
+    };
+
+    function scheduleLoad() {
+      if (cleanedUp || scriptStarted) return;
+      deferredTimer = window.setTimeout(() => {
+        if (cleanedUp || scriptStarted) return;
+        if (typeof window.requestIdleCallback === "function") {
+          idleCallbackId = window.requestIdleCallback(loadScript, { timeout: 2000 });
+        } else {
+          loadScript();
+        }
+      }, 2500);
+    }
+
     if (isAllowedRef.current) {
       if (window.merchantwidget?.start) {
         startWidget();
       } else {
-        let script = document.getElementById(
-          MERCHANT_SCRIPT_ID
-        ) as HTMLScriptElement | null;
-        if (!script) {
-          script = document.createElement("script");
-          script.id = MERCHANT_SCRIPT_ID;
-          script.src = MERCHANT_SCRIPT_SRC;
-          script.defer = true;
-          script.addEventListener("load", startWidget);
-          document.body.appendChild(script);
+        interactionEvents.forEach((evt) =>
+          window.addEventListener(evt, loadScript, { passive: true, once: true })
+        );
+        if (document.readyState === "complete") {
+          scheduleLoad();
         } else {
-          script.addEventListener("load", startWidget);
+          window.addEventListener("load", scheduleLoad, { once: true });
         }
       }
     } else {
@@ -148,6 +198,7 @@ export default function MerchantWidget() {
 
     return () => {
       cleanedUp = true;
+      cleanupTriggers();
       const script = document.getElementById(
         MERCHANT_SCRIPT_ID
       ) as HTMLScriptElement | null;

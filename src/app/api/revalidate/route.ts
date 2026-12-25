@@ -11,6 +11,8 @@ export async function POST(request: NextRequest) {
         revalidateTag('products', { expire: 0 });
         revalidatePath('/seragamsekolah-details/[slug]', 'page');
       } else if (path === '/blogs') {
+        revalidateTag('blogs', { expire: 0 });
+        revalidatePath('/blogs/seragamsekolah');
         revalidatePath('/blogs/[slug]', 'page');
       }
       return NextResponse.json({ revalidated: true, now: Date.now() });

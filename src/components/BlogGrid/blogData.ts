@@ -72,14 +72,6 @@ const blogData: BlogItem[] = [
     category: "Seragam Pramuka",
   },
   {
-    date: "28 Mar, 2024",
-    views: 0,
-    title: "Mengapa Seragam Batik Sekolah Sangat Penting Bagi Siswa?",
-    slug: "pentingnya-seragam-batik",
-    img: "/images/products/seragam-batik.png",
-    category: "Seragam Batik",
-  },
-  {
     date: "25 Mar, 2024",
     views: 0,
     title: "Panduan Ukuran Seragam Sekolah yang Pas untuk Anak",

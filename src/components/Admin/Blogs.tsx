@@ -84,7 +84,7 @@ const AdminBlogs = () => {
     const toastId = toast.loading("Mengompresi & mengunggah gambar sampul...");
 
     try {
-      const file = await compressImageToWebP(rawFile);
+      const file = await compressImageToWebP(rawFile, 800, 0.78);
       const fileExt = file.name.split('.').pop() || 'webp';
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
       const filePath = `thumbnails/${fileName}`;

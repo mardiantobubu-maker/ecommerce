@@ -9,7 +9,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Seragam Sekolah & Grosir Sekolah SD, SMP, SMA Lengkap",
-  description: "Pusat seragam sekolah dan grosir sekolah terlengkap langsung konveksi: grosir sekolah SD putih merah, grosir sekolah SMP putih biru, grosir sekolah SMA putih abu-abu, Pramuka, dan Batik harga kodian.",
+  description: "Pusat seragam sekolah dan grosir sekolah terlengkap langsung konveksi: grosir sekolah SD putih merah, grosir sekolah SMP putih biru, grosir sekolah SMA putih abu-abu, dan Pramuka harga kodian.",
   keywords: [
     "seragam sekolah",
     "grosir sekolah",
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: "Grosir Sekolah SD, SMP, SMA & Toko Seragam Lengkap",
-    description: "Belanja grosir sekolah SD, SMP, SMA, Pramuka, dan Batik langsung dari pabrik konveksi dengan harga kodian terbaik.",
+    description: "Belanja grosir sekolah SD, SMP, SMA, dan Pramuka langsung dari pabrik konveksi dengan harga kodian terbaik.",
     url: `${domain}/seragamsekolah`,
     type: "website",
   },
@@ -47,7 +47,7 @@ const SeragamSekolahPage = async () => {
   const collectionSchema = generateCollectionPageSchema({
     name: "Seragam Sekolah & Grosir Sekolah SD, SMP, SMA Lengkap",
     description:
-      "Pusat seragam sekolah dan grosir sekolah terlengkap langsung konveksi: seragam SD, SMP, SMA, Pramuka, dan Batik harga kodian.",
+      "Pusat seragam sekolah dan grosir sekolah terlengkap langsung konveksi: seragam SD, SMP, SMA, dan Pramuka harga kodian.",
     url: `${domain}/seragamsekolah`,
   });
 

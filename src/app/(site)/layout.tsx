@@ -1,6 +1,7 @@
 import { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
+import "swiper/css";
 import "../css/style.css";
 import ClientLayoutWrapper from "@/components/Common/ClientLayoutWrapper";
 import { domain } from "@/lib/seo";
@@ -185,7 +186,7 @@ export default async function RootLayout({
         <Script
           id="tawk-to-embed"
           src="https://embed.tawk.to/6b138781e2258aa1a44597bf/1k924ikr9"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           crossOrigin="anonymous"
         />
         <ClientLayoutWrapper initialCategories={categories || []}>{children}</ClientLayoutWrapper>
