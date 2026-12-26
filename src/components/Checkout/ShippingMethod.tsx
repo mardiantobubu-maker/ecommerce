@@ -75,6 +75,8 @@ interface ShippingMethodProps {
     courier: string,
     service?: string
   ) => void;
+  onLoadingChange?: (loading: boolean) => void;
+  defaultOpen?: boolean;
   isBooking?: boolean;
   totalWeight?: number; // in grams
   items?: Array<{ id: number | string; quantity: number; weight?: number }>;
@@ -90,12 +92,14 @@ interface ShippingMethodProps {
 
 const ShippingMethod = ({
   onShippingChange,
+  onLoadingChange,
+  defaultOpen = false,
   isBooking = false,
   totalWeight = 1000,
   items = [],
   destination,
 }: ShippingMethodProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [shippingMethod, setShippingMethod] = useState("free");
   const [selectedServiceByCourier, setSelectedServiceByCourier] = useState<
     Record<string, string>
@@ -113,6 +117,13 @@ const ShippingMethod = ({
 
   const onShippingChangeRef = useRef(onShippingChange);
   onShippingChangeRef.current = onShippingChange;
+
+  const onLoadingChangeRef = useRef(onLoadingChange);
+  onLoadingChangeRef.current = onLoadingChange;
+
+  useEffect(() => {
+    onLoadingChangeRef.current?.(isLoading);
+  }, [isLoading]);
 
   const shippingMethodRef = useRef(shippingMethod);
   shippingMethodRef.current = shippingMethod;
@@ -133,9 +144,13 @@ const ShippingMethod = ({
 
   // Fetch real shipping rates from RajaOngkir (Komerce) API via /api/shipping/cost
   useEffect(() => {
-    if (!hasDestinationQuery || !totalWeight || totalWeight <= 0) return;
+    if (!hasDestinationQuery || !totalWeight || totalWeight <= 0) {
+      setIsLoading(false);
+      return;
+    }
 
     const controller = new AbortController();
+    setIsLoading(true);
     const timer = setTimeout(async () => {
       setIsLoading(true);
       try {
@@ -275,7 +290,7 @@ const ShippingMethod = ({
       option.service
     );
     if (!option.services || option.services.length <= 1) {
-      setIsOpen(false);
+      if (!defaultOpen) setIsOpen(false);
     }
   };
 
@@ -304,7 +319,7 @@ const ShippingMethod = ({
     setCalculatedOptions(nextOptions);
     setShippingMethod(option.id);
     onShippingChangeRef.current?.(option.id, svc.cost, option.label, svc.service);
-    setIsOpen(false);
+    if (!defaultOpen) setIsOpen(false);
   };
 
   const exactWeightKg = (totalWeight / 1000).toLocaleString("id-ID", {

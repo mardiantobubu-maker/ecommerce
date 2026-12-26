@@ -16,15 +16,27 @@ import { removeAllItemsFromCart, selectTotalKodi, selectTotalPrice, selectTotalW
 import { formatRupiah, getKodiDiscount } from "@/utils/kodiPricing";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import PreLoader, { Spinner } from "../Common/PreLoader";
 import Skeleton from "../Common/Skeleton";
 import CameraProofCapture from "../Orders/CameraProofCapture";
 import { useCartSync } from "@/hooks/useCartSync";
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
+import SettlementCheckout from "./SettlementCheckout";
 
 const Checkout = () => {
+  const searchParams = useSearchParams();
+  const settlementOrderId = searchParams.get("settlement");
+
+  if (settlementOrderId) {
+    return <SettlementCheckout orderId={settlementOrderId} />;
+  }
+
+  return <StandardCheckout />;
+};
+
+const StandardCheckout = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const cartItems = useAppSelector((state) => state.cartReducer.items);

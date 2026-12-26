@@ -18,26 +18,52 @@ interface ShippingProps {
   onChange?: (data: any) => void;
   isOpen: boolean;
   setIsOpen: (val: boolean) => void;
+  initialAddress?: Partial<AddressData> | null;
 }
 
-const Shipping = ({ onChange, isOpen, setIsOpen }: ShippingProps) => {
+const normalizeAddress = (addr?: Partial<AddressData> | null): AddressData => ({
+  id: addr?.id,
+  recipientName: addr?.recipientName || "",
+  streetAddress: addr?.streetAddress || "",
+  kelurahan: addr?.kelurahan || "",
+  kecamatan: addr?.kecamatan || "",
+  kota: addr?.kota || "",
+  provinsi: addr?.provinsi || "",
+  kodePos: addr?.kodePos || "",
+  phone: addr?.phone || "",
+});
+
+const Shipping = ({
+  onChange,
+  isOpen,
+  setIsOpen,
+  initialAddress,
+}: ShippingProps) => {
   const [isLocating, setIsLocating] = useState(false);
   const [geoError, setGeoError] = useState("");
   const isInitialized = useRef(false);
-  const [address, setAddress] = useState<AddressData>({
-    recipientName: "",
-    streetAddress: "",
-    kelurahan: "",
-    kecamatan: "",
-    kota: "",
-    provinsi: "",
-    kodePos: "",
-    phone: "",
-  });
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const setIsOpenRef = useRef(setIsOpen);
+  setIsOpenRef.current = setIsOpen;
+  const [address, setAddress] = useState<AddressData>(() =>
+    normalizeAddress(initialAddress)
+  );
 
   useEffect(() => {
     const loadSavedAddress = async () => {
       if (isInitialized.current) return;
+
+      if (initialAddress) {
+        const normalized = normalizeAddress(initialAddress);
+        setAddress(normalized);
+        onChangeRef.current?.(normalized);
+        if (normalized.streetAddress) {
+          setIsOpenRef.current(false);
+        }
+        isInitialized.current = true;
+        return;
+      }
       
       const { data: sessionData } = await supabase.auth.getUser();
       const user = sessionData?.user;
@@ -66,16 +92,16 @@ const Shipping = ({ onChange, isOpen, setIsOpen }: ShippingProps) => {
             phone: addr.phone || addr.whatsapp || addr.phone_number || addr.address?.match(/\[WA:(.*?)\]/)?.[1] || "",
           };
           setAddress(savedAddress);
-          onChange?.(savedAddress);
+          onChangeRef.current?.(savedAddress);
           if (savedAddress.streetAddress) {
-            setIsOpen(false);
+            setIsOpenRef.current(false);
           }
         }
         isInitialized.current = true;
       }
     };
     loadSavedAddress();
-  }, []);
+  }, [initialAddress]);
 
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
