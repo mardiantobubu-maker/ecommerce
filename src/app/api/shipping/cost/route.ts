@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 import {
+  DEFAULT_SHIPPING_COURIERS,
   calculateDomesticShippingCosts,
   normalizeRajaOngkirCourierCode,
 } from "@/lib/rajaongkir";
@@ -94,7 +95,7 @@ export async function POST(req: Request) {
       ? couriers.map((c: unknown) => String(c || ""))
       : courier
       ? [String(courier)]
-      : ["jne", "jnt", "sicepat", "anteraja"];
+      : [...DEFAULT_SHIPPING_COURIERS];
 
     const result = await calculateDomesticShippingCosts({
       destination,

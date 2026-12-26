@@ -35,6 +35,40 @@ export interface ShippingServiceOption {
   etd: string;
 }
 
+export const DEFAULT_SHIPPING_COURIERS = [
+  "jne",
+  "jnt",
+  "ninja",
+  "tiki",
+  "pos",
+  "anteraja",
+  "sap",
+  "lion",
+  "wahana",
+  "first",
+  "spx",
+] as const;
+
+export const RAJAONGKIR_VALID_COURIERS = new Set([
+  "jne",
+  "sicepat",
+  "ide",
+  "sap",
+  "jnt",
+  "ninja",
+  "tiki",
+  "lion",
+  "anteraja",
+  "pos",
+  "ncs",
+  "rex",
+  "rpx",
+  "sentral",
+  "star",
+  "wahana",
+  "spx",
+]);
+
 export interface CourierRateSummary {
   courier: string;
   courierName: string;
@@ -43,6 +77,7 @@ export interface CourierRateSummary {
   service: string;
   description: string;
   services: ShippingServiceOption[];
+  source?: "rajaongkir" | "fallback";
 }
 
 export interface ShippingCostCalculationResult {
@@ -124,16 +159,16 @@ const COURIER_META: Record<
     estimasi: "1-3 hari",
     defaultService: "EZ",
   },
-  sicepat: {
-    name: "SiCepat Express",
-    multiplier: 1.05,
-    estimasi: "2-3 hari",
+  ninja: {
+    name: "Ninja Xpress",
+    multiplier: 1.0,
+    estimasi: "2-4 hari",
     defaultService: "REG",
   },
-  anteraja: {
-    name: "Anteraja",
-    multiplier: 0.95,
-    estimasi: "2-5 hari",
+  tiki: {
+    name: "Citra Van Titipan Kilat (TIKI)",
+    multiplier: 1.05,
+    estimasi: "2-4 hari",
     defaultService: "REG",
   },
   pos: {
@@ -141,6 +176,48 @@ const COURIER_META: Record<
     multiplier: 0.95,
     estimasi: "2-4 hari",
     defaultService: "Pos Reguler",
+  },
+  anteraja: {
+    name: "Anteraja",
+    multiplier: 0.95,
+    estimasi: "2-5 hari",
+    defaultService: "REG",
+  },
+  sap: {
+    name: "SAP Express",
+    multiplier: 1.0,
+    estimasi: "2-4 hari",
+    defaultService: "UDRREG",
+  },
+  lion: {
+    name: "Lion Parcel",
+    multiplier: 1.0,
+    estimasi: "2-5 hari",
+    defaultService: "REGPACK",
+  },
+  wahana: {
+    name: "Wahana",
+    multiplier: 0.9,
+    estimasi: "2-4 hari",
+    defaultService: "Express",
+  },
+  first: {
+    name: "First Logistics",
+    multiplier: 1.0,
+    estimasi: "2-5 hari",
+    defaultService: "REG",
+  },
+  spx: {
+    name: "SPX Express",
+    multiplier: 0.92,
+    estimasi: "2-4 hari",
+    defaultService: "SPX Standard",
+  },
+  sicepat: {
+    name: "SiCepat Express",
+    multiplier: 1.05,
+    estimasi: "2-3 hari",
+    defaultService: "REG",
   },
 };
 
@@ -154,12 +231,16 @@ export function normalizeRajaOngkirCourierCode(courier?: string | null): string 
   if (raw.includes("j&t") || raw.includes("jnt") || raw.includes("jet")) {
     return "jnt";
   }
-  if (raw.includes("sicepat")) return "sicepat";
-  if (raw.includes("anteraja")) return "anteraja";
-  if (raw.includes("pos")) return "pos";
+  if (raw.includes("ninja")) return "ninja";
   if (raw.includes("tiki")) return "tiki";
-  if (raw.includes("wahana")) return "wahana";
+  if (raw.includes("anteraja") || raw.includes("anter aja")) return "anteraja";
+  if (raw.includes("sicepat")) return "sicepat";
+  if (raw.includes("satria antaran") || /\bsapx?\b/.test(raw)) return "sap";
   if (raw.includes("lion")) return "lion";
+  if (raw.includes("wahana")) return "wahana";
+  if (raw.includes("firstlogistic") || /\bfirst\b/.test(raw)) return "first";
+  if (raw.includes("shopee") || /\bspx\b/.test(raw)) return "spx";
+  if (raw.includes("kantorpos") || /\bpos\b/.test(raw)) return "pos";
   return raw.replace(/[^a-z0-9]/g, "");
 }
 
@@ -174,13 +255,25 @@ function normalizeRegionToken(value?: string | null): string {
 
 function formatEtdText(etd?: string | null, fallback = "2-4 hari"): string {
   const clean = String(etd || "").trim();
-  if (!clean) return fallback;
+  if (!clean || /^(-+|n\/?a)$/i.test(clean)) return fallback;
   if (/hari/i.test(clean)) return clean;
   if (/days?/i.test(clean)) {
     return clean.replace(/days?/gi, " hari").replace(/\s+/g, " ").trim();
   }
   if (/jam/i.test(clean)) return clean;
   return `${clean} hari`;
+}
+
+function formatServiceDescription(
+  rawDesc: unknown,
+  service: string,
+  etd: string
+): string {
+  const clean = String(rawDesc || "").trim();
+  if (!clean || /^[a-z0-9]{1,3}$/i.test(clean)) {
+    return `Layanan ${service} · Estimasi ${etd}`;
+  }
+  return clean;
 }
 
 export async function searchRajaOngkirDestinations(
@@ -358,19 +451,38 @@ function selectPreferredService(
 ): ShippingServiceOption | null {
   if (services.length === 0) return null;
 
+  const sorted = [...services].sort((a, b) => a.cost - b.cost);
   const isHeavyWholesale = weightGrams >= 10000;
   if (isHeavyWholesale) {
-    // For heavy wholesale orders (>= 10 Kg), prefer the cheapest valid option (includes Cargo/Trucking like JTR/GOKIL if available)
-    return [...services].sort((a, b) => a.cost - b.cost)[0];
+    // For heavy wholesale orders (>= 10 Kg), prefer the cheapest valid option (includes Cargo/Trucking like JTR/BIGPACK if available)
+    return sorted[0];
   }
 
-  const regularTokens = ["REG", "EZ", "REGULER", "CTC", "SIUNT", "BEST"];
-  const regularMatch = services.find((svc) =>
-    regularTokens.some((tok) => svc.service.toUpperCase().includes(tok))
-  );
+  const isSpecialOrCargo = (svc: ShippingServiceOption) =>
+    /(cargo|kargo|trucking|\bjtr\b|\bdrgreg\b|\bbigpack\b|\bbig\b|\bmic\b|\bice\b|\bdok\b|dangerous|valuable)/i.test(
+      `${svc.service} ${svc.description}`
+    );
+  const nonCargo = sorted.filter((svc) => !isSpecialOrCargo(svc));
+  const pool = nonCargo.length > 0 ? nonCargo : sorted;
+
+  const regularTokens = [
+    "REG",
+    "EZ",
+    "REGULER",
+    "REGULAR",
+    "CTC",
+    "STANDARD",
+    "EXPRESS",
+    "SIUNT",
+    "BEST",
+  ];
+  const regularMatch = pool.find((svc) => {
+    const label = `${svc.service} ${svc.description}`.toUpperCase();
+    return regularTokens.some((tok) => label.includes(tok));
+  });
   if (regularMatch) return regularMatch;
 
-  return [...services].sort((a, b) => a.cost - b.cost)[0];
+  return pool[0];
 }
 
 export function buildFallbackShippingOptions(
@@ -411,6 +523,7 @@ export function buildFallbackShippingOptions(
       estimasi: meta.estimasi,
       service: serviceName,
       description,
+      source: "fallback",
       services: [
         {
           courierCode: code,
@@ -442,7 +555,10 @@ export async function calculateDomesticShippingCosts(params: {
   const targetCouriers =
     normalizedCouriers.length > 0
       ? normalizedCouriers
-      : ["jne", "jnt", "sicepat", "anteraja"];
+      : [...DEFAULT_SHIPPING_COURIERS];
+  const apiCouriers = targetCouriers.filter((code) =>
+    RAJAONGKIR_VALID_COURIERS.has(code)
+  );
 
   const cleanWeightGrams = Math.max(0, Math.round(Number(params.weightGrams || 0)));
   const weightInKg =
@@ -483,6 +599,25 @@ export async function calculateDomesticShippingCosts(params: {
     };
   }
 
+  if (apiCouriers.length === 0) {
+    return {
+      liveAvailable: false,
+      source: "fallback",
+      originId: null,
+      originLabel: DEFAULT_STORE_ORIGIN_LABEL,
+      destinationId: null,
+      destinationLabel: null,
+      weight_grams: cleanWeightGrams,
+      weight_kg: weightInKg,
+      options: buildFallbackShippingOptions(
+        params.destination,
+        cleanWeightGrams,
+        targetCouriers
+      ),
+      fallbackReason: "unsupported_courier",
+    };
+  }
+
   try {
     const [originResolved, destinationResolved] = await Promise.all([
       resolveRajaOngkirOrigin(apiKey),
@@ -512,7 +647,7 @@ export async function calculateDomesticShippingCosts(params: {
       origin: originResolved.id,
       destination: destinationResolved.id,
       weight: String(cleanWeightGrams),
-      courier: targetCouriers.join(":"),
+      courier: apiCouriers.join(":"),
     });
 
     const response = await fetch(`${RAJAONGKIR_BASE_URL}/calculate/domestic-cost`, {
@@ -553,14 +688,16 @@ export async function calculateDomesticShippingCosts(params: {
       const cost = Math.round(Number(row?.cost || 0));
       if (!code || !Number.isFinite(cost) || cost <= 0) continue;
 
+      const serviceName = String(row?.service || "REG");
+      const etd = formatEtdText(row?.etd, COURIER_META[code]?.estimasi || "2-4 hari");
       const list = grouped.get(code) || [];
       list.push({
         courierCode: code,
         courierName: String(row?.name || COURIER_META[code]?.name || code.toUpperCase()),
-        service: String(row?.service || "REG"),
-        description: String(row?.description || ""),
+        service: serviceName,
+        description: formatServiceDescription(row?.description, serviceName, etd),
         cost,
-        etd: formatEtdText(row?.etd, COURIER_META[code]?.estimasi || "2-4 hari"),
+        etd,
       });
       grouped.set(code, list);
     }
@@ -590,6 +727,7 @@ export async function calculateDomesticShippingCosts(params: {
             preferred.description ||
             `Layanan ${preferred.service} · Estimasi ${preferred.etd}`,
           services: sortedServices,
+          source: "rajaongkir",
         };
       } else if (fallbackOptions[code]) {
         options[code] = fallbackOptions[code];

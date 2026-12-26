@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
-import type { ShippingServiceOption } from "@/lib/rajaongkir";
+import {
+  DEFAULT_SHIPPING_COURIERS,
+  type ShippingServiceOption,
+} from "@/lib/rajaongkir";
 
 interface ShippingOption {
   id: string;
@@ -10,6 +13,7 @@ interface ShippingOption {
   price: number;
   service?: string;
   services?: ShippingServiceOption[];
+  source?: "rajaongkir" | "fallback";
   logo?: string;
   logoColor?: string;
 }
@@ -25,7 +29,7 @@ const SHIPPING_OPTIONS: ShippingOption[] = [
   {
     id: "jne",
     label: "JNE",
-    subLabel: "Reguler",
+    subLabel: "REG",
     description: "Estimasi 2-3 hari kerja.",
     estimasi: "2-3 hari",
     price: 20000,
@@ -36,35 +40,112 @@ const SHIPPING_OPTIONS: ShippingOption[] = [
   {
     id: "jnt",
     label: "J&T",
-    subLabel: "Express",
-    description: "Estimasi 1-2 hari kerja.",
-    estimasi: "1-2 hari",
+    subLabel: "EZ",
+    description: "Estimasi 1-3 hari kerja.",
+    estimasi: "1-3 hari",
     price: 18000,
     service: "EZ",
     logo: "J&T",
     logoColor: "bg-[#ED1C24]/5 border border-[#ED1C24]/30 text-[#ED1C24]",
   },
   {
-    id: "sicepat",
-    label: "SiCepat",
+    id: "ninja",
+    label: "Ninja Xpress",
     subLabel: "REG",
-    description: "Estimasi 2-3 hari kerja.",
-    estimasi: "2-3 hari",
+    description: "Estimasi 2-4 hari kerja.",
+    estimasi: "2-4 hari",
+    price: 18000,
+    service: "REG",
+    logo: "NINJA",
+    logoColor: "bg-[#C2002F]/5 border border-[#C2002F]/30 text-[#C2002F]",
+  },
+  {
+    id: "tiki",
+    label: "TIKI",
+    subLabel: "REG",
+    description: "Estimasi 2-4 hari kerja.",
+    estimasi: "2-4 hari",
     price: 19000,
     service: "REG",
-    logo: "SiCepat",
-    logoColor: "bg-[#F15A24]/5 border border-[#F15A24]/30 text-[#F15A24]",
+    logo: "TIKI",
+    logoColor: "bg-[#0F4C81]/5 border border-[#0F4C81]/30 text-[#0F4C81]",
+  },
+  {
+    id: "pos",
+    label: "POS Indonesia",
+    subLabel: "Pos Reguler",
+    description: "Estimasi 2-4 hari kerja.",
+    estimasi: "2-4 hari",
+    price: 17000,
+    service: "Pos Reguler",
+    logo: "POS",
+    logoColor: "bg-[#F26522]/5 border border-[#F26522]/30 text-[#F26522]",
   },
   {
     id: "anteraja",
     label: "Anteraja",
-    subLabel: "Reguler",
-    description: "Estimasi 2-4 hari kerja.",
-    estimasi: "2-4 hari",
+    subLabel: "REG",
+    description: "Estimasi 2-5 hari kerja.",
+    estimasi: "2-5 hari",
     price: 17000,
     service: "REG",
-    logo: "Anteraja",
+    logo: "ANTERAJA",
     logoColor: "bg-[#E91E63]/5 border border-[#E91E63]/30 text-[#E91E63]",
+  },
+  {
+    id: "sap",
+    label: "SAP Express",
+    subLabel: "UDRREG",
+    description: "Estimasi 2-4 hari kerja.",
+    estimasi: "2-4 hari",
+    price: 18000,
+    service: "UDRREG",
+    logo: "SAP",
+    logoColor: "bg-[#0284C7]/5 border border-[#0284C7]/30 text-[#0284C7]",
+  },
+  {
+    id: "lion",
+    label: "Lion Parcel",
+    subLabel: "REGPACK",
+    description: "Estimasi 2-5 hari kerja.",
+    estimasi: "2-5 hari",
+    price: 18000,
+    service: "REGPACK",
+    logo: "LION",
+    logoColor: "bg-[#B91C1C]/5 border border-[#B91C1C]/30 text-[#B91C1C]",
+  },
+  {
+    id: "wahana",
+    label: "Wahana",
+    subLabel: "Express",
+    description: "Estimasi 2-4 hari kerja.",
+    estimasi: "2-4 hari",
+    price: 16000,
+    service: "Express",
+    logo: "WAHANA",
+    logoColor: "bg-[#0B5394]/5 border border-[#0B5394]/30 text-[#0B5394]",
+  },
+  {
+    id: "first",
+    label: "First Logistics",
+    subLabel: "REG",
+    description: "Estimasi 2-5 hari kerja.",
+    estimasi: "2-5 hari",
+    price: 18000,
+    service: "REG",
+    logo: "FIRST",
+    logoColor: "bg-[#00796B]/5 border border-[#00796B]/30 text-[#00796B]",
+  },
+  {
+    id: "spx",
+    label: "SPX Express",
+    subLabel: "SPX Standard",
+    description: "Estimasi 2-4 hari kerja.",
+    estimasi: "2-4 hari",
+    price: 16500,
+    service: "SPX Standard",
+    logo: "SPX",
+    logoColor: "bg-[#EE4D2D]/5 border border-[#EE4D2D]/30 text-[#EE4D2D]",
   },
 ];
 
@@ -138,8 +219,8 @@ const ShippingMethod = ({
 
   const hasDestinationQuery = Boolean(
     destination?.kota?.trim() ||
-      destination?.kodePos?.trim() ||
-      destination?.kecamatan?.trim()
+    destination?.kodePos?.trim() ||
+    destination?.kecamatan?.trim()
   );
 
   // Fetch real shipping rates from RajaOngkir (Komerce) API via /api/shipping/cost
@@ -166,7 +247,7 @@ const ShippingMethod = ({
               quantity: i.quantity,
               weight: i.weight,
             })),
-            couriers: ["jne", "jnt", "sicepat", "anteraja"],
+            couriers: [...DEFAULT_SHIPPING_COURIERS],
           }),
         });
 
@@ -181,7 +262,7 @@ const ShippingMethod = ({
           destinationLabel: data?.destinationLabel,
         });
 
-        const updatedOptions = SHIPPING_OPTIONS.map((opt) => {
+        const updatedOptions: ShippingOption[] = SHIPPING_OPTIONS.map((opt) => {
           if (opt.id === "free") return opt;
           const apiOpt = apiOptions[opt.id];
           if (!apiOpt) return opt;
@@ -201,6 +282,8 @@ const ShippingMethod = ({
           const activeEstimasi = chosenService?.etd || apiOpt.estimasi || opt.estimasi;
           const activeServiceName =
             chosenService?.service || apiOpt.service || opt.subLabel || "REG";
+          const optionSource: "rajaongkir" | "fallback" =
+            apiOpt.source === "rajaongkir" ? "rajaongkir" : "fallback";
 
           return {
             ...opt,
@@ -209,6 +292,7 @@ const ShippingMethod = ({
             service: activeServiceName,
             subLabel: activeServiceName,
             services: availableServices,
+            source: optionSource,
             description:
               chosenService?.description ||
               (weightInKg > 30
@@ -336,7 +420,7 @@ const ShippingMethod = ({
         <div className="flex items-center gap-4 text-dark">
           <div className="w-10 h-10 bg-blue/10 rounded-full flex items-center justify-center text-blue shrink-0 shadow-sm border border-blue/5">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-5l-4-4h-3a2 2 0 0 0-2 2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>
+              <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-5l-4-4h-3a2 2 0 0 0-2 2v12" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" />
             </svg>
           </div>
           <div className="flex flex-col text-left">
@@ -354,167 +438,174 @@ const ShippingMethod = ({
           )}
           <span className={`transform transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
         </div>
       </div>
 
-      <div className={`transition-all duration-300 ease-in-out overflow-hidden ${isOpen ? "max-h-[1600px] opacity-100" : "max-h-0 opacity-0"}`}>
-        <div className="p-6 pt-6 border-t border-gray-2 space-y-4">
-          {/* Info Panel Berat & Tujuan */}
-          {hasDestinationQuery && (
-            <div className="bg-blue/5 p-4 rounded-xl border border-blue/10 space-y-3">
-              <div className="flex flex-col sm:flex-row justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-blue shadow-sm shrink-0">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
-                    </svg>
+      <div className={`grid transition-all duration-300 ease-in-out ${isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+        <div className="overflow-hidden">
+          <div className="p-6 pt-6 border-t border-gray-2 space-y-4">
+            {/* Info Panel Berat & Tujuan */}
+            {hasDestinationQuery && (
+              <div className="bg-blue/5 p-4 rounded-xl border border-blue/10 space-y-3">
+                <div className="flex flex-col sm:flex-row justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-blue shadow-sm shrink-0">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black text-blue uppercase tracking-widest">Tujuan Pengiriman</p>
+                      <p className="text-sm font-bold text-dark">
+                        {resolvedRoute.destinationLabel ||
+                          [destination?.kecamatan, destination?.kota, destination?.provinsi]
+                            .filter(Boolean)
+                            .join(", ")}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-[10px] font-black text-blue uppercase tracking-widest">Tujuan Pengiriman</p>
-                    <p className="text-sm font-bold text-dark">
-                      {resolvedRoute.destinationLabel ||
-                        [destination?.kecamatan, destination?.kota, destination?.provinsi]
-                          .filter(Boolean)
-                          .join(", ")}
-                    </p>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-blue shadow-sm shrink-0">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black text-blue uppercase tracking-widest">Total Berat</p>
+                      <p className="text-sm font-bold text-dark">
+                        {billableKg} Kg{" "}
+                        <span className="text-[10px] font-medium opacity-60">
+                          ({exactWeightKg} Kg / {totalWeight.toLocaleString("id-ID")}g)
+                        </span>
+                      </p>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-blue shadow-sm shrink-0">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" />
-                    </svg>
+
+                {rateSource && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue/10 text-[11px]">
+                    <span className="text-dark-4">
+                      Asal: <strong className="text-dark">{resolvedRoute.originLabel || "Pesanggrahan, Jakarta Selatan 12250"}</strong>
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${rateSource === "rajaongkir"
+                          ? "bg-green/10 text-green"
+                          : "bg-orange/10 text-orange"
+                        }`}
+                    >
+                      {rateSource === "rajaongkir"
+                        ? "Tarif Live RajaOngkir"
+                        : "Estimasi Tarif"}
+                    </span>
                   </div>
-                  <div>
-                    <p className="text-[10px] font-black text-blue uppercase tracking-widest">Total Berat</p>
-                    <p className="text-sm font-bold text-dark">
-                      {billableKg} Kg{" "}
-                      <span className="text-[10px] font-medium opacity-60">
-                        ({exactWeightKg} Kg / {totalWeight.toLocaleString("id-ID")}g)
-                      </span>
-                    </p>
-                  </div>
-                </div>
+                )}
               </div>
+            )}
 
-              {rateSource && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue/10 text-[11px]">
-                  <span className="text-dark-4">
-                    Asal: <strong className="text-dark">{resolvedRoute.originLabel || "Pesanggrahan, Jakarta Selatan 12250"}</strong>
-                  </span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${
-                      rateSource === "rajaongkir"
-                        ? "bg-green/10 text-green"
-                        : "bg-orange/10 text-orange"
-                    }`}
-                  >
-                    {rateSource === "rajaongkir"
-                      ? "Tarif Live RajaOngkir"
-                      : "Estimasi Tarif"}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="flex flex-col gap-3">
-            {visibleOptions.map((option) => (
-              <label key={option.id} htmlFor={option.id} className="flex cursor-pointer select-none items-center gap-4">
-                <div className="relative">
-                  <input
-                    type="radio"
-                    name="shipping"
-                    id={option.id}
-                    className="sr-only"
-                    checked={shippingMethod === option.id}
-                    onChange={() => handleSelect(option)}
-                  />
-                  <div className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${shippingMethod === option.id ? "border-blue" : "border-gray-4"}`}>
-                    {shippingMethod === option.id && <div className="h-2.5 w-2.5 rounded-full bg-blue"></div>}
+            <div className="flex flex-col gap-3">
+              {visibleOptions.map((option) => (
+                <label key={option.id} htmlFor={option.id} className="flex cursor-pointer select-none items-center gap-4">
+                  <div className="relative">
+                    <input
+                      type="radio"
+                      name="shipping"
+                      id={option.id}
+                      className="sr-only"
+                      checked={shippingMethod === option.id}
+                      onChange={() => handleSelect(option)}
+                    />
+                    <div className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${shippingMethod === option.id ? "border-blue" : "border-gray-4"}`}>
+                      {shippingMethod === option.id && <div className="h-2.5 w-2.5 rounded-full bg-blue"></div>}
+                    </div>
                   </div>
-                </div>
-                <div className={`flex-1 rounded-xl border-2 p-5 transition-all ${shippingMethod === option.id ? "border-blue bg-blue/5" : "border-gray-2 bg-white"}`}>
-                  <div className="flex items-center gap-4">
-                    {option.logo ? (
-                      <div className="flex flex-col gap-3 w-full">
-                        <div className="flex items-start gap-4 flex-1">
-                          <div className={`min-w-[60px] sm:min-w-[80px] h-10 px-2 ${option.logoColor} rounded flex items-center justify-center font-black tracking-tighter italic text-sm sm:text-base shrink-0 uppercase`}>
-                            {option.logo}
-                          </div>
-                          <div className="flex-1 sm:border-l sm:border-gray-3 sm:pl-4">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex flex-col">
-                                <p className="font-bold text-dark leading-tight">{option.label}</p>
-                                {option.subLabel && (
-                                  <p className="text-xs font-bold text-blue leading-tight mt-0.5">
-                                    {option.subLabel}
-                                  </p>
-                                )}
+                  <div className={`flex-1 rounded-xl border-2 p-5 transition-all ${shippingMethod === option.id ? "border-blue bg-blue/5" : "border-gray-2 bg-white"}`}>
+                    <div className="flex items-center gap-4">
+                      {option.logo ? (
+                        <div className="flex flex-col gap-3 w-full">
+                          <div className="flex items-start gap-4 flex-1">
+                            <div className={`min-w-[72px] sm:min-w-[84px] h-10 px-2.5 ${option.logoColor} rounded flex items-center justify-center font-black tracking-tighter italic text-xs sm:text-sm shrink-0 uppercase whitespace-nowrap`}>
+                              {option.logo}
+                            </div>
+                            <div className="flex-1 sm:border-l sm:border-gray-3 sm:pl-4">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex flex-col">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <p className="font-bold text-dark leading-tight">{option.label}</p>
+                                    {rateSource === "rajaongkir" && option.source === "fallback" && (
+                                      <span className="px-1.5 py-0.5 rounded bg-orange/10 text-orange text-[9px] font-bold uppercase leading-none whitespace-nowrap">
+                                        Estimasi
+                                      </span>
+                                    )}
+                                  </div>
+                                  {option.subLabel && (
+                                    <p className="text-xs font-bold text-blue leading-tight mt-0.5">
+                                      {option.subLabel}
+                                    </p>
+                                  )}
+                                </div>
+                                <p className="font-bold text-dark text-lg sm:text-base leading-tight whitespace-nowrap">
+                                  Rp{option.price.toLocaleString("id-ID")}
+                                </p>
                               </div>
-                              <p className="font-bold text-dark text-lg sm:text-base leading-tight whitespace-nowrap">
-                                Rp{option.price.toLocaleString("id-ID")}
+                              <p className="text-[13px] text-dark-4 mt-1 leading-normal max-w-[220px] sm:max-w-none">
+                                {option.description}
                               </p>
                             </div>
-                            <p className="text-[13px] text-dark-4 mt-1 leading-normal max-w-[220px] sm:max-w-none">
+                          </div>
+
+                          {shippingMethod === option.id &&
+                            option.services &&
+                            option.services.length > 1 && (
+                              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-blue/10">
+                                {option.services.map((svc, svcIdx) => {
+                                  const isActiveSvc = option.service === svc.service;
+                                  return (
+                                    <button
+                                      key={`${option.id}-${svc.service}-${svcIdx}`}
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        handleSelectServiceTier(option, svc);
+                                      }}
+                                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${isActiveSvc
+                                          ? "bg-blue text-white border-blue"
+                                          : "bg-white text-dark-4 border-gray-3 hover:border-blue/40 hover:text-dark"
+                                        }`}
+                                    >
+                                      {svc.service} · Rp{svc.cost.toLocaleString("id-ID")} ({svc.etd})
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                        </div>
+                      ) : (
+                        <div className="flex items-start gap-4 w-full">
+                          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue/10 text-blue rounded flex items-center justify-center shrink-0">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+                            </svg>
+                          </div>
+                          <div className="flex-1 sm:border-l sm:border-gray-3 sm:pl-4">
+                            <div className="flex items-start justify-between">
+                              <p className="font-bold text-dark leading-tight">{option.label}</p>
+                              <p className="font-bold text-blue text-lg sm:text-base leading-tight">Gratis</p>
+                            </div>
+                            <p className="text-[13px] text-dark-4 mt-1 leading-normal max-w-[200px] sm:max-w-none">
                               {option.description}
                             </p>
                           </div>
                         </div>
-
-                        {shippingMethod === option.id &&
-                          option.services &&
-                          option.services.length > 1 && (
-                            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-blue/10">
-                              {option.services.map((svc) => {
-                                const isActiveSvc = option.service === svc.service;
-                                return (
-                                  <button
-                                    key={`${option.id}-${svc.service}`}
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      handleSelectServiceTier(option, svc);
-                                    }}
-                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
-                                      isActiveSvc
-                                        ? "bg-blue text-white border-blue"
-                                        : "bg-white text-dark-4 border-gray-3 hover:border-blue/40 hover:text-dark"
-                                    }`}
-                                  >
-                                    {svc.service} · Rp{svc.cost.toLocaleString("id-ID")} ({svc.etd})
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                      </div>
-                    ) : (
-                      <div className="flex items-start gap-4 w-full">
-                        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue/10 text-blue rounded flex items-center justify-center shrink-0">
-                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-                          </svg>
-                        </div>
-                        <div className="flex-1 sm:border-l sm:border-gray-3 sm:pl-4">
-                          <div className="flex items-start justify-between">
-                            <p className="font-bold text-dark leading-tight">{option.label}</p>
-                            <p className="font-bold text-blue text-lg sm:text-base leading-tight">Gratis</p>
-                          </div>
-                          <p className="text-[13px] text-dark-4 mt-1 leading-normal max-w-[200px] sm:max-w-none">
-                            {option.description}
-                          </p>
-                        </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
-                </div>
-              </label>
-            ))}
+                </label>
+              ))}
+            </div>
           </div>
         </div>
       </div>

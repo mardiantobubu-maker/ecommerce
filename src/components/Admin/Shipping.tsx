@@ -7,7 +7,9 @@ import { translateError } from "@/lib/error-translator";
 import {
   COURIER_OPTIONS,
   CourierTrackingResult,
+  getCourierBadgeClasses,
   getCourierTrackingUrl,
+  normalizeCourierCode,
   validateTrackingNumberFormat,
 } from "@/lib/courier-tracking";
 import { compressImageToWebP } from "@/utils/imageCompression";
@@ -246,13 +248,7 @@ const AdminShipping = () => {
                       Tentukan Saat Pelunasan
                     </span>
                   ) : (
-                    <span className={`inline-flex items-center px-3 py-1 rounded-md text-[10px] font-black uppercase border ${
-                      order.shipping_method?.toLowerCase().includes('jne') ? 'bg-blue/5 text-[#00529C] border-[#00529C]/30' :
-                      order.shipping_method?.toLowerCase().includes('jnt') || order.shipping_method?.toLowerCase().includes('j&t') ? 'bg-red/5 text-[#ED1C24] border-[#ED1C24]/30' :
-                      order.shipping_method?.toLowerCase().includes('sicepat') ? 'bg-orange/5 text-[#F15A24] border-[#F15A24]/30' :
-                      order.shipping_method?.toLowerCase().includes('anteraja') ? 'bg-pink/5 text-[#E91E63] border-[#E91E63]/30' :
-                      'bg-blue/5 text-blue-600 border-blue-500/20'
-                    }`}>
+                    <span className={`inline-flex items-center px-3 py-1 rounded-md text-[10px] font-black uppercase border ${getCourierBadgeClasses(order.shipping_method || order.courier)}`}>
                       {order.shipping_method?.toUpperCase() || 'KIRIM'}
                     </span>
                   )}
@@ -387,6 +383,10 @@ const AdminShipping = () => {
                         {COURIER_OPTIONS.map((c) => (
                           <option key={c} value={c}>{c}</option>
                         ))}
+                        {courierValue &&
+                          !COURIER_OPTIONS.some((c) => c === courierValue) && (
+                            <option value={courierValue}>{courierValue}</option>
+                          )}
                       </select>
                       <input
                         type="text"
@@ -527,12 +527,16 @@ const AdminShipping = () => {
                         onClick={() => {
                           setEditingResi(order.id);
                           setResiValue(order.tracking_number || "");
+                          const rawCourier = String(order.courier || order.shipping_method || "");
+                          const normalizedOrderCourier = normalizeCourierCode(rawCourier);
+                          const matchedOption = COURIER_OPTIONS.find(
+                            (c) => normalizeCourierCode(c) === normalizedOrderCourier
+                          );
                           setCourierValue(
-                            COURIER_OPTIONS.find((c) =>
-                              String(order.courier || "")
-                                .toLowerCase()
-                                .includes(c.toLowerCase())
-                            ) || "JNE"
+                            matchedOption ||
+                              (normalizedOrderCourier === "sicepat"
+                                ? "SiCepat"
+                                : "JNE")
                           );
                           setPreviewTracking(null);
                         }}

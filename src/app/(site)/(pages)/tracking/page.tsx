@@ -1057,7 +1057,7 @@ const TrackingContent = () => {
                                 onChange={(e) =>
                                   setReturnCourier(e.target.value)
                                 }
-                                placeholder="Nama kurir (contoh: JNE / J&T / SiCepat)"
+                                placeholder="Nama kurir (contoh: JNE / J&T / SPX Express)"
                                 className="w-full rounded-lg bg-gray-1 border border-gray-2 px-3 py-2 text-xs text-dark outline-none focus:border-blue"
                               />
                             </div>

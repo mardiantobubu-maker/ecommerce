@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { getBookingDpState } from "@/lib/booking-dp";
+import { getCourierBadgeClasses } from "@/lib/courier-tracking";
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -628,13 +629,7 @@ const AdminOrders = () => {
                             Tentukan Saat Pelunasan
                           </span>
                         ) : (
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black uppercase border ${
-                            o.shipping_method?.toLowerCase().includes('jne') ? 'bg-blue/5 text-[#00529C] border-[#00529C]/30' :
-                            o.shipping_method?.toLowerCase().includes('jnt') || o.shipping_method?.toLowerCase().includes('j&t') ? 'bg-red/5 text-[#ED1C24] border-[#ED1C24]/30' :
-                            o.shipping_method?.toLowerCase().includes('sicepat') ? 'bg-orange/5 text-[#F15A24] border-[#F15A24]/30' :
-                            o.shipping_method?.toLowerCase().includes('anteraja') ? 'bg-pink/5 text-[#E91E63] border-[#E91E63]/30' :
-                            'bg-blue/5 text-blue-600 border-blue-500/20'
-                          }`}>
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black uppercase border ${getCourierBadgeClasses(o.shipping_method || o.courier)}`}>
                             {o.shipping_method?.toUpperCase() || 'KIRIM'}
                           </span>
                         )}
