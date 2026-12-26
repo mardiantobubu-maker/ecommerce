@@ -137,26 +137,59 @@ const BookingDpSummary = ({ orderItem }: { orderItem: any }) => {
   if (!orderItem?.is_booking || !orderItem?.dp_amount) return null;
   const totalAmount = Number(orderItem.total_amount || 0);
   const dpAmount = Number(orderItem.dp_amount || 0);
+  const isPartialDp = orderItem.dp_option !== "lunas";
+  const normalizedStatus = String(orderItem?.status || "pending").toLowerCase();
+  const isDpSubmitted =
+    Boolean(orderItem?.payment_proof) ||
+    ["processing", "shipping", "shipped", "delivered", "completed"].includes(
+      normalizedStatus
+    );
+  const dpStatusText = !isPartialDp
+    ? isDpSubmitted
+      ? "Lunas"
+      : "Menunggu Bukti"
+    : !isDpSubmitted
+    ? "Menunggu Bukti DP"
+    : normalizedStatus === "pending" || normalizedStatus === "on-hold"
+    ? "Sudah DP (Verifikasi)"
+    : "Sudah DP";
 
   return (
     <div className="bg-blue/5 p-4 rounded-xl border border-blue/20 mt-3">
-      <p className="text-xs text-blue font-black uppercase tracking-widest mb-2 flex items-center gap-2">
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <p className="text-xs text-blue font-black uppercase tracking-widest flex items-center gap-2">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <line x1="2" y1="10" x2="22" y2="10" />
+          </svg>
+          Rincian Pembayaran DP
+        </p>
+        <span
+          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+            isDpSubmitted
+              ? "bg-green/10 text-green border-green/20"
+              : "bg-orange/10 text-orange border-orange/20"
+          }`}
         >
-          <rect x="2" y="5" width="20" height="14" rx="2" />
-          <line x1="2" y1="10" x2="22" y2="10" />
-        </svg>
-        Rincian Pembayaran DP
-      </p>
+          {isDpSubmitted ? "✓ " : ""}
+          {dpStatusText}
+        </span>
+      </div>
+      {orderItem?.booking_period && (
+        <p className="text-xs text-dark-4 mb-2">
+          Jadwal Pengiriman: <span className="font-semibold text-dark">{orderItem.booking_period}</span>
+        </p>
+      )}
       <div className="flex justify-between items-center mb-1">
         <span className="text-sm text-dark-4">
-          Nilai DP (
+          {isPartialDp && isDpSubmitted ? "DP Dibayar" : "Nilai DP"} (
           {orderItem.dp_option === "dp30"
             ? "30%"
             : orderItem.dp_option === "dp50"
@@ -168,7 +201,7 @@ const BookingDpSummary = ({ orderItem }: { orderItem: any }) => {
           {formatRupiah(dpAmount)}
         </span>
       </div>
-      {orderItem.dp_option !== "lunas" && (
+      {isPartialDp && (
         <div className="flex justify-between items-center pt-2 border-t border-blue/10">
           <span className="text-sm text-dark-4">Sisa Pelunasan:</span>
           <span className="text-sm font-bold text-dark">

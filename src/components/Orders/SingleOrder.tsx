@@ -14,7 +14,7 @@ import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 import { normalizeImageSrc } from "@/lib/image-url";
 
 export const ORDER_TABLE_GRID_CLASS =
-  "hidden md:grid md:grid-cols-[88px_90px_minmax(136px,1.05fr)_minmax(108px,1.35fr)_100px_44px] lg:grid-cols-[108px_118px_minmax(160px,1fr)_minmax(180px,1.4fr)_116px_60px] md:gap-2.5 lg:gap-4 items-center md:px-5 lg:px-7.5";
+  "hidden md:grid md:grid-cols-[88px_90px_minmax(136px,1.05fr)_minmax(108px,1.25fr)_126px_44px] lg:grid-cols-[108px_118px_minmax(160px,1fr)_minmax(170px,1.3fr)_148px_60px] md:gap-2.5 lg:gap-4 items-center md:px-5 lg:px-7.5";
 
 const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => {
   const searchParams = useSearchParams();
@@ -165,6 +165,33 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
     ? total
     : new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(total));
 
+  const isDpBooking =
+    Boolean(orderItem.is_booking) &&
+    orderItem.dp_option !== "lunas" &&
+    Number(orderItem.dp_amount || 0) > 0;
+  const dpAmountNum = Number(orderItem.dp_amount || 0);
+  const totalAmountNum = Number(orderItem.total_amount || 0);
+  const remainingDpAmount = Math.max(0, totalAmountNum - dpAmountNum);
+  const dpPercentLabel =
+    orderItem.dp_option === "dp30"
+      ? "30%"
+      : orderItem.dp_option === "dp50"
+      ? "50%"
+      : "";
+  const isDpPaid =
+    isDpBooking &&
+    (Boolean(orderItem.payment_proof) ||
+      ["processing", "shipping", "shipped", "delivered", "completed"].includes(
+        rawStatus
+      ));
+  const formatIdr = (val: number) =>
+    new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    }).format(val);
+  const dpBadgeLabel = `${isDpPaid ? "Sudah DP" : "DP"}${dpPercentLabel ? ` ${dpPercentLabel}` : ""}`;
+
   return (
     <>
       {/* Desktop & Tablet View Row */}
@@ -214,6 +241,18 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
           {orderItem.payment_method === 'bank' && !orderItem.payment_proof && (status === 'pending' || status === 'on-hold') && (
             <span className="block text-[10px] lg:text-[11px] text-red font-black mt-1.5 tracking-tight leading-tight">BUKTI BELUM DIUNGGAH</span>
           )}
+          {isDpBooking && (
+            <span
+              className={`inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] lg:text-[11px] font-bold border whitespace-nowrap ${
+                isDpPaid
+                  ? "bg-blue/10 text-blue border-blue/20"
+                  : "bg-orange/10 text-orange border-orange/20"
+              }`}
+            >
+              {isDpPaid ? "✓ " : ""}
+              {dpBadgeLabel}
+            </span>
+          )}
           {(status === 'canceled' || status === 'cancelled') && orderItem.cancellation_note && (
             <div className="mt-2 p-2 bg-red/5 rounded border border-red/10 w-full">
               <p className="text-[10px] font-bold text-red uppercase tracking-tight leading-snug">Alasan: {orderItem.cancellation_note}</p>
@@ -247,6 +286,16 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
 
         <div className="min-w-0">
           <p className="text-sm font-bold text-dark whitespace-nowrap">{formattedTotal}</p>
+          {isDpBooking && (
+            <div className="mt-1 bg-blue/5 border border-blue/15 rounded-md px-2 py-1 text-[10px] lg:text-[11px] leading-tight">
+              <p className="font-bold text-blue whitespace-nowrap">
+                DP: {formatIdr(dpAmountNum)}
+              </p>
+              <p className="text-dark-4 font-medium whitespace-nowrap">
+                Sisa: {formatIdr(remainingDpAmount)}
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="min-w-0 flex justify-end items-center">
@@ -302,6 +351,18 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
                           status === "on-hold" ? "Ditahan" :
                             status === "canceled" || status === "cancelled" ? "Batal" : status}
               </span>
+              {isDpBooking && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${
+                    isDpPaid
+                      ? "bg-blue/10 text-blue border-blue/20"
+                      : "bg-orange/10 text-orange border-orange/20"
+                  }`}
+                >
+                  {isDpPaid ? "✓ " : ""}
+                  {dpBadgeLabel}
+                </span>
+              )}
               {!isReturned && (rawStatus === 'shipped' || rawStatus === 'shipping') && orderItem.payment_method === 'cash' && (
                 <span className="inline-flex items-center gap-1.5 mt-1 bg-orange text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -372,6 +433,43 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
                 </p>
               </div>
             </div>
+
+            {isDpBooking && (
+              <div className="bg-blue/5 border border-blue/20 rounded-xl p-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-black text-blue uppercase tracking-wider">
+                    Pre-Order · {isDpPaid ? "Sudah DP" : "Menunggu DP"}
+                    {dpPercentLabel ? ` (${dpPercentLabel})` : ""}
+                  </span>
+                  {isDpPaid && (
+                    <span className="text-[10px] font-bold text-green bg-green/10 px-2 py-0.5 rounded-full">
+                      {rawStatus === "pending" || rawStatus === "on-hold"
+                        ? "Bukti Terkirim"
+                        : "Terverifikasi"}
+                    </span>
+                  )}
+                </div>
+                {orderItem.booking_period && (
+                  <p className="text-[11px] text-dark-4 font-medium">
+                    Jadwal: {orderItem.booking_period}
+                  </p>
+                )}
+                <div className="flex items-center justify-between text-xs pt-1 border-t border-blue/10">
+                  <span className="text-dark-4">
+                    {isDpPaid ? "DP Dibayar" : "Nilai DP"}
+                  </span>
+                  <span className="font-bold text-blue">
+                    {formatIdr(dpAmountNum)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-dark-4">Sisa Pelunasan</span>
+                  <span className="font-bold text-dark">
+                    {formatIdr(remainingDpAmount)}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {rawStatus !== "processing" && rawStatus !== "shipped" && rawStatus !== "shipping" && (
               <div
