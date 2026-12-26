@@ -79,7 +79,7 @@ const TrackingContent = () => {
   const [returnTrackingNumber, setReturnTrackingNumber] = useState("");
   const [returnReceiptFile, setReturnReceiptFile] = useState<Blob | null>(null);
   const [isSubmittingReturnShipping, setIsSubmittingReturnShipping] = useState(false);
-  const [isReturnShippingModalOpen, setIsReturnShippingModalOpen] = useState(false);
+  const [isEditingReturnShipping, setIsEditingReturnShipping] = useState(false);
   const [returnLiveTracking, setReturnLiveTracking] =
     useState<CourierTrackingResult | null>(null);
   const [loadingReturnTracking, setLoadingReturnTracking] = useState(false);
@@ -137,19 +137,7 @@ const TrackingContent = () => {
     }
   };
 
-  useLockBodyScroll(isReturnModalOpen || isReturnShippingModalOpen || isRatingOpen);
-
-  useEffect(() => {
-    if (!isReturnShippingModalOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isSubmittingReturnShipping) {
-        setIsReturnShippingModalOpen(false);
-        setReturnReceiptFile(null);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isReturnShippingModalOpen, isSubmittingReturnShipping]);
+  useLockBodyScroll(isReturnModalOpen || isRatingOpen);
 
   useEffect(() => {
     let isMounted = true;
@@ -355,7 +343,7 @@ const TrackingContent = () => {
         result.returnRequest?.return_tracking_number || ""
       );
       setReturnReceiptFile(null);
-      setIsReturnShippingModalOpen(false);
+      setIsEditingReturnShipping(false);
       toast.success("Nomor resi & foto bukti pengembalian berhasil dikirim!");
     } catch (err: any) {
       toast.error(err?.message || "Gagal mengirim nomor resi pengembalian");
@@ -881,7 +869,8 @@ const TrackingContent = () => {
                             <span className="text-[11px] font-black uppercase tracking-wider text-dark">
                               Resi Pengiriman Pengembalian
                             </span>
-                            {returnRequest.status === "approved" && (
+                            {returnRequest.status === "approved" &&
+                              !isEditingReturnShipping && (
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -891,8 +880,7 @@ const TrackingContent = () => {
                                     setReturnTrackingNumber(
                                       returnRequest.return_tracking_number || ""
                                     );
-                                    setReturnReceiptFile(null);
-                                    setIsReturnShippingModalOpen(true);
+                                    setIsEditingReturnShipping(true);
                                   }}
                                   className="text-[11px] font-bold text-blue hover:underline"
                                 >
@@ -1030,29 +1018,108 @@ const TrackingContent = () => {
                       )}
 
                       {returnRequest.status === "approved" &&
-                        !returnRequest.return_tracking_number &&
-                        !returnRequest.return_receipt_url && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReturnCourier(
-                                returnRequest.return_courier || ""
-                              );
-                              setReturnTrackingNumber(
-                                returnRequest.return_tracking_number || ""
-                              );
-                              setReturnReceiptFile(null);
-                              setIsReturnShippingModalOpen(true);
-                            }}
-                            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-blue text-white text-xs font-black hover:bg-blue-dark transition-all shadow-lg shadow-blue/20 mt-1"
+                        ((!returnRequest.return_tracking_number &&
+                          !returnRequest.return_receipt_url) ||
+                          isEditingReturnShipping) && (
+                          <form
+                            onSubmit={handleReturnShippingSubmit}
+                            className="rounded-xl bg-white border border-blue/20 p-3.5 space-y-3 mt-1"
                           >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                              <polyline points="17 8 12 3 7 8" />
-                              <line x1="12" y1="3" x2="12" y2="15" />
-                            </svg>
-                            Upload Nomor Resi Pengembalian
-                          </button>
+                            <p className="text-xs font-black uppercase tracking-wider text-dark">
+                              {returnRequest.return_tracking_number
+                                ? "Perbarui Resi Pengembalian"
+                                : "Upload Nomor Resi Pengembalian Barang"}
+                            </p>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-dark-4 mb-1.5">
+                                Kurir Pengiriman (Opsional)
+                              </label>
+                              <div className="flex flex-wrap gap-1.5 mb-2">
+                                {COURIER_OPTIONS.map((kurir) => (
+                                  <button
+                                    key={kurir}
+                                    type="button"
+                                    onClick={() => setReturnCourier(kurir)}
+                                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                                      returnCourier === kurir
+                                        ? "bg-blue text-white border-blue"
+                                        : "bg-gray-1 text-dark-4 border-gray-2 hover:border-blue/40"
+                                    }`}
+                                  >
+                                    {kurir}
+                                  </button>
+                                ))}
+                              </div>
+                              <input
+                                type="text"
+                                value={returnCourier}
+                                onChange={(e) =>
+                                  setReturnCourier(e.target.value)
+                                }
+                                placeholder="Nama kurir (contoh: JNE / J&T / SPX Express)"
+                                className="w-full rounded-lg bg-gray-1 border border-gray-2 px-3 py-2 text-xs text-dark outline-none focus:border-blue"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-dark-4 mb-1.5">
+                                Nomor Resi Pengembalian
+                              </label>
+                              <input
+                                type="text"
+                                value={returnTrackingNumber}
+                                onChange={(e) =>
+                                  setReturnTrackingNumber(e.target.value)
+                                }
+                                autoComplete="off"
+                                spellCheck={false}
+                                placeholder="Masukkan nomor resi pengiriman..."
+                                className="w-full rounded-lg bg-gray-1 border border-gray-2 px-3 py-2 text-xs font-semibold text-dark outline-none focus:border-blue"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-dark-4 mb-1.5">
+                                Foto Bukti Resi
+                              </label>
+                              <CameraProofCapture
+                                compact
+                                variant="upload"
+                                onCapture={setReturnReceiptFile}
+                                idleButtonText="Foto Resi Pakai Kamera"
+                                helperText="Ketuk untuk membuka kamera dan memotret struk resi"
+                                previewAlt="Preview Foto Kamera Resi"
+                                permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti resi pengiriman."
+                              />
+                            </div>
+
+                            <div className="flex items-center gap-2 pt-1">
+                              {isEditingReturnShipping && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setIsEditingReturnShipping(false)
+                                  }
+                                  disabled={isSubmittingReturnShipping}
+                                  className="px-3.5 py-2.5 rounded-lg bg-gray-1 text-dark-4 text-xs font-bold hover:bg-gray-2 transition-colors"
+                                >
+                                  Batal
+                                </button>
+                              )}
+                              <button
+                                type="submit"
+                                disabled={isSubmittingReturnShipping}
+                                className="flex-1 py-2.5 px-4 rounded-lg bg-blue text-white text-xs font-black hover:bg-blue-dark transition-all disabled:opacity-50"
+                              >
+                                {isSubmittingReturnShipping
+                                  ? "Mengirim Resi..."
+                                  : isEditingReturnShipping
+                                  ? "Simpan Perubahan Resi"
+                                  : "Kirim Nomor Resi Pengembalian"}
+                              </button>
+                            </div>
+                          </form>
                         )}
                     </div>
                   ) : (
@@ -1221,142 +1288,6 @@ const TrackingContent = () => {
                   {isSubmittingReturn
                     ? "Mengirim Komplain..."
                     : "Kirim Pengajuan Pengembalian"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Return Shipping Receipt Modal */}
-      {isReturnShippingModalOpen && returnRequest?.status === "approved" && (
-        <div
-          className="fixed inset-0 z-[100000] flex items-center justify-center bg-dark/60 backdrop-blur-sm p-3 sm:p-4 overscroll-contain"
-          onClick={() => {
-            if (!isSubmittingReturnShipping) {
-              setIsReturnShippingModalOpen(false);
-              setReturnReceiptFile(null);
-            }
-          }}
-        >
-          <div
-            className="bg-white rounded-[24px] w-full max-w-[480px] max-h-[90dvh] overflow-hidden shadow-2xl flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <form
-              onSubmit={handleReturnShippingSubmit}
-              className="flex flex-col max-h-[90dvh]"
-            >
-              <div className="flex items-start justify-between gap-3 px-5 py-4 sm:px-6 border-b border-gray-2 shrink-0 bg-white">
-                <div>
-                  <h3 className="text-lg sm:text-xl font-black text-dark">
-                    {returnRequest.return_tracking_number ||
-                    returnRequest.return_receipt_url
-                      ? "Perbarui Resi Pengembalian"
-                      : "Upload Nomor Resi Pengembalian"}
-                  </h3>
-                  <p className="text-xs text-dark-4 mt-0.5">
-                    Pesanan #{order.id.slice(-8).toUpperCase()}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsReturnShippingModalOpen(false);
-                    setReturnReceiptFile(null);
-                  }}
-                  disabled={isSubmittingReturnShipping}
-                  aria-label="Tutup modal"
-                  className="w-8 h-8 rounded-full bg-gray-1 text-dark-4 hover:text-dark flex items-center justify-center font-bold shrink-0 disabled:opacity-50"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 space-y-5">
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-dark-4 mb-2">
-                    Kurir Pengiriman (Opsional)
-                  </label>
-                  <div className="flex flex-wrap gap-2 mb-2.5">
-                    {COURIER_OPTIONS.map((kurir) => (
-                      <button
-                        key={kurir}
-                        type="button"
-                        onClick={() => setReturnCourier(kurir)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
-                          returnCourier === kurir
-                            ? "bg-blue text-white border-blue"
-                            : "bg-gray-1 text-dark-4 border-gray-2 hover:border-blue/40"
-                        }`}
-                      >
-                        {kurir}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    type="text"
-                    value={returnCourier}
-                    onChange={(e) => setReturnCourier(e.target.value)}
-                    placeholder="Nama kurir (contoh: JNE / J&T / SPX Express)"
-                    className="w-full rounded-xl bg-gray-1 border border-gray-2 px-3.5 py-2.5 text-sm outline-none focus:border-blue"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-dark-4 mb-2">
-                    Nomor Resi Pengembalian
-                  </label>
-                  <input
-                    type="text"
-                    value={returnTrackingNumber}
-                    onChange={(e) => setReturnTrackingNumber(e.target.value)}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="Masukkan nomor resi pengiriman..."
-                    className="w-full rounded-xl bg-gray-1 border border-gray-2 px-3.5 py-2.5 text-sm font-semibold text-dark outline-none focus:border-blue"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="block text-xs font-black uppercase tracking-wider text-dark-4">
-                    Foto Bukti Resi
-                  </label>
-                  <CameraProofCapture
-                    compact
-                    variant="upload"
-                    onCapture={setReturnReceiptFile}
-                    idleButtonText="Foto Resi Pakai Kamera"
-                    helperText="Ketuk untuk membuka kamera dan memotret struk resi"
-                    previewAlt="Preview Foto Kamera Resi"
-                    permissionErrorText="Izin kamera ditolak. Aktifkan izin kamera di browser untuk mengambil foto bukti resi pengiriman."
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 px-5 py-4 sm:px-6 border-t border-gray-2 shrink-0 bg-white">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsReturnShippingModalOpen(false);
-                    setReturnReceiptFile(null);
-                  }}
-                  disabled={isSubmittingReturnShipping}
-                  className="px-5 py-3 rounded-xl bg-gray-1 text-dark-4 font-bold text-sm hover:bg-gray-2 transition-all disabled:opacity-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingReturnShipping}
-                  className="flex-1 py-3 px-5 rounded-xl bg-blue text-white font-black text-sm hover:bg-blue-dark transition-all shadow-lg shadow-blue/20 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isSubmittingReturnShipping
-                    ? "Mengirim Resi..."
-                    : returnRequest.return_tracking_number ||
-                      returnRequest.return_receipt_url
-                    ? "Simpan Perubahan Resi"
-                    : "Kirim Nomor Resi Pengembalian"}
                 </button>
               </div>
             </form>
