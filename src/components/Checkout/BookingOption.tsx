@@ -12,18 +12,18 @@ interface BookingPeriodOption {
 /** Generate the next 3 upcoming academic delivery periods relative to `now`. */
 function getUpcomingBookingPeriods(now = new Date()): BookingPeriodOption[] {
   const year = now.getFullYear();
-  const month = now.getMonth(); // 0 = Jan, 6 = Jul
+  const month = now.getMonth(); // 0 = Jan, 4 = Mei
 
-  // Start from the next upcoming milestone (July of current year, or January of next year)
-  let nextYear = month < 6 ? year : year + 1;
-  let nextIsNewAcademicYear = month < 6;
+  // Start from the next upcoming milestone (May of current year, or January of next year)
+  let nextYear = month < 4 ? year : year + 1;
+  let nextIsNewAcademicYear = month < 4;
 
   const periods: BookingPeriodOption[] = [];
   for (let i = 0; i < 3; i++) {
     if (nextIsNewAcademicYear) {
       periods.push({
-        id: `jul-${nextYear}`,
-        label: `Tahun Ajaran Baru (Estimasi Juli ${nextYear})`,
+        id: `may-${nextYear}`,
+        label: `Tahun Ajaran Baru (Estimasi Mei ${nextYear})`,
       });
       nextYear += 1;
       nextIsNewAcademicYear = false;
