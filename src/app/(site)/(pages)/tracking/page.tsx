@@ -1356,7 +1356,7 @@ const TrackingContent = () => {
                     : returnRequest.return_tracking_number ||
                       returnRequest.return_receipt_url
                     ? "Simpan Perubahan Resi"
-                    : "Kirim Nomor Resi Pengembalian"}
+                    : "Kirim Nomor Resi"}
                 </button>
               </div>
             </form>
