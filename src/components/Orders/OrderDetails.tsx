@@ -5,7 +5,11 @@ import BankTransferInfo from "../Common/BankTransferInfo";
 import StorePickupAddress from "../Common/StorePickupAddress";
 import { formatKodiSummary, formatRupiah } from "@/utils/kodiPricing";
 import { isCodOrder } from "@/lib/store-location";
-import { DP_FORFEITED_NOTICE, getBookingDpState } from "@/lib/booking-dp";
+import {
+  DP_FORFEITED_NOTICE,
+  getBookingDpState,
+  stripSettlementMarker,
+} from "@/lib/booking-dp";
 
 const STATUS_META_MAP: Record<
   string,
@@ -526,12 +530,14 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
             </div>
           )}
 
-          {orderItem?.notes && (
+          {stripSettlementMarker(orderItem?.notes) && (
             <div className="pt-2 border-t border-gray-2">
               <p className="text-xs font-semibold text-dark-4 mb-1">
                 Catatan Pesanan
               </p>
-              <p className="text-xs text-dark-3 italic">{orderItem.notes}</p>
+              <p className="text-xs text-dark-3 italic">
+                {stripSettlementMarker(orderItem.notes)}
+              </p>
             </div>
           )}
         </div>

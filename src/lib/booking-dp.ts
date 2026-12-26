@@ -6,6 +6,7 @@ export interface BookingDpOrderLike {
   booking_period?: string | null;
   status?: string | null;
   payment_proof?: string | null;
+  notes?: string | null;
 }
 
 export interface BookingDpState {
@@ -15,12 +16,38 @@ export interface BookingDpState {
   remainingAmount: number;
   dpPercentLabel: string;
   isDpPaid: boolean;
+  settlementProofUrl: string | null;
   dueDate: Date | null;
   dueDateLong: string;
   dueDateShort: string;
   daysLeft: number | null;
   isNearDue: boolean;
   isForfeited: boolean;
+}
+
+const SETTLEMENT_MARKER_REGEX = /\[PELUNASAN:(https?:\/\/[^\]\s]+)\]/i;
+
+/** Extracts the uploaded remaining-balance (pelunasan) proof URL stored in `orders.notes`. */
+export function extractSettlementProofUrl(notes?: string | null): string | null {
+  if (!notes) return null;
+  const match = String(notes).match(SETTLEMENT_MARKER_REGEX);
+  return match?.[1] || null;
+}
+
+/** Removes the internal `[PELUNASAN:...]` marker from user-visible order notes. */
+export function stripSettlementMarker(notes?: string | null): string {
+  if (!notes) return "";
+  return String(notes).replace(SETTLEMENT_MARKER_REGEX, "").trim();
+}
+
+/** Saves or replaces the `[PELUNASAN:url]` marker inside `orders.notes` while preserving existing notes. */
+export function appendSettlementProofToNotes(
+  notes: string | null | undefined,
+  proofUrl: string
+): string {
+  const cleaned = stripSettlementMarker(notes);
+  const marker = `[PELUNASAN:${proofUrl}]`;
+  return cleaned ? `${cleaned}\n${marker}` : marker;
 }
 
 const ID_MONTH_MAP: Record<string, number> = {
@@ -130,8 +157,11 @@ export function getBookingDpState(
     daysLeft = Math.ceil((dueDate.getTime() - now.getTime()) / 86_400_000);
   }
 
+  const settlementProofUrl = extractSettlementProofUrl(order?.notes);
+
   const isUnsettledActive =
     isPartialDp &&
+    !settlementProofUrl &&
     !SETTLED_OR_SHIPPED_STATUSES.has(normalizedStatus) &&
     ACTIVE_UNPAID_BALANCE_STATUSES.has(normalizedStatus);
 
@@ -150,6 +180,7 @@ export function getBookingDpState(
     remainingAmount: Math.max(0, totalAmount - dpAmount),
     dpPercentLabel,
     isDpPaid,
+    settlementProofUrl,
     dueDate,
     dueDateLong,
     dueDateShort,

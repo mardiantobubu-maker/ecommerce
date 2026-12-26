@@ -11,6 +11,7 @@ import {
   validateTrackingNumberFormat,
 } from "@/lib/courier-tracking";
 import { compressImageToWebP } from "@/utils/imageCompression";
+import { getBookingDpState } from "@/lib/booking-dp";
 
 const AdminShipping = () => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -186,7 +187,10 @@ const AdminShipping = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-6">
-        {orders.map((order) => (
+        {orders.map((order) => {
+          const dpState = getBookingDpState(order);
+          const isUnsettledDp = dpState.isPartialDp && !dpState.settlementProofUrl;
+          return (
           <div key={order.id} className="bg-white border border-gray-3 rounded-xl p-6 shadow-sm">
             <div className="flex flex-col md:flex-row justify-between gap-4 mb-6 pb-6 border-b border-gray-2">
               <div>
@@ -361,6 +365,15 @@ const AdminShipping = () => {
                       </svg>
                     </div>
                     <p className="text-xs font-bold text-dark-4 uppercase tracking-wide">Pesanan akan diambil langsung di toko.</p>
+                  </div>
+                ) : isUnsettledDp ? (
+                  <div className="bg-orange/5 p-4 rounded-lg border border-orange/20 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-orange/10 text-orange flex items-center justify-center shrink-0 font-black">
+                      !
+                    </div>
+                    <p className="text-xs font-bold text-orange leading-relaxed">
+                      Menunggu pelunasan sisa pembayaran DP sebelum pesanan dapat dikirim.
+                    </p>
                   </div>
                 ) : editingResi === order.id ? (
                   <div className="space-y-3 animate-in fade-in duration-300">
@@ -654,7 +667,8 @@ const AdminShipping = () => {
               </div>
             </div>
           </div>
-        ))}
+        );
+        })}
 
         {orders.length === 0 && !loading && (
           <div className="py-20 text-center bg-gray-1 rounded-xl border border-dashed border-gray-4">

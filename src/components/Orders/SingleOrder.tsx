@@ -12,10 +12,13 @@ import { addItemToCart } from "@/redux/features/cart-slice";
 import { useCartSync } from "@/hooks/useCartSync";
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 import { normalizeImageSrc } from "@/lib/image-url";
-import { getBookingDpState } from "@/lib/booking-dp";
+import {
+  appendSettlementProofToNotes,
+  getBookingDpState,
+} from "@/lib/booking-dp";
 
 export const ORDER_TABLE_GRID_CLASS =
-  "hidden md:grid md:grid-cols-[88px_90px_minmax(136px,1.05fr)_minmax(108px,1.25fr)_126px_44px] lg:grid-cols-[108px_118px_minmax(160px,1fr)_minmax(170px,1.3fr)_148px_60px] md:gap-2.5 lg:gap-4 items-center md:px-5 lg:px-7.5";
+  "hidden md:grid md:grid-cols-[84px_86px_minmax(132px,1.05fr)_minmax(100px,1.15fr)_122px_96px] lg:grid-cols-[104px_110px_minmax(160px,1fr)_minmax(150px,1.2fr)_144px_120px] md:gap-2.5 lg:gap-4 items-center md:px-5 lg:px-7.5";
 
 const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => {
   const searchParams = useSearchParams();
@@ -26,8 +29,14 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
 
   const [showDetails, setShowDetails] = useState(orderIdFromUrl === orderItem.id);
   const [showEdit, setShowEdit] = useState(false);
+  const [showSettlement, setShowSettlement] = useState(false);
+  const [localNotes, setLocalNotes] = useState<string>(orderItem.notes || "");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    setLocalNotes(orderItem.notes || "");
+  }, [orderItem.notes]);
 
   useEffect(() => {
     if (orderIdFromUrl === orderItem.id) {
@@ -46,6 +55,7 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
   const toggleModal = (status: boolean) => {
     setShowDetails(status);
     setShowEdit(status);
+    setShowSettlement(status);
   };
 
   const handleDelete = () => {
@@ -166,13 +176,15 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
     ? total
     : new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(total));
 
-  const dpState = getBookingDpState(orderItem);
+  const effectiveOrderItem = { ...orderItem, notes: localNotes };
+  const dpState = getBookingDpState(effectiveOrderItem);
   const {
     isDpBooking,
     dpAmount: dpAmountNum,
     remainingAmount: remainingDpAmount,
     dpPercentLabel,
     isDpPaid,
+    settlementProofUrl,
     dueDateLong,
     dueDateShort,
     daysLeft,
@@ -185,6 +197,11 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
       currency: "IDR",
       maximumFractionDigits: 0,
     }).format(val);
+  const canPayRemaining =
+    isDpBooking &&
+    isDpPaid &&
+    !isForfeited &&
+    ["pending", "on-hold", "processing"].includes(rawStatus);
   const showDpWarning =
     isDpBooking &&
     (isForfeited || ["pending", "on-hold", "processing"].includes(rawStatus));
@@ -260,17 +277,22 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
                 {isForfeited ? "⚠ " : isDpPaid ? "✓ " : ""}
                 {dpBadgeLabel}
               </span>
-              {dueDateShort && (
+              {dueDateShort && !settlementProofUrl && (
                 <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] lg:text-[11px] font-semibold whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] lg:text-[11px] font-bold border whitespace-nowrap ${
                     isForfeited
-                      ? "bg-red/10 text-red"
+                      ? "bg-red/10 text-red border-red/20"
                       : isNearDue
-                      ? "bg-orange/10 text-orange"
-                      : "bg-gray-2 text-dark-4"
+                      ? "bg-orange/10 text-orange border-orange/20"
+                      : "bg-blue/10 text-blue border-blue/20"
                   }`}
                 >
                   {isForfeited ? "Lewat Jatuh Tempo" : `Tempo: ${dueDateShort}`}
+                </span>
+              )}
+              {settlementProofUrl && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] lg:text-[11px] font-bold border bg-green/10 text-green border-green/20 whitespace-nowrap">
+                  ✓ Bukti Pelunasan
                 </span>
               )}
             </div>
@@ -328,7 +350,20 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
           )}
         </div>
 
-        <div className="min-w-0 flex justify-end items-center">
+        <div className="min-w-0 flex justify-end items-center gap-1.5">
+          {canPayRemaining && (
+            <button
+              type="button"
+              onClick={() => setShowSettlement(true)}
+              className={`px-2.5 lg:px-3 py-1.5 rounded-lg text-[10px] lg:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+                settlementProofUrl
+                  ? "bg-blue/10 text-blue hover:bg-blue hover:text-white"
+                  : "bg-blue text-white hover:bg-blue-dark shadow-sm"
+              }`}
+            >
+              {settlementProofUrl ? "Lihat Pelunasan" : "Bayar Sisa"}
+            </button>
+          )}
           {status !== "processing" && (
             <OrderActions
               toggleDetails={toggleDetails}
@@ -345,12 +380,21 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
           <div className="px-5 lg:px-7.5 pb-4">
             <div
               className={`rounded-lg px-3.5 py-2 text-[11px] lg:text-xs leading-relaxed border ${
-                isForfeited
+                settlementProofUrl
+                  ? "bg-green/5 border-green/20 text-green"
+                  : isForfeited
                   ? "bg-red/5 border-red/20 text-red"
                   : "bg-orange/5 border-orange/20 text-dark-3"
               }`}
             >
-              {isForfeited ? (
+              {settlementProofUrl ? (
+                <>
+                  <strong className="font-bold">✓ Pelunasan Terkirim:</strong>{" "}
+                  Bukti pelunasan sisa pembayaran sebesar{" "}
+                  <strong>{formatIdr(remainingDpAmount)}</strong> telah kami
+                  terima dan sedang menunggu verifikasi admin.
+                </>
+              ) : isForfeited ? (
                 <>
                   <strong className="font-bold">⚠ DP Hangus:</strong> Batas waktu
                   pelunasan{dueDateLong ? ` (${dueDateLong})` : ""} telah
@@ -581,6 +625,22 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
               </div>
             )}
 
+            {canPayRemaining && (
+              <button
+                type="button"
+                onClick={() => setShowSettlement(true)}
+                className={`w-full text-sm font-bold px-4 py-2.5 rounded-lg transition-all text-center ${
+                  settlementProofUrl
+                    ? "bg-blue/10 text-blue hover:bg-blue hover:text-white"
+                    : "bg-blue text-white hover:bg-blue-dark shadow-sm"
+                }`}
+              >
+                {settlementProofUrl
+                  ? "Lihat Bukti Pelunasan"
+                  : `Bayar Sisa (${formatIdr(remainingDpAmount)})`}
+              </button>
+            )}
+
             {rawStatus !== "processing" && rawStatus !== "shipped" && rawStatus !== "shipping" && (
               <div
                 className={`grid gap-3 ${
@@ -627,9 +687,13 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
       <OrderModal
         showDetails={showDetails}
         showEdit={showEdit}
+        showSettlement={showSettlement}
         toggleModal={toggleModal}
+        onSettlementUploaded={(proofUrl: string) =>
+          setLocalNotes((prev) => appendSettlementProofToNotes(prev, proofUrl))
+        }
         order={{
-          ...orderItem,
+          ...effectiveOrderItem,
           orderId,
           createdAt: formattedDate,
           status,

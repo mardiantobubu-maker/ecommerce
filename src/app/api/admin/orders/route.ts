@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getBookingDpState } from "@/lib/booking-dp";
 
 export const dynamic = 'force-dynamic';
 
@@ -43,14 +44,26 @@ export async function PATCH(request: Request) {
       );
     }
 
-    // Get existing order data for notification context
+    // Get existing order data for notification context and DP validation
     const { data: orderData } = await supabaseAdmin
       .from('orders')
-      .select('user_id, status, courier, tracking_number')
+      .select('user_id, status, courier, tracking_number, is_booking, dp_option, dp_amount, total_amount, booking_period, notes')
       .eq('id', id)
       .single();
 
     const effectiveStatus = status || orderData?.status || 'shipping';
+    const dpState = getBookingDpState(orderData);
+    if (
+      effectiveStatus === 'shipping' &&
+      orderData?.status !== 'shipping' &&
+      dpState.isPartialDp &&
+      !dpState.settlementProofUrl
+    ) {
+      return NextResponse.json(
+        { error: "Pesanan Pre-Order DP belum melunasi sisa pembayaran, belum dapat dikirim." },
+        { status: 400 }
+      );
+    }
     const updateData: any = { status: effectiveStatus };
 
     if (effectiveStatus === 'canceled') {

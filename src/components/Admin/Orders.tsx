@@ -511,20 +511,48 @@ const AdminOrders = () => {
                   <button 
                     onClick={() => {
                       if (o.status === 'pending' || o.status === 'processing') {
+                        if (o.status === 'processing' && dpState.isPartialDp && !dpState.settlementProofUrl) {
+                          toast.error("Pelanggan belum melunasi sisa pembayaran DP.");
+                          return;
+                        }
                         const newStatus = o.status === 'pending' ? 'processing' : 'shipping';
                         updateStatus(o.id, newStatus);
                       }
                     }}
-                    disabled={o.status === 'shipping' || o.status === 'delivered' || o.status === 'canceled'}
+                    disabled={
+                      o.status === 'shipping' ||
+                      o.status === 'delivered' ||
+                      o.status === 'canceled' ||
+                      (o.status === 'processing' && dpState.isPartialDp && !dpState.settlementProofUrl)
+                    }
+                    title={
+                      o.status === 'processing' && dpState.isPartialDp && !dpState.settlementProofUrl
+                        ? "Pelanggan belum melunasi sisa pembayaran DP"
+                        : undefined
+                    }
                     className={`flex-1 py-1.5 rounded-lg transition-all font-black text-[9px] uppercase shadow-sm active:scale-95 border ${
                       o.status === 'pending' ? 'bg-white text-orange border-orange hover:bg-orange hover:text-white' :
-                      o.status === 'processing' ? 'bg-white text-blue border-blue hover:bg-blue hover:text-white' :
+                      o.status === 'processing'
+                        ? dpState.isPartialDp && !dpState.settlementProofUrl
+                          ? 'bg-gray-1 text-dark-4 border-gray-2 opacity-60 cursor-not-allowed'
+                          : 'bg-white text-blue border-blue hover:bg-blue hover:text-white'
+                        :
                       o.status === 'shipping' ? 'bg-green/10 text-green border-green/20 opacity-80 cursor-default' :
                       o.status === 'canceled' ? 'bg-red/10 text-red border-red/20' :
                       'bg-gray-1 text-dark-4 border-gray-2 opacity-60'
                     }`}
                   >
-                    {o.status === 'pending' ? 'Proses' : o.status === 'processing' ? 'Kirim' : o.status === 'shipping' ? 'Dikirim' : o.status === 'canceled' ? 'Batal' : 'Selesai'}
+                    {o.status === 'pending'
+                      ? 'Proses'
+                      : o.status === 'processing'
+                      ? dpState.isPartialDp && !dpState.settlementProofUrl
+                        ? 'Belum Lunas'
+                        : 'Kirim'
+                      : o.status === 'shipping'
+                      ? 'Dikirim'
+                      : o.status === 'canceled'
+                      ? 'Batal'
+                      : 'Selesai'}
                   </button>
                 </div>
               </div>
@@ -698,6 +726,16 @@ const AdminOrders = () => {
                             {o.payment_method === 'invoice' ? 'Lihat MOU' : 'Lihat Bukti'}
                           </a>
                         )}
+                        {dpState.settlementProofUrl && (
+                          <a
+                            href={dpState.settlementProofUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[12px] font-black text-blue underline uppercase"
+                          >
+                            Lihat Bukti Pelunasan
+                          </a>
+                        )}
                       </div>
                     </div>
                   </td>
@@ -733,10 +771,14 @@ const AdminOrders = () => {
                         </button>
                       
                       <select
-                        className="text-[9px] font-black uppercase border border-gray-3 p-1.5 rounded-lg outline-none bg-white focus:border-blue transition-colors cursor-pointer w-[100px]"
+                        className="text-[9px] font-black uppercase border border-gray-3 p-1.5 rounded-lg outline-none bg-white focus:border-blue transition-colors cursor-pointer w-[110px]"
                         value={o.status}
                         onChange={(e) => {
                           const newStatus = e.target.value;
+                          if (newStatus === 'shipping' && dpState.isPartialDp && !dpState.settlementProofUrl) {
+                            toast.error("Pelanggan belum melunasi sisa pembayaran DP.");
+                            return;
+                          }
                           if (newStatus === 'canceled') {
                             setCancelingOrderId(o.id);
                             setIsCancelModalOpen(true);
@@ -747,7 +789,12 @@ const AdminOrders = () => {
                       >
                         <option value="pending">Belum Bayar</option>
                         <option value="processing">Diproses</option>
-                        <option value="shipping">Dikirim</option>
+                        <option
+                          value="shipping"
+                          disabled={dpState.isPartialDp && !dpState.settlementProofUrl}
+                        >
+                          Dikirim{dpState.isPartialDp && !dpState.settlementProofUrl ? " (Belum Lunas)" : ""}
+                        </option>
                         <option value="canceled">Batal</option>
                       </select>
                       
