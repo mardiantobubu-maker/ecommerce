@@ -58,9 +58,6 @@ const Shipping = ({
         const normalized = normalizeAddress(initialAddress);
         setAddress(normalized);
         onChangeRef.current?.(normalized);
-        if (normalized.streetAddress) {
-          setIsOpenRef.current(false);
-        }
         isInitialized.current = true;
         return;
       }

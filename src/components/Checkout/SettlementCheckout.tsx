@@ -641,8 +641,8 @@ const SettlementCheckout = ({ orderId }: SettlementCheckoutProps) => {
                 </div>
               </div>
 
-              {/* Active Shipping Address Preview */}
-              {shippingAddress?.streetAddress && !showShippingDropdown && (
+              {/* Shipping Address (single card: preview with "Ubah Alamat" or editable form) */}
+              {shippingAddress?.streetAddress && !showShippingDropdown ? (
                 <div className="bg-white shadow-1 rounded-[10px] mt-7.5 p-5 sm:px-8.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 border border-gray-2">
                   <div className="text-sm text-dark leading-relaxed">
                     <p className="text-[11px] font-black text-blue uppercase tracking-[0.15em] mb-1">
@@ -673,56 +673,15 @@ const SettlementCheckout = ({ orderId }: SettlementCheckoutProps) => {
                     Ubah Alamat
                   </button>
                 </div>
+              ) : (
+                <Shipping
+                  key={order.id}
+                  initialAddress={shippingAddress || order.shipping_address}
+                  onChange={(data) => setShippingAddress(data)}
+                  isOpen={true}
+                  setIsOpen={setShowShippingDropdown}
+                />
               )}
-
-              {/* Editable Shipping Address */}
-              <Shipping
-                key={order.id}
-                initialAddress={order.shipping_address}
-                onChange={(data) => setShippingAddress(data)}
-                isOpen={showShippingDropdown}
-                setIsOpen={setShowShippingDropdown}
-              />
-
-              {/* Order Notes */}
-              <div className="bg-white shadow-1 rounded-[10px] overflow-hidden mt-7.5">
-                <div className="py-5 px-4 sm:px-8.5 border-b border-gray-3 flex items-center gap-4">
-                  <div className="w-10 h-10 bg-blue/10 rounded-full flex items-center justify-center text-blue shrink-0 shadow-sm border border-blue/5">
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                    </svg>
-                  </div>
-                  <div className="flex flex-col text-left">
-                    <span className="text-[11px] font-black text-blue uppercase tracking-[0.15em] leading-none mb-1.5">
-                      Informasi Tambahan
-                    </span>
-                    <span className="font-medium text-[18px] sm:text-xl">
-                      Catatan Lainnya
-                    </span>
-                  </div>
-                </div>
-                <div className="p-4 sm:p-8.5">
-                  <textarea
-                    name="settlementNotes"
-                    id="settlementNotes"
-                    rows={3}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Catatan tentang pesanan atau pengiriman Anda."
-                    className="rounded-md border border-gray-3 bg-gray-1 placeholder:text-dark-5 w-full p-4 outline-none duration-200 focus:border-transparent focus:shadow-input focus:ring-2 focus:ring-blue/20"
-                  ></textarea>
-                </div>
-              </div>
             </div>
 
             {/* Checkout Right */}
@@ -815,6 +774,46 @@ const SettlementCheckout = ({ orderId }: SettlementCheckoutProps) => {
                         : formatRupiah(totalSettlementAmount)}
                     </span>
                   </div>
+                </div>
+              </div>
+
+              {/* Order Notes */}
+              <div className="bg-white shadow-1 rounded-[10px] overflow-hidden mt-7.5 border border-gray-2">
+                <div className="py-5 px-4 sm:px-8.5 border-b border-gray-3 flex items-center gap-4">
+                  <div className="w-10 h-10 bg-blue/10 rounded-full flex items-center justify-center text-blue shrink-0 shadow-sm border border-blue/5">
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                    </svg>
+                  </div>
+                  <div className="flex flex-col text-left">
+                    <span className="text-[11px] font-black text-blue uppercase tracking-[0.15em] leading-none mb-1.5">
+                      Informasi Tambahan
+                    </span>
+                    <span className="font-medium text-[18px] sm:text-xl">
+                      Catatan Lainnya
+                    </span>
+                  </div>
+                </div>
+                <div className="p-4 sm:p-8.5">
+                  <textarea
+                    name="settlementNotes"
+                    id="settlementNotes"
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Catatan tentang pesanan atau pengiriman Anda."
+                    className="rounded-md border border-gray-3 bg-gray-1 placeholder:text-dark-5 w-full p-4 outline-none duration-200 focus:border-transparent focus:shadow-input focus:ring-2 focus:ring-blue/20"
+                  ></textarea>
                 </div>
               </div>
 
