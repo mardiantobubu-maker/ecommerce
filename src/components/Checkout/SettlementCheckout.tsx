@@ -628,7 +628,7 @@ const SettlementCheckout = ({ orderId }: SettlementCheckoutProps) => {
                 </div>
 
                 {/* DP Policy Footer */}
-                <div className="px-4 sm:px-8.5 py-4 bg-orange/5 border-t border-orange/15">
+                <div className="px-4 sm:px-8.5 py-4 bg-orange/5">
                   <p className="text-xs font-bold text-orange mb-1">
                     ⚠ {DP_POLICY_TITLE}
                     {dpState.dueDateLong
