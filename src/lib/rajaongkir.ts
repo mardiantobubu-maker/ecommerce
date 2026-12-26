@@ -38,14 +38,10 @@ export interface ShippingServiceOption {
 export const DEFAULT_SHIPPING_COURIERS = [
   "jne",
   "jnt",
-  "ninja",
   "tiki",
   "pos",
   "anteraja",
-  "sap",
-  "lion",
   "wahana",
-  "first",
   "spx",
 ] as const;
 
@@ -159,12 +155,6 @@ const COURIER_META: Record<
     estimasi: "1-3 hari",
     defaultService: "EZ",
   },
-  ninja: {
-    name: "Ninja Xpress",
-    multiplier: 1.0,
-    estimasi: "2-4 hari",
-    defaultService: "REG",
-  },
   tiki: {
     name: "Citra Van Titipan Kilat (TIKI)",
     multiplier: 1.05,
@@ -183,29 +173,11 @@ const COURIER_META: Record<
     estimasi: "2-5 hari",
     defaultService: "REG",
   },
-  sap: {
-    name: "SAP Express",
-    multiplier: 1.0,
-    estimasi: "2-4 hari",
-    defaultService: "UDRREG",
-  },
-  lion: {
-    name: "Lion Parcel",
-    multiplier: 1.0,
-    estimasi: "2-5 hari",
-    defaultService: "REGPACK",
-  },
   wahana: {
     name: "Wahana",
     multiplier: 0.9,
     estimasi: "2-4 hari",
     defaultService: "Express",
-  },
-  first: {
-    name: "First Logistics",
-    multiplier: 1.0,
-    estimasi: "2-5 hari",
-    defaultService: "REG",
   },
   spx: {
     name: "SPX Express",
@@ -231,14 +203,10 @@ export function normalizeRajaOngkirCourierCode(courier?: string | null): string 
   if (raw.includes("j&t") || raw.includes("jnt") || raw.includes("jet")) {
     return "jnt";
   }
-  if (raw.includes("ninja")) return "ninja";
   if (raw.includes("tiki")) return "tiki";
   if (raw.includes("anteraja") || raw.includes("anter aja")) return "anteraja";
   if (raw.includes("sicepat")) return "sicepat";
-  if (raw.includes("satria antaran") || /\bsapx?\b/.test(raw)) return "sap";
-  if (raw.includes("lion")) return "lion";
   if (raw.includes("wahana")) return "wahana";
-  if (raw.includes("firstlogistic") || /\bfirst\b/.test(raw)) return "first";
   if (raw.includes("shopee") || /\bspx\b/.test(raw)) return "spx";
   if (raw.includes("kantorpos") || /\bpos\b/.test(raw)) return "pos";
   return raw.replace(/[^a-z0-9]/g, "");

@@ -1,33 +1,20 @@
 export const COURIER_OPTIONS = [
   "JNE",
   "J&T",
-  "Ninja Xpress",
   "TIKI",
   "Pos Indonesia",
   "AnterAja",
-  "SAP Express",
-  "Lion Parcel",
   "Wahana",
-  "First Logistics",
   "SPX Express",
 ] as const;
 
 const RAJAONGKIR_TRACKING_COURIERS = new Set([
   "jne",
   "sicepat",
-  "ide",
-  "sap",
   "jnt",
-  "ninja",
   "tiki",
-  "lion",
   "anteraja",
   "pos",
-  "ncs",
-  "rex",
-  "rpx",
-  "sentral",
-  "star",
   "wahana",
   "spx",
 ]);
@@ -35,14 +22,10 @@ const RAJAONGKIR_TRACKING_COURIERS = new Set([
 const COURIER_BADGE_CLASSES: Record<string, string> = {
   jne: "bg-[#00529C]/5 text-[#00529C] border-[#00529C]/30",
   jnt: "bg-[#ED1C24]/5 text-[#ED1C24] border-[#ED1C24]/30",
-  ninja: "bg-[#C2002F]/5 text-[#C2002F] border-[#C2002F]/30",
   tiki: "bg-[#0F4C81]/5 text-[#0F4C81] border-[#0F4C81]/30",
   pos: "bg-[#F26522]/5 text-[#F26522] border-[#F26522]/30",
   anteraja: "bg-[#E91E63]/5 text-[#E91E63] border-[#E91E63]/30",
-  sap: "bg-[#0284C7]/5 text-[#0284C7] border-[#0284C7]/30",
-  lion: "bg-[#B91C1C]/5 text-[#B91C1C] border-[#B91C1C]/30",
   wahana: "bg-[#0B5394]/5 text-[#0B5394] border-[#0B5394]/30",
-  first: "bg-[#00796B]/5 text-[#00796B] border-[#00796B]/30",
   spx: "bg-[#EE4D2D]/5 text-[#EE4D2D] border-[#EE4D2D]/30",
   sicepat: "bg-[#F15A24]/5 text-[#F15A24] border-[#F15A24]/30",
 };
@@ -165,14 +148,10 @@ export function normalizeCourierCode(courier?: string | null): string {
   if (raw.includes("j&t") || raw.includes("jnt") || raw.includes("jet")) {
     return "jnt";
   }
-  if (raw.includes("ninja")) return "ninja";
   if (raw.includes("tiki")) return "tiki";
   if (raw.includes("anteraja") || raw.includes("anter aja")) return "anteraja";
   if (raw.includes("sicepat")) return "sicepat";
-  if (raw.includes("satria antaran") || /\bsapx?\b/.test(raw)) return "sap";
-  if (raw.includes("lion")) return "lion";
   if (raw.includes("wahana")) return "wahana";
-  if (raw.includes("firstlogistic") || /\bfirst\b/.test(raw)) return "first";
   if (raw.includes("shopee") || /\bspx\b/.test(raw)) return "spx";
   if (raw.includes("kantorpos") || /\bpos\b/.test(raw)) return "pos";
   return raw.replace(/[^a-z0-9]/g, "");
@@ -195,22 +174,14 @@ export function getCourierTrackingUrl(
       return `https://www.jne.co.id/id/tracking/track/${encodedAwb}`;
     case "jnt":
       return `https://www.jet.co.id/track/${encodedAwb}`;
-    case "ninja":
-      return "https://www.ninjaxpress.co/id-id/tracking";
     case "tiki":
       return "https://tiki.id/id/track";
     case "pos":
       return `https://www.posindonesia.co.id/id/tracking/${encodedAwb}`;
     case "anteraja":
       return `https://anteraja.id/tracking?awb=${encodedAwb}`;
-    case "sap":
-      return "https://www.sapx.id/";
-    case "lion":
-      return "https://lionparcel.com/track/stt";
     case "wahana":
       return "https://www.wahana.com/";
-    case "first":
-      return "https://www.firstlogistics.co.id/";
     case "spx":
       return "https://spx.co.id/";
     case "sicepat":
