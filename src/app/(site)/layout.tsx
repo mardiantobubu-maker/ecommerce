@@ -31,10 +31,10 @@ const euclid = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(domain),
   title: {
-    default: "Seragam Sekolah & Grosir Sekolah SD SMP SMA - Harga Pabrik | Seragam Grosir",
+    default: "Seragam Sekolah SD SMP SMA - Harga Pabrik | Seragam Grosir",
     template: "%s | Seragam Grosir",
   },
-  description: "Pusat seragam sekolah & grosir sekolah SD, SMP, SMA tangan pertama langsung konveksi. Sedia seragam sekolah SD, SMP, SMA kualitas premium dengan harga kodian termurah.",
+  description: "Pusat grosir seragam sekolah SD, SMP, SMA langsung konveksi harga pabrik. Bahan premium, ukuran lengkap, dan harga kodian terbaik ke seluruh Indonesia.",
   keywords: [
     "seragam sekolah",
     "grosir sekolah",

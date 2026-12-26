@@ -15,8 +15,10 @@ import { normalizeProduct } from "@/lib/product-format";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Seragam Sekolah & Grosir Sekolah SD SMP SMA - Harga Pabrik",
-  description: "Pusat seragam sekolah dan grosir sekolah tangan pertama langsung konveksi. Sedia seragam sekolah SD, grosir sekolah SMP, dan grosir sekolah SMA kualitas premium dengan harga kodian termurah.",
+  title: {
+    absolute: "Seragam Sekolah SD SMP SMA - Harga Pabrik | Seragam Grosir",
+  },
+  description: "Pusat grosir seragam sekolah SD, SMP, SMA langsung konveksi harga pabrik. Bahan premium, ukuran lengkap, dan harga kodian terbaik ke seluruh Indonesia.",
   keywords: [
     "seragam sekolah",
     "grosir sekolah",
