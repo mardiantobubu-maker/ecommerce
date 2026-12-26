@@ -1,16 +1,46 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 
 interface BookingOptionProps {
   onBookingChange: (isBooking: boolean, period: string) => void;
 }
 
-const options = [
-  { id: 1, label: "Tahun Ajaran Baru (Estimasi Juli 2026)" },
-  { id: 2, label: "Semester Genap (Estimasi Januari 2027)" },
-  { id: 3, label: "Tahun Ajaran Baru (Estimasi Juli 2027)" },
-];
+interface BookingPeriodOption {
+  id: string;
+  label: string;
+}
+
+/** Generate the next 3 upcoming academic delivery periods relative to `now`. */
+function getUpcomingBookingPeriods(now = new Date()): BookingPeriodOption[] {
+  const year = now.getFullYear();
+  const month = now.getMonth(); // 0 = Jan, 6 = Jul
+
+  // Start from the next upcoming milestone (July of current year, or January of next year)
+  let nextYear = month < 6 ? year : year + 1;
+  let nextIsNewAcademicYear = month < 6;
+
+  const periods: BookingPeriodOption[] = [];
+  for (let i = 0; i < 3; i++) {
+    if (nextIsNewAcademicYear) {
+      periods.push({
+        id: `jul-${nextYear}`,
+        label: `Tahun Ajaran Baru (Estimasi Juli ${nextYear})`,
+      });
+      nextYear += 1;
+      nextIsNewAcademicYear = false;
+    } else {
+      periods.push({
+        id: `jan-${nextYear}`,
+        label: `Semester Genap (Estimasi Januari ${nextYear})`,
+      });
+      nextIsNewAcademicYear = true;
+    }
+  }
+
+  return periods;
+}
 
 const BookingOption = ({ onBookingChange }: BookingOptionProps) => {
+  const options = useMemo(() => getUpcomingBookingPeriods(), []);
   const [isOpen, setIsOpen] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState("");
