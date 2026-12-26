@@ -1,9 +1,16 @@
 import React from "react";
 import { formatRupiah } from "@/utils/kodiPricing";
+import {
+  DP_POLICY_SHORT,
+  DP_POLICY_TITLE,
+  formatBookingDueDate,
+  parseBookingDueDate,
+} from "@/lib/booking-dp";
 
 interface DPPaymentMethodProps {
   totalPrice: number;
   dpOption: string;
+  bookingPeriod?: string;
   onDPChange: (option: string, dpAmount: number) => void;
 }
 
@@ -34,7 +41,13 @@ const DP_OPTIONS = [
   },
 ];
 
-const DPPaymentMethod = ({ totalPrice, dpOption, onDPChange }: DPPaymentMethodProps) => {
+const DPPaymentMethod = ({
+  totalPrice,
+  dpOption,
+  bookingPeriod,
+  onDPChange,
+}: DPPaymentMethodProps) => {
+  const dueDateLong = formatBookingDueDate(parseBookingDueDate(bookingPeriod), "long");
   const handleSelect = (option: typeof DP_OPTIONS[0]) => {
     const dpAmount = Math.round((totalPrice * option.percent) / 100);
     onDPChange(option.id, dpAmount);
@@ -118,10 +131,26 @@ const DPPaymentMethod = ({ totalPrice, dpOption, onDPChange }: DPPaymentMethodPr
           })}
         </div>
 
-        <div className="mt-4 p-3 bg-orange/5 rounded-lg border border-orange/10">
-          <p className="text-xs text-dark-4">
-            <strong className="text-orange">⚠ Perhatian:</strong> Pelunasan sisa pembayaran wajib dilakukan sebelum tanggal estimasi pengiriman yang dipilih. Pesanan tidak akan dikirim sebelum pembayaran lunas.
-          </p>
+        <div
+          className={`mt-4 p-3.5 rounded-lg border ${
+            dpOption !== "lunas"
+              ? "bg-orange/5 border-orange/20"
+              : "bg-blue/5 border-blue/20"
+          }`}
+        >
+          {dpOption !== "lunas" ? (
+            <div className="space-y-1 text-xs text-dark-4 leading-relaxed">
+              <p className="font-bold text-orange">
+                ⚠ {DP_POLICY_TITLE}
+                {dueDateLong ? ` (Jatuh Tempo: ${dueDateLong})` : ""}
+              </p>
+              <p>{DP_POLICY_SHORT}</p>
+            </div>
+          ) : (
+            <p className="text-xs text-dark-4 leading-relaxed">
+              <strong className="text-blue">✓ Pembayaran Lunas:</strong> Pesanan Anda masuk prioritas produksi tanpa risiko jatuh tempo atau DP hangus.
+            </p>
+          )}
         </div>
       </div>
     </div>

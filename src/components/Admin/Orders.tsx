@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
+import { getBookingDpState } from "@/lib/booking-dp";
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -316,6 +317,7 @@ const AdminOrders = () => {
           filteredOrders.map((o) => {
             const totalPcs = o.items?.reduce((acc, curr) => acc + (curr.quantity || 0), 0) || 0;
             const isWholesale = totalPcs >= 20;
+            const dpState = getBookingDpState(o);
             return (
               <div key={o.id} className="bg-white border border-gray-3 rounded-xl p-3.5 shadow-sm flex flex-col gap-2.5">
                 <div className="flex justify-between items-center border-b border-gray-1 pb-2">
@@ -424,17 +426,56 @@ const AdminOrders = () => {
                     <div className="flex flex-col items-end">
                       <div className="font-black text-dark text-xl">Rp{o.total_amount.toLocaleString()}</div>
                       {o.is_booking && (o.dp_amount || o.booking_period) && (
-                        <div className="mt-1 bg-blue/5 border border-blue/20 rounded p-2 text-right">
-                          <p className="text-[9px] font-black text-blue uppercase tracking-wider">
-                            {o.dp_option === 'lunas' ? 'Pre-Order Lunas' : 'Pre-Order DP'}
-                          </p>
+                        <div
+                          className={`mt-1 rounded p-2 text-right border ${
+                            dpState.isForfeited
+                              ? "bg-red/5 border-red/20"
+                              : "bg-blue/5 border-blue/20"
+                          }`}
+                        >
+                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                            <p
+                              className={`text-[9px] font-black uppercase tracking-wider ${
+                                dpState.isForfeited ? "text-red" : "text-blue"
+                              }`}
+                            >
+                              {o.dp_option === 'lunas' ? 'Pre-Order Lunas' : 'Pre-Order DP'}
+                            </p>
+                            {dpState.isForfeited && (
+                              <span className="px-1.5 py-0.5 rounded bg-red text-white text-[8px] font-black uppercase">
+                                DP Hangus
+                              </span>
+                            )}
+                            {dpState.isNearDue && dpState.daysLeft !== null && (
+                              <span className="px-1.5 py-0.5 rounded bg-orange text-white text-[8px] font-black uppercase">
+                                Sisa {dpState.daysLeft} hari
+                              </span>
+                            )}
+                          </div>
                           {o.booking_period && (
                             <p className="text-[10px] font-semibold text-dark mt-0.5">
                               {o.booking_period}
                             </p>
                           )}
+                          {dpState.isPartialDp && dpState.dueDateShort && (
+                            <p
+                              className={`text-[9px] font-semibold mt-0.5 ${
+                                dpState.isForfeited
+                                  ? "text-red"
+                                  : dpState.isNearDue
+                                  ? "text-orange"
+                                  : "text-dark-4"
+                              }`}
+                            >
+                              Jatuh Tempo: {dpState.dueDateShort}
+                            </p>
+                          )}
                           {o.dp_amount && (
-                            <p className="text-[11px] font-bold text-blue mt-0.5">
+                            <p
+                              className={`text-[11px] font-bold mt-0.5 ${
+                                dpState.isForfeited ? "text-red line-through" : "text-blue"
+                              }`}
+                            >
                               DP: Rp{o.dp_amount.toLocaleString()}
                             </p>
                           )}
@@ -520,6 +561,7 @@ const AdminOrders = () => {
               filteredOrders.map((o) => {
               const totalPcs = o.items?.reduce((acc, curr) => acc + (curr.quantity || 0), 0) || 0;
               const isWholesale = totalPcs >= 20;
+              const dpState = getBookingDpState(o);
               const orderComplaint = returnsByOrderId[o.id];
               return (
                 <React.Fragment key={o.id}>
@@ -578,17 +620,58 @@ const AdminOrders = () => {
                     <div className="flex flex-col">
                       <span className="text-dark font-black text-sm">Rp{o.total_amount.toLocaleString()}</span>
                       {o.is_booking && (o.dp_amount || o.booking_period) && (
-                        <div className="mt-1 bg-blue/5 border border-blue/20 rounded p-1.5">
-                          <p className="text-[9px] font-black text-blue uppercase tracking-wider">
-                            {o.dp_option === 'lunas' ? 'Pre-Order Lunas' : 'Pre-Order DP'}
-                          </p>
+                        <div
+                          className={`mt-1 rounded p-1.5 border ${
+                            dpState.isForfeited
+                              ? "bg-red/5 border-red/20"
+                              : "bg-blue/5 border-blue/20"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1 flex-wrap">
+                            <p
+                              className={`text-[9px] font-black uppercase tracking-wider ${
+                                dpState.isForfeited ? "text-red" : "text-blue"
+                              }`}
+                            >
+                              {o.dp_option === 'lunas' ? 'Pre-Order Lunas' : 'Pre-Order DP'}
+                            </p>
+                            {dpState.isForfeited && (
+                              <span className="px-1.5 py-0.5 rounded bg-red text-white text-[8px] font-black uppercase">
+                                DP Hangus
+                              </span>
+                            )}
+                            {dpState.isNearDue && dpState.daysLeft !== null && (
+                              <span className="px-1.5 py-0.5 rounded bg-orange text-white text-[8px] font-black uppercase">
+                                Sisa {dpState.daysLeft} hari
+                              </span>
+                            )}
+                          </div>
                           {o.booking_period && (
                             <p className="text-[10px] font-semibold text-dark mt-0.5 leading-snug">
                               {o.booking_period}
                             </p>
                           )}
+                          {dpState.isPartialDp && dpState.dueDateShort && (
+                            <p
+                              className={`text-[9px] font-semibold mt-0.5 ${
+                                dpState.isForfeited
+                                  ? "text-red"
+                                  : dpState.isNearDue
+                                  ? "text-orange"
+                                  : "text-dark-4"
+                              }`}
+                            >
+                              Jatuh Tempo: {dpState.dueDateShort}
+                            </p>
+                          )}
                           {o.dp_amount && (
-                            <p className="text-[11px] font-bold text-blue mt-0.5">DP: Rp{o.dp_amount.toLocaleString()}</p>
+                            <p
+                              className={`text-[11px] font-bold mt-0.5 ${
+                                dpState.isForfeited ? "text-red line-through" : "text-blue"
+                              }`}
+                            >
+                              DP: Rp{o.dp_amount.toLocaleString()}
+                            </p>
                           )}
                           {o.dp_amount && o.dp_option !== 'lunas' && (
                             <p className="text-[10px] text-dark-4 font-medium">Sisa: Rp{(o.total_amount - o.dp_amount).toLocaleString()}</p>

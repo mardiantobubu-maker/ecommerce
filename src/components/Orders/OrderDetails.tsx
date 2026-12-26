@@ -5,6 +5,7 @@ import BankTransferInfo from "../Common/BankTransferInfo";
 import StorePickupAddress from "../Common/StorePickupAddress";
 import { formatKodiSummary, formatRupiah } from "@/utils/kodiPricing";
 import { isCodOrder } from "@/lib/store-location";
+import { DP_FORFEITED_NOTICE, getBookingDpState } from "@/lib/booking-dp";
 
 const STATUS_META_MAP: Record<
   string,
@@ -135,16 +136,21 @@ function formatAddressLines(addr: any) {
 
 const BookingDpSummary = ({ orderItem }: { orderItem: any }) => {
   if (!orderItem?.is_booking || !orderItem?.dp_amount) return null;
-  const totalAmount = Number(orderItem.total_amount || 0);
-  const dpAmount = Number(orderItem.dp_amount || 0);
-  const isPartialDp = orderItem.dp_option !== "lunas";
+  const dpState = getBookingDpState(orderItem);
+  const {
+    isPartialDp,
+    dpAmount,
+    remainingAmount,
+    isDpPaid: isDpSubmitted,
+    dueDateLong,
+    daysLeft,
+    isNearDue,
+    isForfeited,
+  } = dpState;
   const normalizedStatus = String(orderItem?.status || "pending").toLowerCase();
-  const isDpSubmitted =
-    Boolean(orderItem?.payment_proof) ||
-    ["processing", "shipping", "shipped", "delivered", "completed"].includes(
-      normalizedStatus
-    );
-  const dpStatusText = !isPartialDp
+  const dpStatusText = isForfeited
+    ? "DP Hangus"
+    : !isPartialDp
     ? isDpSubmitted
       ? "Lunas"
       : "Menunggu Bukti"
@@ -155,9 +161,19 @@ const BookingDpSummary = ({ orderItem }: { orderItem: any }) => {
     : "Sudah DP";
 
   return (
-    <div className="bg-blue/5 p-4 rounded-xl border border-blue/20 mt-3">
+    <div
+      className={`p-4 rounded-xl border mt-3 ${
+        isForfeited
+          ? "bg-red/5 border-red/20"
+          : "bg-blue/5 border-blue/20"
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <p className="text-xs text-blue font-black uppercase tracking-widest flex items-center gap-2">
+        <p
+          className={`text-xs font-black uppercase tracking-widest flex items-center gap-2 ${
+            isForfeited ? "text-red" : "text-blue"
+          }`}
+        >
           <svg
             width="14"
             height="14"
@@ -173,18 +189,42 @@ const BookingDpSummary = ({ orderItem }: { orderItem: any }) => {
         </p>
         <span
           className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-            isDpSubmitted
+            isForfeited
+              ? "bg-red/10 text-red border-red/20"
+              : isDpSubmitted
               ? "bg-green/10 text-green border-green/20"
               : "bg-orange/10 text-orange border-orange/20"
           }`}
         >
-          {isDpSubmitted ? "✓ " : ""}
+          {isForfeited ? "⚠ " : isDpSubmitted ? "✓ " : ""}
           {dpStatusText}
         </span>
       </div>
       {orderItem?.booking_period && (
-        <p className="text-xs text-dark-4 mb-2">
-          Jadwal Pengiriman: <span className="font-semibold text-dark">{orderItem.booking_period}</span>
+        <p className="text-xs text-dark-4 mb-1">
+          Jadwal Pengiriman:{" "}
+          <span className="font-semibold text-dark">
+            {orderItem.booking_period}
+          </span>
+        </p>
+      )}
+      {isPartialDp && dueDateLong && (
+        <p
+          className={`text-xs mb-2 ${
+            isForfeited
+              ? "text-red font-semibold"
+              : isNearDue
+              ? "text-orange font-semibold"
+              : "text-dark-4"
+          }`}
+        >
+          Jatuh Tempo Pelunasan:{" "}
+          <span className="font-bold">
+            {dueDateLong}
+            {!isForfeited && daysLeft !== null && daysLeft >= 0
+              ? ` (sisa ${daysLeft} hari)`
+              : ""}
+          </span>
         </p>
       )}
       <div className="flex justify-between items-center mb-1">
@@ -197,7 +237,11 @@ const BookingDpSummary = ({ orderItem }: { orderItem: any }) => {
             : "Lunas"}
           ):
         </span>
-        <span className="text-sm font-bold text-blue">
+        <span
+          className={`text-sm font-bold ${
+            isForfeited ? "text-red line-through" : "text-blue"
+          }`}
+        >
           {formatRupiah(dpAmount)}
         </span>
       </div>
@@ -205,12 +249,20 @@ const BookingDpSummary = ({ orderItem }: { orderItem: any }) => {
         <div className="flex justify-between items-center pt-2 border-t border-blue/10">
           <span className="text-sm text-dark-4">Sisa Pelunasan:</span>
           <span className="text-sm font-bold text-dark">
-            {formatRupiah(Math.max(0, totalAmount - dpAmount))}
+            {formatRupiah(remainingAmount)}
           </span>
         </div>
       )}
-      <p className="text-[11px] text-dark-5 italic mt-2.5 leading-tight">
-        * Pelunasan wajib dilakukan sebelum barang dikirim sesuai jadwal yang dipilih.
+      <p
+        className={`text-[11px] italic mt-2.5 leading-relaxed ${
+          isForfeited ? "text-red font-medium" : "text-dark-5"
+        }`}
+      >
+        {isForfeited
+          ? `* ${DP_FORFEITED_NOTICE}`
+          : dueDateLong
+          ? `* Mohon lunasi sisa pembayaran paling lambat ${dueDateLong}. Melewati tanggal jatuh tempo tanpa pelunasan atau konfirmasi, pesanan dianggap batal otomatis dan DP dinyatakan hangus (tidak dapat dikembalikan).`
+          : "* Pelunasan wajib dilakukan sebelum tanggal jatuh tempo pengiriman. Melewati batas waktu tersebut, pesanan batal otomatis dan DP dinyatakan hangus."}
       </p>
     </div>
   );

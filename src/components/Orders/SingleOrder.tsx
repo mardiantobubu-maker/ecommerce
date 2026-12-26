@@ -12,6 +12,7 @@ import { addItemToCart } from "@/redux/features/cart-slice";
 import { useCartSync } from "@/hooks/useCartSync";
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 import { normalizeImageSrc } from "@/lib/image-url";
+import { getBookingDpState } from "@/lib/booking-dp";
 
 export const ORDER_TABLE_GRID_CLASS =
   "hidden md:grid md:grid-cols-[88px_90px_minmax(136px,1.05fr)_minmax(108px,1.25fr)_126px_44px] lg:grid-cols-[108px_118px_minmax(160px,1fr)_minmax(170px,1.3fr)_148px_60px] md:gap-2.5 lg:gap-4 items-center md:px-5 lg:px-7.5";
@@ -165,32 +166,27 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
     ? total
     : new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(total));
 
-  const isDpBooking =
-    Boolean(orderItem.is_booking) &&
-    orderItem.dp_option !== "lunas" &&
-    Number(orderItem.dp_amount || 0) > 0;
-  const dpAmountNum = Number(orderItem.dp_amount || 0);
-  const totalAmountNum = Number(orderItem.total_amount || 0);
-  const remainingDpAmount = Math.max(0, totalAmountNum - dpAmountNum);
-  const dpPercentLabel =
-    orderItem.dp_option === "dp30"
-      ? "30%"
-      : orderItem.dp_option === "dp50"
-      ? "50%"
-      : "";
-  const isDpPaid =
-    isDpBooking &&
-    (Boolean(orderItem.payment_proof) ||
-      ["processing", "shipping", "shipped", "delivered", "completed"].includes(
-        rawStatus
-      ));
+  const dpState = getBookingDpState(orderItem);
+  const {
+    isDpBooking,
+    dpAmount: dpAmountNum,
+    remainingAmount: remainingDpAmount,
+    dpPercentLabel,
+    isDpPaid,
+    dueDateShort,
+    daysLeft,
+    isNearDue,
+    isForfeited,
+  } = dpState;
   const formatIdr = (val: number) =>
     new Intl.NumberFormat("id-ID", {
       style: "currency",
       currency: "IDR",
       maximumFractionDigits: 0,
     }).format(val);
-  const dpBadgeLabel = `${isDpPaid ? "Sudah DP" : "DP"}${dpPercentLabel ? ` ${dpPercentLabel}` : ""}`;
+  const dpBadgeLabel = isForfeited
+    ? "DP Hangus"
+    : `${isDpPaid ? "Sudah DP" : "DP"}${dpPercentLabel ? ` ${dpPercentLabel}` : ""}`;
 
   return (
     <>
@@ -244,12 +240,14 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
           {isDpBooking && (
             <span
               className={`inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] lg:text-[11px] font-bold border whitespace-nowrap ${
-                isDpPaid
+                isForfeited
+                  ? "bg-red/10 text-red border-red/20"
+                  : isDpPaid
                   ? "bg-blue/10 text-blue border-blue/20"
                   : "bg-orange/10 text-orange border-orange/20"
               }`}
             >
-              {isDpPaid ? "✓ " : ""}
+              {isForfeited ? "⚠ " : isDpPaid ? "✓ " : ""}
               {dpBadgeLabel}
             </span>
           )}
@@ -287,13 +285,38 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
         <div className="min-w-0">
           <p className="text-sm font-bold text-dark whitespace-nowrap">{formattedTotal}</p>
           {isDpBooking && (
-            <div className="mt-1 bg-blue/5 rounded-md px-2 py-1 text-[10px] lg:text-[11px] leading-tight">
-              <p className="font-bold text-blue whitespace-nowrap">
+            <div
+              className={`mt-1 rounded-md px-2 py-1 text-[10px] lg:text-[11px] leading-tight ${
+                isForfeited ? "bg-red/5" : "bg-blue/5"
+              }`}
+            >
+              <p
+                className={`font-bold whitespace-nowrap ${
+                  isForfeited ? "text-red line-through" : "text-blue"
+                }`}
+              >
                 DP: {formatIdr(dpAmountNum)}
               </p>
-              <p className="text-dark-4 font-medium whitespace-nowrap">
-                Sisa: {formatIdr(remainingDpAmount)}
-              </p>
+              {isForfeited ? (
+                <p className="text-red font-bold whitespace-nowrap">
+                  Lewat Jatuh Tempo
+                </p>
+              ) : (
+                <>
+                  <p className="text-dark-4 font-medium whitespace-nowrap">
+                    Sisa: {formatIdr(remainingDpAmount)}
+                  </p>
+                  {dueDateShort && (
+                    <p
+                      className={`font-medium whitespace-nowrap mt-0.5 ${
+                        isNearDue ? "text-orange" : "text-dark-5"
+                      }`}
+                    >
+                      Tempo: {dueDateShort}
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           )}
         </div>
@@ -354,12 +377,14 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
               {isDpBooking && (
                 <span
                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${
-                    isDpPaid
+                    isForfeited
+                      ? "bg-red/10 text-red border-red/20"
+                      : isDpPaid
                       ? "bg-blue/10 text-blue border-blue/20"
                       : "bg-orange/10 text-orange border-orange/20"
                   }`}
                 >
-                  {isDpPaid ? "✓ " : ""}
+                  {isForfeited ? "⚠ " : isDpPaid ? "✓ " : ""}
                   {dpBadgeLabel}
                 </span>
               )}
@@ -435,13 +460,26 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
             </div>
 
             {isDpBooking && (
-              <div className="bg-blue/5 border border-blue/20 rounded-xl p-3 space-y-1.5">
+              <div
+                className={`border rounded-xl p-3 space-y-1.5 ${
+                  isForfeited
+                    ? "bg-red/5 border-red/20"
+                    : "bg-blue/5 border-blue/20"
+                }`}
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-black text-blue uppercase tracking-wider">
-                    Pre-Order · {isDpPaid ? "Sudah DP" : "Menunggu DP"}
-                    {dpPercentLabel ? ` (${dpPercentLabel})` : ""}
+                  <span
+                    className={`text-[11px] font-black uppercase tracking-wider ${
+                      isForfeited ? "text-red" : "text-blue"
+                    }`}
+                  >
+                    {isForfeited
+                      ? "Pre-Order · DP Hangus"
+                      : `Pre-Order · ${isDpPaid ? "Sudah DP" : "Menunggu DP"}${
+                          dpPercentLabel ? ` (${dpPercentLabel})` : ""
+                        }`}
                   </span>
-                  {isDpPaid && (
+                  {!isForfeited && isDpPaid && (
                     <span className="text-[10px] font-bold text-green bg-green/10 px-2 py-0.5 rounded-full">
                       {rawStatus === "pending" || rawStatus === "on-hold"
                         ? "Bukti Terkirim"
@@ -458,7 +496,11 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
                   <span className="text-dark-4">
                     {isDpPaid ? "DP Dibayar" : "Nilai DP"}
                   </span>
-                  <span className="font-bold text-blue">
+                  <span
+                    className={`font-bold ${
+                      isForfeited ? "text-red line-through" : "text-blue"
+                    }`}
+                  >
                     {formatIdr(dpAmountNum)}
                   </span>
                 </div>
@@ -468,6 +510,25 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
                     {formatIdr(remainingDpAmount)}
                   </span>
                 </div>
+                {dueDateShort && (
+                  <p
+                    className={`text-[11px] font-semibold pt-1 border-t border-blue/10 ${
+                      isForfeited
+                        ? "text-red"
+                        : isNearDue
+                        ? "text-orange"
+                        : "text-dark-4"
+                    }`}
+                  >
+                    {isForfeited
+                      ? `Melewati jatuh tempo (${dueDateShort}). DP dinyatakan hangus.`
+                      : `Jatuh tempo: ${dueDateShort}${
+                          daysLeft !== null && daysLeft >= 0
+                            ? ` (sisa ${daysLeft} hari)`
+                            : ""
+                        } — melewati batas ini, DP hangus.`}
+                  </p>
+                )}
               </div>
             )}
 

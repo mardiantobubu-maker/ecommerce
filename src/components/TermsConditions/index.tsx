@@ -61,6 +61,7 @@ const TermsConditions = () => {
                       <li>Kami menerima pembayaran via transfer bank, COD, Invoice / Penagihan (B2B) Khusus instansi/koperasi sekolah. Wajib memiliki kerjasama MOU.</li>
                       <li>Pesanan akan diproses dalam 1-3 hari kerja setelah pembayaran</li>
                       <li>Pesanan dalam jumlah besar (B2B) memerlukan konfirmasi terpisah</li>
+                      <li>Untuk pemesanan Pre-Order dengan skema DP (30% atau 50%), sisa pembayaran wajib dilunasi paling lambat pada akhir bulan periode estimasi pengiriman (tanggal jatuh tempo). Apabila melewati tanggal jatuh tempo tanpa pelunasan atau konfirmasi, pesanan dianggap batal secara otomatis dan DP yang telah dibayarkan dinyatakan hangus (tidak dapat dikembalikan) karena dana telah dialokasikan untuk produksi dan pengamanan stok.</li>
                     </ul>
                   </div>
                 </div>

@@ -465,6 +465,7 @@ const Checkout = () => {
                   <DPPaymentMethod
                     totalPrice={finalPrice}
                     dpOption={dpOption}
+                    bookingPeriod={bookingPeriod}
                     onDPChange={handleDPChange}
                   />
                 )}
