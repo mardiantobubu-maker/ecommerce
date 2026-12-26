@@ -212,10 +212,18 @@ const ShippingMethod = ({
   const selectedServiceRef = useRef(selectedServiceByCourier);
   selectedServiceRef.current = selectedServiceByCourier;
 
-  // Filter options based on booking status
-  const visibleOptions = isBooking
-    ? calculatedOptions.filter((opt) => opt.id !== "free")
-    : calculatedOptions;
+  // Filter options based on booking status and sort paid couriers descending by price
+  const visibleOptions = (
+    isBooking
+      ? calculatedOptions.filter((opt) => opt.id !== "free")
+      : calculatedOptions
+  )
+    .slice()
+    .sort((a, b) => {
+      if (a.id === "free") return -1;
+      if (b.id === "free") return 1;
+      return b.price - a.price;
+    });
 
   const hasDestinationQuery = Boolean(
     destination?.kota?.trim() ||
@@ -497,7 +505,7 @@ const ShippingMethod = ({
                         }`}
                     >
                       {rateSource === "rajaongkir"
-                        ? "Tarif Live RajaOngkir"
+                        ? "Tarif Pengiriman"
                         : "Estimasi Tarif"}
                     </span>
                   </div>
