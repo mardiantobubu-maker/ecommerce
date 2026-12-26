@@ -127,6 +127,56 @@ interface ShippingMethodProps {
   };
 }
 
+const CLIENT_CACHE_PREFIX = "shipping_rate_cache_v1_";
+const CLIENT_LIVE_TTL_MS = 30 * 60 * 1000; // 30 menit
+const CLIENT_RATE_LIMIT_TTL_MS = 5 * 60 * 1000; // 5 menit
+const CLIENT_FALLBACK_TTL_MS = 2 * 60 * 1000; // 2 menit
+const clientRateMemoryCache = new Map<
+  string,
+  { data: any; expiresAt: number }
+>();
+
+function readClientRateCache(key: string): any | null {
+  const now = Date.now();
+  const mem = clientRateMemoryCache.get(key);
+  if (mem) {
+    if (mem.expiresAt > now) return mem.data;
+    clientRateMemoryCache.delete(key);
+  }
+  try {
+    const raw = sessionStorage.getItem(`${CLIENT_CACHE_PREFIX}${key}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.expiresAt > now && parsed.data) {
+      clientRateMemoryCache.set(key, parsed);
+      return parsed.data;
+    }
+    sessionStorage.removeItem(`${CLIENT_CACHE_PREFIX}${key}`);
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+}
+
+function writeClientRateCache(key: string, data: any): void {
+  const ttlMs =
+    data?.source === "rajaongkir"
+      ? CLIENT_LIVE_TTL_MS
+      : data?.fallbackReason === "rate_limited"
+      ? CLIENT_RATE_LIMIT_TTL_MS
+      : CLIENT_FALLBACK_TTL_MS;
+  const entry = { data, expiresAt: Date.now() + ttlMs };
+  clientRateMemoryCache.set(key, entry);
+  try {
+    sessionStorage.setItem(
+      `${CLIENT_CACHE_PREFIX}${key}`,
+      JSON.stringify(entry)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 const ShippingMethod = ({
   onShippingChange,
   onLoadingChange,
@@ -168,6 +218,14 @@ const ShippingMethod = ({
   const selectedServiceRef = useRef(selectedServiceByCourier);
   selectedServiceRef.current = selectedServiceByCourier;
 
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  const itemsSignature = items
+    .map((i) => `${i.id}:${i.quantity}:${i.weight ?? ""}`)
+    .sort()
+    .join("|");
+
   // Filter options based on booking status and sort paid couriers descending by price
   const visibleOptions = (
     isBooking
@@ -181,15 +239,117 @@ const ShippingMethod = ({
       return b.price - a.price;
     });
 
-  const hasDestinationQuery = Boolean(
-    destination?.kota?.trim() ||
-    destination?.kodePos?.trim() ||
-    destination?.kecamatan?.trim()
-  );
+  const cleanZip = String(destination?.kodePos || "").trim();
+  const cleanKota = String(destination?.kota || "").trim();
+  const cleanKec = String(destination?.kecamatan || "").trim();
+  const cleanKel = String(destination?.kelurahan || "").trim();
+  const cleanProv = String(destination?.provinsi || "").trim();
+  const cleanDestId = destination?.destinationId
+    ? String(destination.destinationId).trim()
+    : "";
 
-  // Fetch real shipping rates from RajaOngkir (Komerce) API via /api/shipping/cost
+  const hasDestinationQuery = Boolean(cleanKota || cleanZip || cleanKec);
+  const hasCompleteDestination = Boolean(
+    cleanDestId ||
+      /^\d{5}$/.test(cleanZip) ||
+      (cleanKota.length >= 3 &&
+        (cleanKec.length >= 3 || cleanProv.length >= 3))
+  );
+  const shouldFetchRates = isOpen || isBooking;
+
+  // Fetch real shipping rates from RajaOngkir (Komerce) API via /api/shipping/cost with caching & quota protection
   useEffect(() => {
-    if (!hasDestinationQuery || !totalWeight || totalWeight <= 0) {
+    if (
+      !shouldFetchRates ||
+      !hasCompleteDestination ||
+      !totalWeight ||
+      totalWeight <= 0
+    ) {
+      setIsLoading(false);
+      return;
+    }
+
+    const applyApiData = (data: any) => {
+      const apiOptions = data?.options || {};
+      const weightInKg = Math.max(1, Math.ceil(totalWeight / 1000));
+
+      setRateSource(data?.source === "rajaongkir" ? "rajaongkir" : "fallback");
+      setResolvedRoute({
+        originLabel: data?.originLabel,
+        destinationLabel: data?.destinationLabel,
+      });
+
+      const updatedOptions: ShippingOption[] = SHIPPING_OPTIONS.map((opt) => {
+        if (opt.id === "free") return opt;
+        const apiOpt = apiOptions[opt.id];
+        if (!apiOpt) return opt;
+
+        const availableServices: ShippingServiceOption[] = Array.isArray(
+          apiOpt.services
+        )
+          ? apiOpt.services
+          : [];
+        const chosenServiceKey = selectedServiceRef.current[opt.id];
+        const chosenService =
+          availableServices.find((s) => s.service === chosenServiceKey) ||
+          availableServices.find((s) => s.service === apiOpt.service) ||
+          availableServices[0];
+
+        const activePrice =
+          chosenService?.cost ?? Number(apiOpt.cost || opt.price);
+        const activeEstimasi =
+          chosenService?.etd || apiOpt.estimasi || opt.estimasi;
+        const activeServiceName =
+          chosenService?.service || apiOpt.service || opt.subLabel || "REG";
+        const optionSource: "rajaongkir" | "fallback" =
+          apiOpt.source === "rajaongkir" ? "rajaongkir" : "fallback";
+
+        return {
+          ...opt,
+          price: activePrice,
+          estimasi: activeEstimasi,
+          service: activeServiceName,
+          subLabel: activeServiceName,
+          services: availableServices,
+          source: optionSource,
+          description:
+            chosenService?.description ||
+            (weightInKg > 30
+              ? `Layanan ${activeServiceName} (${activeEstimasi})`
+              : `Estimasi ${activeEstimasi} kerja.`),
+        };
+      });
+
+      setCalculatedOptions(updatedOptions);
+
+      const activeCourier = updatedOptions.find(
+        (o) => o.id === shippingMethodRef.current
+      );
+      if (activeCourier && activeCourier.id !== "free") {
+        onShippingChangeRef.current?.(
+          activeCourier.id,
+          activeCourier.price,
+          activeCourier.label,
+          activeCourier.service
+        );
+      }
+    };
+
+    const cacheKey = JSON.stringify({
+      destId: cleanDestId,
+      zip: cleanZip,
+      kel: cleanKel.toLowerCase(),
+      kec: cleanKec.toLowerCase(),
+      kota: cleanKota.toLowerCase(),
+      prov: cleanProv.toLowerCase(),
+      weight: totalWeight,
+      items: itemsSignature,
+      couriers: DEFAULT_SHIPPING_COURIERS,
+    });
+
+    const cached = readClientRateCache(cacheKey);
+    if (cached) {
+      applyApiData(cached);
       setIsLoading(false);
       return;
     }
@@ -197,16 +357,22 @@ const ShippingMethod = ({
     const controller = new AbortController();
     setIsLoading(true);
     const timer = setTimeout(async () => {
-      setIsLoading(true);
       try {
         const response = await fetch("/api/shipping/cost", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
           body: JSON.stringify({
-            destination,
+            destination: {
+              destinationId: cleanDestId || undefined,
+              kelurahan: cleanKel,
+              kecamatan: cleanKec,
+              kota: cleanKota,
+              provinsi: cleanProv,
+              kodePos: cleanZip,
+            },
             weight: totalWeight,
-            items: items.map((i) => ({
+            items: itemsRef.current.map((i) => ({
               id: i.id,
               quantity: i.quantity,
               weight: i.weight,
@@ -217,67 +383,8 @@ const ShippingMethod = ({
 
         if (!response.ok) return;
         const data = await response.json();
-        const apiOptions = data?.options || {};
-        const weightInKg = Math.max(1, Math.ceil(totalWeight / 1000));
-
-        setRateSource(data?.source === "rajaongkir" ? "rajaongkir" : "fallback");
-        setResolvedRoute({
-          originLabel: data?.originLabel,
-          destinationLabel: data?.destinationLabel,
-        });
-
-        const updatedOptions: ShippingOption[] = SHIPPING_OPTIONS.map((opt) => {
-          if (opt.id === "free") return opt;
-          const apiOpt = apiOptions[opt.id];
-          if (!apiOpt) return opt;
-
-          const availableServices: ShippingServiceOption[] = Array.isArray(
-            apiOpt.services
-          )
-            ? apiOpt.services
-            : [];
-          const chosenServiceKey = selectedServiceRef.current[opt.id];
-          const chosenService =
-            availableServices.find((s) => s.service === chosenServiceKey) ||
-            availableServices.find((s) => s.service === apiOpt.service) ||
-            availableServices[0];
-
-          const activePrice = chosenService?.cost ?? Number(apiOpt.cost || opt.price);
-          const activeEstimasi = chosenService?.etd || apiOpt.estimasi || opt.estimasi;
-          const activeServiceName =
-            chosenService?.service || apiOpt.service || opt.subLabel || "REG";
-          const optionSource: "rajaongkir" | "fallback" =
-            apiOpt.source === "rajaongkir" ? "rajaongkir" : "fallback";
-
-          return {
-            ...opt,
-            price: activePrice,
-            estimasi: activeEstimasi,
-            service: activeServiceName,
-            subLabel: activeServiceName,
-            services: availableServices,
-            source: optionSource,
-            description:
-              chosenService?.description ||
-              (weightInKg > 30
-                ? `Layanan ${activeServiceName} (${activeEstimasi})`
-                : `Estimasi ${activeEstimasi} kerja.`),
-          };
-        });
-
-        setCalculatedOptions(updatedOptions);
-
-        const activeCourier = updatedOptions.find(
-          (o) => o.id === shippingMethodRef.current
-        );
-        if (activeCourier && activeCourier.id !== "free") {
-          onShippingChangeRef.current?.(
-            activeCourier.id,
-            activeCourier.price,
-            activeCourier.label,
-            activeCourier.service
-          );
-        }
+        writeClientRateCache(cacheKey, data);
+        applyApiData(data);
       } catch (error: any) {
         if (error?.name !== "AbortError") {
           console.error("Gagal mengambil data ongkir:", error);
@@ -287,22 +394,23 @@ const ShippingMethod = ({
           setIsLoading(false);
         }
       }
-    }, 350);
+    }, 800);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
   }, [
-    hasDestinationQuery,
-    destination?.kelurahan,
-    destination?.kecamatan,
-    destination?.kota,
-    destination?.provinsi,
-    destination?.kodePos,
-    destination?.destinationId,
+    shouldFetchRates,
+    hasCompleteDestination,
+    cleanDestId,
+    cleanKel,
+    cleanKec,
+    cleanKota,
+    cleanProv,
+    cleanZip,
     totalWeight,
-    items,
+    itemsSignature,
   ]);
 
   // Notify parent on mount with default value (only for non-booking orders)

@@ -89,11 +89,101 @@ export interface ShippingCostCalculationResult {
   fallbackReason?: string;
 }
 
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-const destinationCache = new Map<
-  string,
-  { id: string; label: string; expiresAt: number }
->();
+const DESTINATION_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 jam
+const NEGATIVE_CACHE_TTL_MS = 15 * 60 * 1000; // 15 menit
+const RATE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 jam
+const RATE_LIMIT_COOLDOWN_MS = 10 * 60 * 1000; // 10 menit
+const MAX_DESTINATION_CACHE_ENTRIES = 500;
+const MAX_RATE_CACHE_ENTRIES = 1000;
+
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+interface RajaOngkirGlobalState {
+  destinationSearchCache: Map<string, CacheEntry<RajaOngkirDestinationItem[]>>;
+  resolvedDestinationCache: Map<
+    string,
+    CacheEntry<{ id: string; label: string } | null>
+  >;
+  shippingRateCache: Map<string, CacheEntry<ShippingCostCalculationResult>>;
+  inFlightDestinationSearches: Map<
+    string,
+    Promise<{ items: RajaOngkirDestinationItem[]; rateLimited: boolean }>
+  >;
+  inFlightRateCalculations: Map<
+    string,
+    Promise<{
+      rows: any[] | null;
+      rateLimited: boolean;
+    }>
+  >;
+  rateLimitUntil: number;
+}
+
+const globalForRajaOngkir = globalThis as typeof globalThis & {
+  __rajaOngkirState?: RajaOngkirGlobalState;
+  __rajaOngkirRateLimitUntil?: number;
+};
+
+function getRajaOngkirState(): RajaOngkirGlobalState {
+  if (!globalForRajaOngkir.__rajaOngkirState) {
+    globalForRajaOngkir.__rajaOngkirState = {
+      destinationSearchCache: new Map(),
+      resolvedDestinationCache: new Map(),
+      shippingRateCache: new Map(),
+      inFlightDestinationSearches: new Map(),
+      inFlightRateCalculations: new Map(),
+      rateLimitUntil: 0,
+    };
+  }
+  return globalForRajaOngkir.__rajaOngkirState;
+}
+
+function getBoundedCache<T>(
+  map: Map<string, CacheEntry<T>>,
+  key: string
+): { hit: true; value: T } | { hit: false } {
+  const entry = map.get(key);
+  if (!entry) return { hit: false };
+  if (entry.expiresAt <= Date.now()) {
+    map.delete(key);
+    return { hit: false };
+  }
+  // Refresh insertion order (LRU-style)
+  map.delete(key);
+  map.set(key, entry);
+  return { hit: true, value: entry.value };
+}
+
+function setBoundedCache<T>(
+  map: Map<string, CacheEntry<T>>,
+  key: string,
+  value: T,
+  ttlMs: number,
+  maxEntries: number
+): void {
+  if (map.has(key)) map.delete(key);
+  map.set(key, { value, expiresAt: Date.now() + ttlMs });
+  while (map.size > maxEntries) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey === undefined) break;
+    map.delete(oldestKey);
+  }
+}
+
+export function isRajaOngkirRateLimited(): boolean {
+  const state = getRajaOngkirState();
+  const sharedUntil = globalForRajaOngkir.__rajaOngkirRateLimitUntil || 0;
+  return Math.max(state.rateLimitUntil, sharedUntil) > Date.now();
+}
+
+function markRajaOngkirRateLimited(): void {
+  const until = Date.now() + RATE_LIMIT_COOLDOWN_MS;
+  getRajaOngkirState().rateLimitUntil = until;
+  globalForRajaOngkir.__rajaOngkirRateLimitUntil = until;
+}
 
 const PROVINCE_RATES: Record<string, number> = {
   "dki jakarta": 9000,
@@ -244,26 +334,87 @@ function formatServiceDescription(
   return clean;
 }
 
+async function searchRajaOngkirDestinationsDetailed(
+  search: string,
+  limit = 10,
+  apiKey = process.env.RAJAONGKIR_API_KEY?.trim() || ""
+): Promise<{ items: RajaOngkirDestinationItem[]; rateLimited: boolean }> {
+  const cleanSearch = search.trim();
+  if (!apiKey || !cleanSearch) return { items: [], rateLimited: false };
+
+  const state = getRajaOngkirState();
+  const cacheKey = `${cleanSearch.toLowerCase()}|${limit}`;
+  const cached = getBoundedCache(state.destinationSearchCache, cacheKey);
+  if (cached.hit) {
+    return { items: cached.value, rateLimited: false };
+  }
+
+  if (isRajaOngkirRateLimited()) {
+    return { items: [], rateLimited: true };
+  }
+
+  const existingInFlight = state.inFlightDestinationSearches.get(cacheKey);
+  if (existingInFlight) {
+    return existingInFlight;
+  }
+
+  const task = (async () => {
+    const url = `${RAJAONGKIR_BASE_URL}/destination/domestic-destination?search=${encodeURIComponent(
+      cleanSearch
+    )}&limit=${limit}&offset=0`;
+
+    try {
+      const res = await fetch(url, {
+        headers: { key: apiKey },
+        cache: "no-store",
+      });
+
+      if (res.status === 429) {
+        markRajaOngkirRateLimited();
+        return { items: [], rateLimited: true };
+      }
+
+      if (!res.ok) {
+        return { items: [], rateLimited: false };
+      }
+
+      const json = await res.json().catch(() => null);
+      if (json?.meta?.code === 429) {
+        markRajaOngkirRateLimited();
+        return { items: [], rateLimited: true };
+      }
+
+      const items: RajaOngkirDestinationItem[] = Array.isArray(json?.data)
+        ? json.data
+        : [];
+      setBoundedCache(
+        state.destinationSearchCache,
+        cacheKey,
+        items,
+        items.length > 0 ? DESTINATION_CACHE_TTL_MS : NEGATIVE_CACHE_TTL_MS,
+        MAX_DESTINATION_CACHE_ENTRIES
+      );
+      return { items, rateLimited: false };
+    } finally {
+      state.inFlightDestinationSearches.delete(cacheKey);
+    }
+  })();
+
+  state.inFlightDestinationSearches.set(cacheKey, task);
+  return task;
+}
+
 export async function searchRajaOngkirDestinations(
   search: string,
   limit = 10,
   apiKey = process.env.RAJAONGKIR_API_KEY?.trim() || ""
 ): Promise<RajaOngkirDestinationItem[]> {
-  const cleanSearch = search.trim();
-  if (!apiKey || !cleanSearch) return [];
-
-  const url = `${RAJAONGKIR_BASE_URL}/destination/domestic-destination?search=${encodeURIComponent(
-    cleanSearch
-  )}&limit=${limit}&offset=0`;
-
-  const res = await fetch(url, {
-    headers: { key: apiKey },
-    cache: "no-store",
-  });
-  if (!res.ok) return [];
-
-  const json = await res.json().catch(() => null);
-  return Array.isArray(json?.data) ? json.data : [];
+  const { items } = await searchRajaOngkirDestinationsDetailed(
+    search,
+    limit,
+    apiKey
+  );
+  return items;
 }
 
 function scoreDestinationCandidate(
@@ -306,20 +457,27 @@ function scoreDestinationCandidate(
   return score;
 }
 
-export async function resolveRajaOngkirDestination(
+async function resolveRajaOngkirDestinationDetailed(
   target: ShippingDestinationInput,
   apiKey: string
-): Promise<{ id: string; label: string } | null> {
+): Promise<{
+  resolved: { id: string; label: string } | null;
+  rateLimited: boolean;
+}> {
   if (target.destinationId) {
     return {
-      id: String(target.destinationId),
-      label:
-        [target.kecamatan, target.kota, target.provinsi, target.kodePos]
-          .filter(Boolean)
-          .join(", ") || String(target.destinationId),
+      resolved: {
+        id: String(target.destinationId),
+        label:
+          [target.kecamatan, target.kota, target.provinsi, target.kodePos]
+            .filter(Boolean)
+            .join(", ") || String(target.destinationId),
+      },
+      rateLimited: false,
     };
   }
 
+  const state = getRajaOngkirState();
   const cacheKey = JSON.stringify({
     zip: String(target.kodePos || "").trim(),
     kel: normalizeRegionToken(target.kelurahan),
@@ -328,9 +486,13 @@ export async function resolveRajaOngkirDestination(
     prov: normalizeRegionToken(target.provinsi),
   });
 
-  const cached = destinationCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
-    return { id: cached.id, label: cached.label };
+  const cached = getBoundedCache(state.resolvedDestinationCache, cacheKey);
+  if (cached.hit) {
+    return { resolved: cached.value, rateLimited: false };
+  }
+
+  if (isRajaOngkirRateLimited()) {
+    return { resolved: null, rateLimited: true };
   }
 
   const cleanZip = String(target.kodePos || "").trim();
@@ -351,7 +513,11 @@ export async function resolveRajaOngkirDestination(
   );
 
   for (const query of searchQueries) {
-    const candidates = await searchRajaOngkirDestinations(query, 15, apiKey);
+    const { items: candidates, rateLimited } =
+      await searchRajaOngkirDestinationsDetailed(query, 15, apiKey);
+    if (rateLimited) {
+      return { resolved: null, rateLimited: true };
+    }
     if (candidates.length === 0) continue;
 
     let best = candidates[0];
@@ -380,14 +546,35 @@ export async function resolveRajaOngkirDestination(
           .join(", "),
     };
 
-    destinationCache.set(cacheKey, {
-      ...resolved,
-      expiresAt: Date.now() + CACHE_TTL_MS,
-    });
-    return resolved;
+    setBoundedCache(
+      state.resolvedDestinationCache,
+      cacheKey,
+      resolved,
+      DESTINATION_CACHE_TTL_MS,
+      MAX_DESTINATION_CACHE_ENTRIES
+    );
+    return { resolved, rateLimited: false };
   }
 
-  return null;
+  setBoundedCache(
+    state.resolvedDestinationCache,
+    cacheKey,
+    null,
+    NEGATIVE_CACHE_TTL_MS,
+    MAX_DESTINATION_CACHE_ENTRIES
+  );
+  return { resolved: null, rateLimited: false };
+}
+
+export async function resolveRajaOngkirDestination(
+  target: ShippingDestinationInput,
+  apiKey: string
+): Promise<{ id: string; label: string } | null> {
+  const { resolved } = await resolveRajaOngkirDestinationDetailed(
+    target,
+    apiKey
+  );
+  return resolved;
 }
 
 export async function resolveRajaOngkirOrigin(
@@ -586,11 +773,33 @@ export async function calculateDomesticShippingCosts(params: {
     };
   }
 
+  if (isRajaOngkirRateLimited()) {
+    return {
+      liveAvailable: false,
+      source: "fallback",
+      originId: process.env.RAJAONGKIR_ORIGIN_ID?.trim() || null,
+      originLabel: DEFAULT_STORE_ORIGIN_LABEL,
+      destinationId: params.destination.destinationId
+        ? String(params.destination.destinationId)
+        : null,
+      destinationLabel: null,
+      weight_grams: cleanWeightGrams,
+      weight_kg: weightInKg,
+      options: buildFallbackShippingOptions(
+        params.destination,
+        cleanWeightGrams,
+        targetCouriers
+      ),
+      fallbackReason: "rate_limited",
+    };
+  }
+
   try {
-    const [originResolved, destinationResolved] = await Promise.all([
+    const [originResolved, destinationResult] = await Promise.all([
       resolveRajaOngkirOrigin(apiKey),
-      resolveRajaOngkirDestination(params.destination, apiKey),
+      resolveRajaOngkirDestinationDetailed(params.destination, apiKey),
     ]);
+    const destinationResolved = destinationResult.resolved;
 
     if (!originResolved || !destinationResolved) {
       return {
@@ -607,31 +816,21 @@ export async function calculateDomesticShippingCosts(params: {
           cleanWeightGrams,
           targetCouriers
         ),
-        fallbackReason: "destination_not_found",
+        fallbackReason: destinationResult.rateLimited
+          ? "rate_limited"
+          : "destination_not_found",
       };
     }
 
-    const body = new URLSearchParams({
-      origin: originResolved.id,
-      destination: destinationResolved.id,
-      weight: String(cleanWeightGrams),
-      courier: apiCouriers.join(":"),
-    });
+    const state = getRajaOngkirState();
+    const sortedApiCouriers = [...apiCouriers].sort();
+    const rateCacheKey = `${originResolved.id}|${destinationResolved.id}|${cleanWeightGrams}|${sortedApiCouriers.join(":")}`;
+    const cachedRate = getBoundedCache(state.shippingRateCache, rateCacheKey);
+    if (cachedRate.hit) {
+      return cachedRate.value;
+    }
 
-    const response = await fetch(`${RAJAONGKIR_BASE_URL}/calculate/domestic-cost`, {
-      method: "POST",
-      headers: {
-        key: apiKey,
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: body.toString(),
-      cache: "no-store",
-    });
-
-    const json = await response.json().catch(() => null);
-    const rows = Array.isArray(json?.data) ? json.data : [];
-
-    if (!response.ok || rows.length === 0) {
+    if (isRajaOngkirRateLimited()) {
       return {
         liveAvailable: false,
         source: "fallback",
@@ -646,7 +845,75 @@ export async function calculateDomesticShippingCosts(params: {
           cleanWeightGrams,
           targetCouriers
         ),
-        fallbackReason: "api_error",
+        fallbackReason: "rate_limited",
+      };
+    }
+
+    let ratePromise = state.inFlightRateCalculations.get(rateCacheKey);
+    if (!ratePromise) {
+      ratePromise = (async () => {
+        const body = new URLSearchParams({
+          origin: originResolved.id,
+          destination: destinationResolved.id,
+          weight: String(cleanWeightGrams),
+          courier: sortedApiCouriers.join(":"),
+        });
+
+        try {
+          const response = await fetch(
+            `${RAJAONGKIR_BASE_URL}/calculate/domestic-cost`,
+            {
+              method: "POST",
+              headers: {
+                key: apiKey,
+                "Content-Type": "application/x-www-form-urlencoded",
+              },
+              body: body.toString(),
+              cache: "no-store",
+            }
+          );
+
+          if (response.status === 429) {
+            markRajaOngkirRateLimited();
+            return { rows: null, rateLimited: true };
+          }
+
+          const json = await response.json().catch(() => null);
+          if (json?.meta?.code === 429) {
+            markRajaOngkirRateLimited();
+            return { rows: null, rateLimited: true };
+          }
+
+          if (!response.ok || !Array.isArray(json?.data)) {
+            return { rows: null, rateLimited: false };
+          }
+
+          return { rows: json.data, rateLimited: false };
+        } finally {
+          state.inFlightRateCalculations.delete(rateCacheKey);
+        }
+      })();
+      state.inFlightRateCalculations.set(rateCacheKey, ratePromise);
+    }
+
+    const { rows, rateLimited } = await ratePromise;
+
+    if (!rows || rows.length === 0) {
+      return {
+        liveAvailable: false,
+        source: "fallback",
+        originId: originResolved.id,
+        originLabel: originResolved.label,
+        destinationId: destinationResolved.id,
+        destinationLabel: destinationResolved.label,
+        weight_grams: cleanWeightGrams,
+        weight_kg: weightInKg,
+        options: buildFallbackShippingOptions(
+          params.destination,
+          cleanWeightGrams,
+          targetCouriers
+        ),
+        fallbackReason: rateLimited ? "rate_limited" : "api_error",
       };
     }
 
@@ -702,7 +969,7 @@ export async function calculateDomesticShippingCosts(params: {
       }
     }
 
-    return {
+    const result: ShippingCostCalculationResult = {
       liveAvailable: hasLiveCourier,
       source: hasLiveCourier ? "rajaongkir" : "fallback",
       originId: originResolved.id,
@@ -714,6 +981,18 @@ export async function calculateDomesticShippingCosts(params: {
       options,
       ...(hasLiveCourier ? {} : { fallbackReason: "api_error" }),
     };
+
+    if (hasLiveCourier) {
+      setBoundedCache(
+        state.shippingRateCache,
+        rateCacheKey,
+        result,
+        RATE_CACHE_TTL_MS,
+        MAX_RATE_CACHE_ENTRIES
+      );
+    }
+
+    return result;
   } catch (err) {
     console.warn("RajaOngkir cost calculation fallback:", err);
     return {

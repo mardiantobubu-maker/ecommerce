@@ -289,6 +289,33 @@ async function trackViaBiteship(
   return { kind: "error" };
 }
 
+const TRACKING_CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit
+const TRACKING_RATE_LIMIT_COOLDOWN_MS = 10 * 60 * 1000; // 10 menit
+const MAX_TRACKING_CACHE_ENTRIES = 200;
+
+const globalForTracking = globalThis as typeof globalThis & {
+  __rajaOngkirRateLimitUntil?: number;
+  __rajaOngkirTrackingCache?: Map<
+    string,
+    { outcome: ProviderOutcome; expiresAt: number }
+  >;
+  __rajaOngkirTrackingInFlight?: Map<string, Promise<ProviderOutcome>>;
+};
+
+function getTrackingCache() {
+  if (!globalForTracking.__rajaOngkirTrackingCache) {
+    globalForTracking.__rajaOngkirTrackingCache = new Map();
+  }
+  return globalForTracking.__rajaOngkirTrackingCache;
+}
+
+function getTrackingInFlight() {
+  if (!globalForTracking.__rajaOngkirTrackingInFlight) {
+    globalForTracking.__rajaOngkirTrackingInFlight = new Map();
+  }
+  return globalForTracking.__rajaOngkirTrackingInFlight;
+}
+
 async function trackViaRajaOngkir(
   courierCode: string,
   awb: string,
@@ -298,63 +325,116 @@ async function trackViaRajaOngkir(
   if (!courierCode || !RAJAONGKIR_TRACKING_COURIERS.has(courierCode)) {
     return { kind: "error" };
   }
+  if ((globalForTracking.__rajaOngkirRateLimitUntil || 0) > Date.now()) {
+    return { kind: "error" };
+  }
+
   const phoneDigits = String(lastPhoneNumber || "").replace(/\D/g, "");
   const last5Digits = phoneDigits.length >= 5 ? phoneDigits.slice(-5) : "";
-  const query = new URLSearchParams({
-    awb,
-    courier: courierCode,
-  });
-  if (last5Digits) {
-    query.set("last_phone_number", last5Digits);
-  }
-  const url = `https://rajaongkir.komerce.id/api/v1/track/waybill?${query.toString()}`;
+  const cacheKey = `${courierCode}|${awb.toUpperCase()}|${last5Digits}`;
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { key: apiKey },
-    cache: "no-store",
-  });
-  const json = await res.json().catch(() => null);
-  if (res.ok && json?.data) {
-    const summary = json.data.summary || {};
-    const details = json.data.details || {};
-    const manifestRaw = Array.isArray(json.data.manifest)
-      ? json.data.manifest
-      : [];
-
-    return {
-      kind: "found",
-      data: {
-        liveAvailable: true,
-        provider: "rajaongkir",
-        status:
-          json.data.delivery_status?.status ||
-          summary.status ||
-          null,
-        service: summary.service_code || null,
-        origin: details.origin || null,
-        destination: details.destination || null,
-        shipper: details.shippper_name || details.shipper_name || null,
-        receiver: details.receiver_name || null,
-        history: manifestRaw.map((m: any) => ({
-          date: [m.manifest_date, m.manifest_time].filter(Boolean).join(" "),
-          desc: m.manifest_description || "",
-          location: m.city_name || "",
-        })),
-      },
-    };
+  const cache = getTrackingCache();
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    if (cached.expiresAt > Date.now()) {
+      return cached.outcome;
+    }
+    cache.delete(cacheKey);
   }
 
-  if (
-    res.status === 400 ||
-    res.status === 404 ||
-    json?.meta?.code === 400 ||
-    json?.meta?.code === 404
-  ) {
-    return { kind: "not_found" };
-  }
+  const inFlight = getTrackingInFlight();
+  const existing = inFlight.get(cacheKey);
+  if (existing) return existing;
 
-  return { kind: "error" };
+  const task = (async (): Promise<ProviderOutcome> => {
+    try {
+      const query = new URLSearchParams({
+        awb,
+        courier: courierCode,
+      });
+      if (last5Digits) {
+        query.set("last_phone_number", last5Digits);
+      }
+      const url = `https://rajaongkir.komerce.id/api/v1/track/waybill?${query.toString()}`;
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { key: apiKey },
+        cache: "no-store",
+      });
+
+      if (res.status === 429) {
+        globalForTracking.__rajaOngkirRateLimitUntil =
+          Date.now() + TRACKING_RATE_LIMIT_COOLDOWN_MS;
+        return { kind: "error" };
+      }
+
+      const json = await res.json().catch(() => null);
+      if (json?.meta?.code === 429) {
+        globalForTracking.__rajaOngkirRateLimitUntil =
+          Date.now() + TRACKING_RATE_LIMIT_COOLDOWN_MS;
+        return { kind: "error" };
+      }
+
+      if (res.ok && json?.data) {
+        const summary = json.data.summary || {};
+        const details = json.data.details || {};
+        const manifestRaw = Array.isArray(json.data.manifest)
+          ? json.data.manifest
+          : [];
+
+        const outcome: ProviderOutcome = {
+          kind: "found",
+          data: {
+            liveAvailable: true,
+            provider: "rajaongkir",
+            status:
+              json.data.delivery_status?.status ||
+              summary.status ||
+              null,
+            service: summary.service_code || null,
+            origin: details.origin || null,
+            destination: details.destination || null,
+            shipper: details.shippper_name || details.shipper_name || null,
+            receiver: details.receiver_name || null,
+            history: manifestRaw.map((m: any) => ({
+              date: [m.manifest_date, m.manifest_time].filter(Boolean).join(" "),
+              desc: m.manifest_description || "",
+              location: m.city_name || "",
+            })),
+          },
+        };
+
+        if (cache.has(cacheKey)) cache.delete(cacheKey);
+        cache.set(cacheKey, {
+          outcome,
+          expiresAt: Date.now() + TRACKING_CACHE_TTL_MS,
+        });
+        while (cache.size > MAX_TRACKING_CACHE_ENTRIES) {
+          const oldest = cache.keys().next().value;
+          if (oldest === undefined) break;
+          cache.delete(oldest);
+        }
+        return outcome;
+      }
+
+      if (
+        res.status === 400 ||
+        res.status === 404 ||
+        json?.meta?.code === 400 ||
+        json?.meta?.code === 404
+      ) {
+        return { kind: "not_found" };
+      }
+
+      return { kind: "error" };
+    } finally {
+      inFlight.delete(cacheKey);
+    }
+  })();
+
+  inFlight.set(cacheKey, task);
+  return task;
 }
 
 export async function trackWaybill(

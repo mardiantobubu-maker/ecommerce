@@ -33,10 +33,20 @@ export async function GET(request: Request) {
       limit,
       apiKey
     );
-    return NextResponse.json({
-      liveAvailable: true,
-      destinations,
-    });
+    return NextResponse.json(
+      {
+        liveAvailable: true,
+        destinations,
+      },
+      destinations.length > 0
+        ? {
+            headers: {
+              "Cache-Control":
+                "public, s-maxage=3600, stale-while-revalidate=86400",
+            },
+          }
+        : undefined
+    );
   } catch {
     return NextResponse.json(
       { liveAvailable: false, destinations: [] },
