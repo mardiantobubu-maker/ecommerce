@@ -407,6 +407,11 @@ const AdminOrders = () => {
                             Ambil di Toko
                           </span>
                         )}
+                        {o.shipping_method === 'dp_pending' && (
+                          <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-black uppercase bg-orange/10 text-orange border border-orange/20">
+                            Tentukan Saat Pelunasan
+                          </span>
+                        )}
                       </div>
                       <span className="text-xs font-bold text-dark">
                         {totalPcs.toLocaleString("id-ID")} Unit {isWholesale && `(${(totalPcs/20).toLocaleString("id-ID")} Kodi)`}
@@ -418,6 +423,28 @@ const AdminOrders = () => {
                     <span className="text-[11px] font-bold text-dark-4 uppercase">Total Bayar</span>
                     <div className="flex flex-col items-end">
                       <div className="font-black text-dark text-xl">Rp{o.total_amount.toLocaleString()}</div>
+                      {o.is_booking && (o.dp_amount || o.booking_period) && (
+                        <div className="mt-1 bg-blue/5 border border-blue/20 rounded p-2 text-right">
+                          <p className="text-[9px] font-black text-blue uppercase tracking-wider">
+                            {o.dp_option === 'lunas' ? 'Pre-Order Lunas' : 'Pre-Order DP'}
+                          </p>
+                          {o.booking_period && (
+                            <p className="text-[10px] font-semibold text-dark mt-0.5">
+                              {o.booking_period}
+                            </p>
+                          )}
+                          {o.dp_amount && (
+                            <p className="text-[11px] font-bold text-blue mt-0.5">
+                              DP: Rp{o.dp_amount.toLocaleString()}
+                            </p>
+                          )}
+                          {o.dp_amount && o.dp_option !== 'lunas' && (
+                            <p className="text-[10px] text-dark-4 font-medium">
+                              Sisa: Rp{(o.total_amount - o.dp_amount).toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+                      )}
                       <div className="mt-1">
                         {o.payment_method === 'invoice' ? (
                           <span className="bg-blue text-white px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider">B2B INVOICE</span>
@@ -550,11 +577,20 @@ const AdminOrders = () => {
                   <td className="py-6 px-4 align-top">
                     <div className="flex flex-col">
                       <span className="text-dark font-black text-sm">Rp{o.total_amount.toLocaleString()}</span>
-                      {o.is_booking && o.dp_amount && (
+                      {o.is_booking && (o.dp_amount || o.booking_period) && (
                         <div className="mt-1 bg-blue/5 border border-blue/20 rounded p-1.5">
-                          <p className="text-[9px] font-black text-blue uppercase tracking-wider">Pre-Order DP</p>
-                          <p className="text-[11px] font-bold text-blue">DP: Rp{o.dp_amount.toLocaleString()}</p>
-                          {o.dp_option !== 'lunas' && (
+                          <p className="text-[9px] font-black text-blue uppercase tracking-wider">
+                            {o.dp_option === 'lunas' ? 'Pre-Order Lunas' : 'Pre-Order DP'}
+                          </p>
+                          {o.booking_period && (
+                            <p className="text-[10px] font-semibold text-dark mt-0.5 leading-snug">
+                              {o.booking_period}
+                            </p>
+                          )}
+                          {o.dp_amount && (
+                            <p className="text-[11px] font-bold text-blue mt-0.5">DP: Rp{o.dp_amount.toLocaleString()}</p>
+                          )}
+                          {o.dp_amount && o.dp_option !== 'lunas' && (
                             <p className="text-[10px] text-dark-4 font-medium">Sisa: Rp{(o.total_amount - o.dp_amount).toLocaleString()}</p>
                           )}
                         </div>

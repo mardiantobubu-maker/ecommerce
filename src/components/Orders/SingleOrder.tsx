@@ -287,7 +287,7 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
         <div className="min-w-0">
           <p className="text-sm font-bold text-dark whitespace-nowrap">{formattedTotal}</p>
           {isDpBooking && (
-            <div className="mt-1 bg-blue/5 border border-blue/15 rounded-md px-2 py-1 text-[10px] lg:text-[11px] leading-tight">
+            <div className="mt-1 bg-blue/5 rounded-md px-2 py-1 text-[10px] lg:text-[11px] leading-tight">
               <p className="font-bold text-blue whitespace-nowrap">
                 DP: {formatIdr(dpAmountNum)}
               </p>
