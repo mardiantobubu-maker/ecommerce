@@ -85,13 +85,11 @@ export async function CategoryLandingPage({ slug }: { slug: string }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionSchema) }}
         />
       )}
-      <React.Suspense fallback={null}>
-        <ShopWithSidebar
-          initialProducts={initialProducts}
-          initialCategory={config?.categoryName}
-          landingPage={config}
-        />
-      </React.Suspense>
+      <ShopWithSidebar
+        initialProducts={initialProducts}
+        initialCategory={config?.categoryName}
+        landingPage={config}
+      />
     </>
   );
 }

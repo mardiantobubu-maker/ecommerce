@@ -63,9 +63,7 @@ const SeragamSekolahPage = async () => {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionSchema) }}
       />
-      <React.Suspense fallback={null}>
-        <ShopWithSidebar initialProducts={initialProducts} />
-      </React.Suspense>
+      <ShopWithSidebar initialProducts={initialProducts} />
     </>
   );
 };

@@ -26,6 +26,21 @@ import {
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 const CATEGORY_ORDER = CATEGORIES;
 
+const SearchQuerySync = ({
+  onChange,
+}: {
+  onChange: (value: string | null) => void;
+}) => {
+  const searchParams = useSearchParams();
+  const q = searchParams.get("search");
+
+  useEffect(() => {
+    onChange(q);
+  }, [q, onChange]);
+
+  return null;
+};
+
 const ShopWithSidebar = ({
   initialProducts,
   initialCategory,
@@ -35,8 +50,7 @@ const ShopWithSidebar = ({
   initialCategory?: string;
   landingPage?: CategoryLandingConfig;
 }) => {
-  const searchParams = useSearchParams();
-  const query = searchParams.get("search");
+  const [query, setQuery] = useState<string | null>(null);
 
   const [products, setProducts] = useState<any[]>(initialProducts || []);
   const [categoriesFromDB, setCategoriesFromDB] = useState<any[]>([]);
@@ -341,6 +355,9 @@ const ShopWithSidebar = ({
 
   return (
     <>
+      <React.Suspense fallback={null}>
+        <SearchQuerySync onChange={setQuery} />
+      </React.Suspense>
       <Breadcrumb
         title={landingPage ? landingPage.categoryName : "Jelajahi Semua Produk"}
         pages={landingPage ? ["toko", "/", landingPage.categoryName] : ["toko", "/", "toko dengan sidebar"]}
