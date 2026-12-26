@@ -173,6 +173,7 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
     remainingAmount: remainingDpAmount,
     dpPercentLabel,
     isDpPaid,
+    dueDateLong,
     dueDateShort,
     daysLeft,
     isNearDue,
@@ -184,6 +185,9 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
       currency: "IDR",
       maximumFractionDigits: 0,
     }).format(val);
+  const showDpWarning =
+    isDpBooking &&
+    (isForfeited || ["pending", "on-hold", "processing"].includes(rawStatus));
   const dpBadgeLabel = isForfeited
     ? "DP Hangus"
     : `${isDpPaid ? "Sudah DP" : "DP"}${dpPercentLabel ? ` ${dpPercentLabel}` : ""}`;
@@ -192,10 +196,15 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
     <>
       {/* Desktop & Tablet View Row */}
       <div
-        className={`${ORDER_TABLE_GRID_CLASS} py-4.5 lg:py-5 hover:bg-gray-2/30 transition-colors ${
+        className={`hidden md:block hover:bg-gray-2/30 transition-colors ${
           isLast ? "rounded-b-2xl" : "border-b border-gray-3"
         }`}
       >
+        <div
+          className={`${ORDER_TABLE_GRID_CLASS} ${
+            showDpWarning ? "pt-4.5 lg:pt-5 pb-3" : "py-4.5 lg:py-5"
+          }`}
+        >
         <div className="min-w-0">
           <p className="text-sm font-semibold text-blue whitespace-nowrap">
             #{orderId.slice(-8).toUpperCase()}
@@ -238,18 +247,33 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
             <span className="block text-[10px] lg:text-[11px] text-red font-black mt-1.5 tracking-tight leading-tight">BUKTI BELUM DIUNGGAH</span>
           )}
           {isDpBooking && (
-            <span
-              className={`inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] lg:text-[11px] font-bold border whitespace-nowrap ${
-                isForfeited
-                  ? "bg-red/10 text-red border-red/20"
-                  : isDpPaid
-                  ? "bg-blue/10 text-blue border-blue/20"
-                  : "bg-orange/10 text-orange border-orange/20"
-              }`}
-            >
-              {isForfeited ? "⚠ " : isDpPaid ? "✓ " : ""}
-              {dpBadgeLabel}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] lg:text-[11px] font-bold border whitespace-nowrap ${
+                  isForfeited
+                    ? "bg-red/10 text-red border-red/20"
+                    : isDpPaid
+                    ? "bg-blue/10 text-blue border-blue/20"
+                    : "bg-orange/10 text-orange border-orange/20"
+                }`}
+              >
+                {isForfeited ? "⚠ " : isDpPaid ? "✓ " : ""}
+                {dpBadgeLabel}
+              </span>
+              {dueDateShort && (
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] lg:text-[11px] font-semibold whitespace-nowrap ${
+                    isForfeited
+                      ? "bg-red/10 text-red"
+                      : isNearDue
+                      ? "bg-orange/10 text-orange"
+                      : "bg-gray-2 text-dark-4"
+                  }`}
+                >
+                  {isForfeited ? "Lewat Jatuh Tempo" : `Tempo: ${dueDateShort}`}
+                </span>
+              )}
+            </div>
           )}
           {(status === 'canceled' || status === 'cancelled') && orderItem.cancellation_note && (
             <div className="mt-2 p-2 bg-red/5 rounded border border-red/10 w-full">
@@ -297,26 +321,9 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
               >
                 DP: {formatIdr(dpAmountNum)}
               </p>
-              {isForfeited ? (
-                <p className="text-red font-bold whitespace-nowrap">
-                  Lewat Jatuh Tempo
-                </p>
-              ) : (
-                <>
-                  <p className="text-dark-4 font-medium whitespace-nowrap">
-                    Sisa: {formatIdr(remainingDpAmount)}
-                  </p>
-                  {dueDateShort && (
-                    <p
-                      className={`font-medium whitespace-nowrap mt-0.5 ${
-                        isNearDue ? "text-orange" : "text-dark-5"
-                      }`}
-                    >
-                      Tempo: {dueDateShort}
-                    </p>
-                  )}
-                </>
-              )}
+              <p className="text-dark-4 font-medium whitespace-nowrap">
+                Sisa: {formatIdr(remainingDpAmount)}
+              </p>
             </div>
           )}
         </div>
@@ -332,6 +339,48 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
             />
           )}
         </div>
+        </div>
+
+        {showDpWarning && (
+          <div className="px-5 lg:px-7.5 pb-4">
+            <div
+              className={`rounded-lg px-3.5 py-2 text-[11px] lg:text-xs leading-relaxed border ${
+                isForfeited
+                  ? "bg-red/5 border-red/20 text-red"
+                  : "bg-orange/5 border-orange/20 text-dark-3"
+              }`}
+            >
+              {isForfeited ? (
+                <>
+                  <strong className="font-bold">⚠ DP Hangus:</strong> Batas waktu
+                  pelunasan{dueDateLong ? ` (${dueDateLong})` : ""} telah
+                  terlewati. Sesuai ketentuan Pre-Order, pesanan dianggap batal
+                  otomatis dan DP tidak dapat dikembalikan.
+                </>
+              ) : (
+                <>
+                  <strong className="font-bold text-orange">⚠ Perhatian:</strong>{" "}
+                  Mohon lunasi sisa pembayaran sebesar{" "}
+                  <strong className="text-dark">
+                    {formatIdr(remainingDpAmount)}
+                  </strong>
+                  {dueDateLong ? (
+                    <>
+                      {" "}
+                      paling lambat <strong className="text-dark">{dueDateLong}</strong>
+                      {daysLeft !== null && daysLeft >= 0
+                        ? ` (sisa ${daysLeft} hari)`
+                        : ""}
+                    </>
+                  ) : null}
+                  . Melewati tanggal jatuh tempo tanpa pelunasan atau konfirmasi,
+                  pesanan batal otomatis dan{" "}
+                  <strong className="text-red">DP dinyatakan hangus</strong>.
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Mobile View Card */}
