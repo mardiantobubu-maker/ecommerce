@@ -237,6 +237,10 @@ const AdminShipping = () => {
                     <span className="inline-flex items-center px-3 py-1 rounded-md text-[10px] font-black uppercase bg-green/5 text-green-600 border border-green-500/20">
                       Ambil di Toko
                     </span>
+                  ) : order.shipping_method === 'dp_pending' ? (
+                    <span className="inline-flex items-center px-3 py-1 rounded-md text-[10px] font-black uppercase bg-orange/10 text-orange border border-orange/20">
+                      Tentukan Saat Pelunasan
+                    </span>
                   ) : (
                     <span className={`inline-flex items-center px-3 py-1 rounded-md text-[10px] font-black uppercase border ${
                       order.shipping_method?.toLowerCase().includes('jne') ? 'bg-blue/5 text-[#00529C] border-[#00529C]/30' :

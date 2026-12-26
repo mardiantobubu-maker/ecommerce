@@ -242,9 +242,12 @@ const ShippingMethod = ({
     items,
   ]);
 
-  // Notify parent on mount with default value
+  // Notify parent on mount with default value (only for non-booking orders)
   useEffect(() => {
-    onShippingChangeRef.current?.("free", 0, "Ambil di Toko", "");
+    if (!isBooking) {
+      onShippingChangeRef.current?.("free", 0, "Ambil di Toko", "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Switch away from 'free' if it becomes restricted (Pre-Order / Booking)

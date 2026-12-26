@@ -75,13 +75,29 @@ const Checkout = () => {
     if (!booking) {
       setDpOption("dp50");
       setDpAmount(0);
+    } else {
+      setPaymentMethod((prev) => (prev === "cash" || prev === "invoice" ? "bank" : prev));
+      if (dpOption !== "lunas") {
+        setShippingMethod("dp_pending");
+        setShippingCost(0);
+        setCourier("Ditentukan saat pelunasan");
+        setShippingService("");
+      }
     }
   };
 
   const handleDPChange = (option: string, amount: number) => {
     setDpOption(option);
     setDpAmount(amount);
+    if (option !== "lunas") {
+      setShippingMethod("dp_pending");
+      setShippingCost(0);
+      setCourier("Ditentukan saat pelunasan");
+      setShippingService("");
+    }
   };
+
+  const isDpPayment = isBooking && dpOption !== "lunas";
 
   const volumeDiscountInfo = getKodiDiscount(totalKodi);
   const volumeDiscountAmount = volumeDiscountInfo ? subtotal * volumeDiscountInfo.discount : 0;
@@ -94,7 +110,12 @@ const Checkout = () => {
       discountAmount = appliedCoupon.discount_value;
     }
   }
-  const finalPrice = Math.max(0, totalPrice - discountAmount + shippingCost);
+  const effectiveShippingCost = isDpPayment ? 0 : shippingCost;
+  const finalPrice = Math.max(0, totalPrice - discountAmount + effectiveShippingCost);
+  const dpPercent = dpOption === "dp30" ? 30 : dpOption === "dp50" ? 50 : 100;
+  const effectiveDpAmount = isBooking
+    ? Math.round((finalPrice * dpPercent) / 100)
+    : dpAmount;
 
   useEffect(() => {
     let isMounted = true;
@@ -280,12 +301,15 @@ const Checkout = () => {
         ...item,
         weight: resolveProductUnitWeightGrams(item.weight),
       }));
-      const formattedCourier =
-        shippingMethod === "free"
-          ? "Ambil di Toko"
-          : shippingService
-          ? `${courier} (${shippingService})`
-          : courier;
+      const effectivePaymentMethod = isBooking ? "bank" : paymentMethod;
+      const effectiveShippingMethod = isDpPayment ? "dp_pending" : shippingMethod;
+      const formattedCourier = isDpPayment
+        ? "Ditentukan saat pelunasan"
+        : shippingMethod === "free"
+        ? "Ambil di Toko"
+        : shippingService
+        ? `${courier} (${shippingService})`
+        : courier;
 
       const { data: orderData, error: orderError } = await supabase
         .from('orders')
@@ -296,15 +320,15 @@ const Checkout = () => {
             total_amount: finalPrice,
             items: normalizedOrderItems,
             notes: notes,
-            payment_method: paymentMethod,
-            shipping_method: shippingMethod,
-            shipping_cost: shippingCost,
+            payment_method: effectivePaymentMethod,
+            shipping_method: effectiveShippingMethod,
+            shipping_cost: effectiveShippingCost,
             is_booking: isBooking,
             booking_period: bookingPeriod,
             shipping_address: shippingAddress,
-            payment_proof: paymentMethod === 'invoice' ? mouUrl : null,
+            payment_proof: effectivePaymentMethod === 'invoice' ? mouUrl : null,
             dp_option: isBooking ? dpOption : null,
-            dp_amount: isBooking ? (dpAmount || Math.round(finalPrice * 0.5)) : null,
+            dp_amount: isBooking ? effectiveDpAmount : null,
             courier: formattedCourier,
           }
         ])
@@ -449,27 +473,34 @@ const Checkout = () => {
 
               {/* // <!-- checkout right --> */}
               <div className="lg:max-w-[455px] w-full">
-                {/* // <!-- shipping box --> */}
-                <ShippingMethod 
-                  isBooking={isBooking}
-                  totalWeight={totalWeight}
-                  items={cartItems}
-                  destination={shippingAddress}
-                  onShippingChange={(method, cost, courierLabel, service) => {
-                    setShippingMethod(method);
-                    setShippingCost(cost);
-                    setCourier(courierLabel);
-                    setShippingService(service || "");
-                    if (method === "free") {
-                      setPaymentMethod("cash");
-                    } else if (paymentMethod === "cash") {
-                      setPaymentMethod("bank");
-                    }
-                  }} 
-                />
+                {/* // <!-- shipping box (sembunyikan saat pembayaran DP) --> */}
+                {!isDpPayment && (
+                  <ShippingMethod 
+                    isBooking={isBooking}
+                    totalWeight={totalWeight}
+                    items={cartItems}
+                    destination={shippingAddress}
+                    onShippingChange={(method, cost, courierLabel, service) => {
+                      setShippingMethod(method);
+                      setShippingCost(cost);
+                      setCourier(courierLabel);
+                      setShippingService(service || "");
+                      if (method === "free" && !isBooking) {
+                        setPaymentMethod("cash");
+                      } else {
+                        setPaymentMethod((prev) => (prev === "cash" ? "bank" : prev));
+                      }
+                    }} 
+                  />
+                )}
 
                 {/* <!-- payment box --> */}
-                <PaymentMethod selected={paymentMethod} onSelect={setPaymentMethod} isBooking={isBooking} shippingMethod={shippingMethod} />
+                <PaymentMethod
+                  selected={isBooking ? "bank" : paymentMethod}
+                  onSelect={setPaymentMethod}
+                  isBooking={isBooking}
+                  shippingMethod={isDpPayment ? "dp_pending" : shippingMethod}
+                />
 
                 {/* <!-- MOU Upload for B2B --> */}
                 {paymentMethod === 'invoice' && (
@@ -600,19 +631,25 @@ const Checkout = () => {
                       <div>
                         <p className="text-dark">Biaya Pengiriman</p>
                         <p className="text-xs text-dark-4">
-                          {shippingMethod === "free"
+                          {isDpPayment
+                            ? "Ditentukan saat pelunasan"
+                            : shippingMethod === "free"
                             ? "Ambil di Toko"
                             : shippingService
                             ? `${courier} (${shippingService})`
                             : courier || "Ekspedisi"}
-                          {totalWeight > 0 && shippingMethod !== "free"
+                          {totalWeight > 0 && !isDpPayment && shippingMethod !== "free"
                             ? ` · ${Math.max(1, Math.ceil(totalWeight / 1000))} Kg`
                             : ""}
                         </p>
                       </div>
                       <div>
-                        <p className={`text-right font-medium ${shippingCost === 0 ? "text-green" : "text-dark"}`}>
-                          {shippingCost === 0 ? "Gratis" : `Rp${shippingCost.toLocaleString("id-ID")}`}
+                        <p className={`text-right font-medium ${isDpPayment ? "text-dark-4 text-sm" : effectiveShippingCost === 0 ? "text-green" : "text-dark"}`}>
+                          {isDpPayment
+                            ? "Belum termasuk"
+                            : effectiveShippingCost === 0
+                            ? "Gratis"
+                            : `Rp${effectiveShippingCost.toLocaleString("id-ID")}`}
                         </p>
                       </div>
                     </div>
@@ -657,12 +694,12 @@ const Checkout = () => {
                         <div className="py-3 border-t border-blue/10">
                           <div className="flex justify-between items-center">
                             <p className="text-sm text-blue font-medium">Dibayar Sekarang ({dpOption === 'dp30' ? '30%' : dpOption === 'dp50' ? '50%' : '100%'}):</p>
-                            <p className="text-sm font-bold text-blue">{new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(dpAmount || Math.round(finalPrice * 0.5))}</p>
+                            <p className="text-sm font-bold text-blue">{new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(effectiveDpAmount)}</p>
                           </div>
                           {dpOption !== 'lunas' && (
                             <div className="flex justify-between items-center mt-1">
                               <p className="text-xs text-dark-4">Sisa Pelunasan:</p>
-                              <p className="text-xs font-bold text-dark">{new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(finalPrice - (dpAmount || Math.round(finalPrice * 0.5)))}</p>
+                              <p className="text-xs font-bold text-dark">{new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(finalPrice - effectiveDpAmount)}</p>
                             </div>
                           )}
                         </div>

@@ -89,6 +89,7 @@ function getPaymentMethodLabel(method?: string) {
 function getShippingMethodLabel(shippingMethod?: string, courier?: string) {
   const normalized = String(shippingMethod || "").toLowerCase();
   if (normalized === "free") return "Ambil Sendiri di Lokasi";
+  if (normalized === "dp_pending") return "Ditentukan saat pelunasan";
   if (courier) return courier;
   if (shippingMethod) return String(shippingMethod).toUpperCase();
   return "Pengiriman Reguler";
@@ -473,7 +474,11 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
           <div className="flex justify-between items-center text-sm">
             <span className="text-dark-4">Ongkos Kirim</span>
             <span className="font-semibold text-dark">
-              {shippingCost > 0 ? formatRupiah(shippingCost) : "Gratis"}
+              {String(orderItem?.shipping_method || "").toLowerCase() === "dp_pending"
+                ? "Ditentukan saat pelunasan"
+                : shippingCost > 0
+                ? formatRupiah(shippingCost)
+                : "Gratis"}
             </span>
           </div>
 
