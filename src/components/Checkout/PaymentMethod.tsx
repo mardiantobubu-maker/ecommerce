@@ -101,7 +101,7 @@ const PaymentMethod = ({ selected, onSelect, isBooking = false, shippingMethod =
                     {selected === "cash" && <div className="h-2.5 w-2.5 rounded-full bg-blue"></div>}
                   </div>
                 </label>
-                <div className={`flex-1 rounded-xl border-2 p-5 transition-all ${selected === "cash" ? "border-blue bg-blue/5 shadow-sm" : "border-gray-2 bg-white"}`}>
+                <div className={`flex-1 min-w-0 rounded-xl border-2 p-5 transition-all ${selected === "cash" ? "border-blue bg-blue/5 shadow-sm" : "border-gray-2 bg-white"}`}>
                   <label htmlFor="cash" className="flex cursor-pointer select-none items-center gap-4">
                     <div className="w-12 h-12 bg-white rounded-lg shadow-sm flex items-center justify-center p-2 shrink-0">
                       <div className="text-blue font-black text-sm">RP</div>
@@ -113,7 +113,7 @@ const PaymentMethod = ({ selected, onSelect, isBooking = false, shippingMethod =
                       </p>
                     </div>
                   </label>
-                  <StorePickupAddress compact className="mt-3" />
+                  <StorePickupAddress compact className="mt-3" showMapsLink={false} />
                 </div>
               </div>
             )}

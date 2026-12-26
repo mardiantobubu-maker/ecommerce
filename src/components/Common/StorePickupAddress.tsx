@@ -5,12 +5,14 @@ import { STORE_PICKUP_LOCATION } from "@/lib/store-location";
 interface StorePickupAddressProps {
   compact?: boolean;
   className?: string;
+  showMapsLink?: boolean;
 }
 
-/** Displays the store pickup address and Google Maps link for COD orders. */
+/** Displays the store pickup address and optional Google Maps link for COD orders. */
 export default function StorePickupAddress({
   compact = false,
   className = "",
+  showMapsLink = true,
 }: StorePickupAddressProps) {
   return (
     <div
@@ -31,28 +33,30 @@ export default function StorePickupAddress({
           </p>
         </div>
 
-        <a
-          href={STORE_PICKUP_LOCATION.googleMapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-green/10 text-green hover:bg-green hover:text-white text-xs font-bold transition-all shrink-0"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        {showMapsLink && (
+          <a
+            href={STORE_PICKUP_LOCATION.googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-green/10 text-green hover:bg-green hover:text-white text-xs font-bold transition-all shrink-0"
           >
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-            <circle cx="12" cy="10" r="3" />
-          </svg>
-          Buka di Google Maps →
-        </a>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            Buka di Google Maps →
+          </a>
+        )}
       </div>
     </div>
   );
