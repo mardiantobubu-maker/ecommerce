@@ -292,8 +292,11 @@ const NewArrival = ({
   };
 
   useEffect(() => {
+    let rafId: number | null = null;
+    const headerEl = document.querySelector("header");
+
     const updateStickyMetrics = () => {
-      const headerEl = document.querySelector("header");
+      rafId = null;
       const nextHeaderHeight = headerEl
         ? Math.round(headerEl.getBoundingClientRect().height)
         : 0;
@@ -314,25 +317,32 @@ const NewArrival = ({
       setIsSticky((prev) => (prev === pinned ? prev : pinned));
     };
 
-    updateStickyMetrics();
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateStickyMetrics);
+    };
 
-    const headerEl = document.querySelector("header");
+    scheduleUpdate();
+
     const resizeObserver =
       typeof ResizeObserver !== "undefined" && headerEl
-        ? new ResizeObserver(() => updateStickyMetrics())
+        ? new ResizeObserver(scheduleUpdate)
         : null;
 
     if (resizeObserver && headerEl) {
       resizeObserver.observe(headerEl);
     }
 
-    window.addEventListener("scroll", updateStickyMetrics, { passive: true });
-    window.addEventListener("resize", updateStickyMetrics, { passive: true });
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
 
     return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
       resizeObserver?.disconnect();
-      window.removeEventListener("scroll", updateStickyMetrics);
-      window.removeEventListener("resize", updateStickyMetrics);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
     };
   }, []);
 

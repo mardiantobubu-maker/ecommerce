@@ -93,73 +93,50 @@ export default function TawkWidget() {
 
     installTawkConsoleFilter();
 
-    let safeProbe: HTMLDivElement | null = null;
-    let bottomAnchor: HTMLDivElement | null = null;
     let bodyObserver: MutationObserver | null = null;
     let containerObserver: MutationObserver | null = null;
+    let deferredTimer: number | null = null;
+    let idleCallbackId: number | null = null;
     let isApplying = false;
-    let rafPending = false;
+    let rafId: number | null = null;
     let cleanedUp = false;
-
-    const ensureProbes = () => {
-      if (!document.body) return false;
-      if (!safeProbe || !safeProbe.isConnected) {
-        safeProbe = document.createElement("div");
-        safeProbe.style.cssText =
-          "position:fixed;bottom:0;left:0;width:1px;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none;z-index:-1;";
-        document.body.appendChild(safeProbe);
-      }
-      if (!bottomAnchor || !bottomAnchor.isConnected) {
-        bottomAnchor = document.createElement("div");
-        bottomAnchor.style.cssText =
-          "position:fixed;bottom:0;left:0;width:1px;height:1px;visibility:hidden;pointer-events:none;z-index:-1;";
-        document.body.appendChild(bottomAnchor);
-      }
-      return true;
-    };
-
-    const getSafeBottom = () => {
-      if (!ensureProbes() || !safeProbe) return 0;
-      return Math.round(safeProbe.getBoundingClientRect().height || 0);
-    };
+    const interactionEvents = ["scroll", "pointerdown", "touchstart", "keydown"] as const;
 
     const getTargetOffsets = () => {
       const isCompact = window.innerWidth < 1280;
-      const safeBottom = getSafeBottom();
-      let targetBottom = isCompact ? 154 + safeBottom : 88;
+      const baseBottom = isCompact ? 154 : 88;
       const targetRight = isCompact ? 14 : 20;
+      let targetBottomCss = isCompact
+        ? "calc(154px + env(safe-area-inset-bottom, 0px))"
+        : "88px";
 
-      if (ensureProbes() && bottomAnchor) {
-        const scrollBtn = document.querySelector(".scroll-to-top-btn");
-        if (scrollBtn) {
-          const btnRect = scrollBtn.getBoundingClientRect();
-          const anchorRect = bottomAnchor.getBoundingClientRect();
-          if (btnRect.height > 0 && anchorRect.bottom > 0) {
-            targetBottom = Math.max(
-              targetBottom,
-              Math.round(anchorRect.bottom - btnRect.top + 24)
-            );
+      const scrollBtn = document.querySelector(".scroll-to-top-btn");
+      if (scrollBtn) {
+        const btnRect = scrollBtn.getBoundingClientRect();
+        if (btnRect.height > 0 && window.innerHeight > 0) {
+          const btnOffset = Math.round(window.innerHeight - btnRect.top + 24);
+          if (btnOffset > baseBottom) {
+            targetBottomCss = `${btnOffset}px`;
           }
         }
       }
 
-      return { bottom: targetBottom, right: targetRight, safeBottom, isCompact };
+      return { bottomCss: targetBottomCss, right: targetRight, isCompact };
     };
 
     const findMinWidgetIframe = (): HTMLIFrameElement | null => {
-      const container = document.querySelector(".widget-visible") || document.body;
+      const container = document.querySelector(".widget-visible");
       if (!container) return null;
       const iframes = container.querySelectorAll("iframe");
       for (let i = 0; i < iframes.length; i++) {
         const el = iframes[i];
         if (el.hasAttribute("srcdoc")) continue;
         const w = parseFloat(el.getAttribute("width") || el.style.width || "0");
-        if (
-          w >= 20 &&
-          w <= 180 &&
-          window.getComputedStyle(el).position === "fixed"
-        ) {
-          return el;
+        if (w >= 20 && w <= 180) {
+          const isFixed =
+            el.style.position === "fixed" ||
+            window.getComputedStyle(el).position === "fixed";
+          if (isFixed) return el;
         }
       }
       return null;
@@ -191,18 +168,17 @@ export default function TawkWidget() {
       if (!iframe) return;
 
       const offsets = getTargetOffsets();
-      const nextBottom = `${offsets.bottom}px`;
       const nextRight = `${offsets.right}px`;
 
       if (
-        iframe.style.getPropertyValue("bottom") !== nextBottom ||
+        iframe.style.getPropertyValue("bottom") !== offsets.bottomCss ||
         iframe.style.getPropertyPriority("bottom") !== "important" ||
         iframe.style.getPropertyValue("right") !== nextRight ||
         iframe.style.getPropertyPriority("right") !== "important"
       ) {
         isApplying = true;
         try {
-          iframe.style.setProperty("bottom", nextBottom, "important");
+          iframe.style.setProperty("bottom", offsets.bottomCss, "important");
           iframe.style.setProperty("right", nextRight, "important");
         } finally {
           isApplying = false;
@@ -210,17 +186,16 @@ export default function TawkWidget() {
       }
     };
 
-    syncFnRef.current = syncVisibilityAndPosition;
-    latestTawkSync = syncVisibilityAndPosition;
-
     const scheduleSync = () => {
-      if (rafPending || cleanedUp) return;
-      rafPending = true;
-      window.requestAnimationFrame(() => {
-        rafPending = false;
+      if (rafId !== null || cleanedUp) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
         syncVisibilityAndPosition();
       });
     };
+
+    syncFnRef.current = scheduleSync;
+    latestTawkSync = scheduleSync;
 
     const observeWidgetContainer = () => {
       const container = document.querySelector(".widget-visible") as HTMLElement | null;
@@ -235,16 +210,30 @@ export default function TawkWidget() {
         attributes: true,
         attributeFilter: ["style"],
       });
-      syncVisibilityAndPosition();
+      scheduleSync();
       return true;
     };
 
+    const cleanupInitTriggers = () => {
+      if (deferredTimer !== null) {
+        window.clearTimeout(deferredTimer);
+        deferredTimer = null;
+      }
+      if (idleCallbackId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleCallbackId);
+        idleCallbackId = null;
+      }
+      window.removeEventListener("load", scheduleInit);
+      interactionEvents.forEach((evt) => window.removeEventListener(evt, ensureInitialized));
+    };
+
     const ensureInitialized = () => {
-      if (initializedRef.current || !isHomeRef.current) return;
+      if (cleanedUp || initializedRef.current || !isHomeRef.current) return;
       initializedRef.current = true;
+      cleanupInitTriggers();
       installTawkConsoleFilter();
 
-      const initial = getTargetOffsets();
+      const isCompact = window.innerWidth < 1280;
       window.Tawk_API = window.Tawk_API || {};
       if (!window.Tawk_LoadStart) {
         window.Tawk_LoadStart = new Date();
@@ -254,13 +243,13 @@ export default function TawkWidget() {
         visibility: {
           desktop: {
             position: "br",
-            xOffset: initial.isCompact ? 14 : 20,
-            yOffset: initial.isCompact ? 154 + initial.safeBottom : 88,
+            xOffset: isCompact ? 14 : 20,
+            yOffset: isCompact ? 154 : 88,
           },
           mobile: {
             position: "br",
             xOffset: 14,
-            yOffset: 154 + initial.safeBottom,
+            yOffset: 154,
           },
         },
       };
@@ -296,16 +285,38 @@ export default function TawkWidget() {
       }
     };
 
-    initFnRef.current = ensureInitialized;
-    ensureInitialized();
+    function scheduleInit() {
+      if (cleanedUp || initializedRef.current || !isHomeRef.current || deferredTimer !== null) return;
+      deferredTimer = window.setTimeout(() => {
+        deferredTimer = null;
+        if (cleanedUp || initializedRef.current || !isHomeRef.current) return;
+        if (typeof window.requestIdleCallback === "function") {
+          idleCallbackId = window.requestIdleCallback(ensureInitialized, { timeout: 2000 });
+        } else {
+          ensureInitialized();
+        }
+      }, 1500);
+    }
+
+    initFnRef.current = () => {
+      if (initializedRef.current || !isHomeRef.current) return;
+      if (document.readyState === "complete") {
+        scheduleInit();
+      } else {
+        interactionEvents.forEach((evt) =>
+          window.addEventListener(evt, ensureInitialized, { passive: true, once: true })
+        );
+        window.addEventListener("load", scheduleInit, { once: true });
+      }
+    };
+
+    initFnRef.current();
 
     if (!observeWidgetContainer() && document.body) {
       bodyObserver = new MutationObserver(() => {
         if (observeWidgetContainer()) {
           bodyObserver?.disconnect();
           bodyObserver = null;
-        } else if (findMinWidgetIframe()) {
-          scheduleSync();
         }
       });
       bodyObserver.observe(document.body, { childList: true });
@@ -316,11 +327,16 @@ export default function TawkWidget() {
     window.addEventListener("scrolltotop-visibility", scheduleSync, { passive: true });
     window.visualViewport?.addEventListener("resize", scheduleSync, { passive: true });
 
-    syncVisibilityAndPosition();
+    scheduleSync();
 
     return () => {
       cleanedUp = true;
-      if (latestTawkSync === syncVisibilityAndPosition) {
+      cleanupInitTriggers();
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (latestTawkSync === scheduleSync) {
         latestTawkSync = null;
       }
       syncFnRef.current = null;
@@ -331,8 +347,6 @@ export default function TawkWidget() {
       window.removeEventListener("scroll", scheduleSync);
       window.removeEventListener("scrolltotop-visibility", scheduleSync);
       window.visualViewport?.removeEventListener("resize", scheduleSync);
-      safeProbe?.remove();
-      bottomAnchor?.remove();
     };
   }, []);
 

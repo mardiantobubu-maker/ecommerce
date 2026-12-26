@@ -36,31 +36,19 @@ export default function MerchantWidget() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    let safeProbe: HTMLDivElement | null = null;
     let rafPending = false;
     let cleanedUp = false;
 
-    const getSafeBottom = () => {
-      if (!document.body) return 0;
-      if (!safeProbe || !safeProbe.isConnected) {
-        safeProbe = document.createElement("div");
-        safeProbe.style.cssText =
-          "position:fixed;bottom:0;left:0;width:1px;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none;z-index:-1;";
-        document.body.appendChild(safeProbe);
-      }
-      return Math.round(safeProbe.getBoundingClientRect().height || 0);
-    };
-
     const getMargins = () => {
       const isCompact = window.innerWidth < 1280;
-      const safeBottom = getSafeBottom();
-      const mobileBottom = 92 + safeBottom;
       return {
         isCompact,
-        bottomPx: isCompact ? mobileBottom : 24,
+        bottomCss: isCompact
+          ? "calc(92px + env(safe-area-inset-bottom, 0px))"
+          : "24px",
         sidePx: isCompact ? 12 : 20,
-        bottomMargin: isCompact ? mobileBottom : 24,
-        mobileBottomMargin: mobileBottom,
+        bottomMargin: isCompact ? 92 : 24,
+        mobileBottomMargin: 92,
         sideMargin: isCompact ? 28 : 36,
         mobileSideMargin: 28,
       };
@@ -81,7 +69,7 @@ export default function MerchantWidget() {
       wrapper.style.removeProperty("display");
       wrapper.style.zIndex = "998";
       const margins = getMargins();
-      wrapper.style.setProperty("bottom", `${margins.bottomPx}px`, "important");
+      wrapper.style.setProperty("bottom", margins.bottomCss, "important");
       wrapper.style.setProperty("left", `${margins.sidePx}px`, "important");
     };
 
@@ -100,7 +88,7 @@ export default function MerchantWidget() {
         document.getElementById("google-merchantwidget-iframe-wrapper") ||
         !window.merchantwidget?.start
       ) {
-        syncWrapper();
+        scheduleSync();
         return;
       }
 
@@ -115,7 +103,7 @@ export default function MerchantWidget() {
         sideMargin: margins.sideMargin,
         mobileSideMargin: margins.mobileSideMargin,
       });
-      syncWrapper();
+      scheduleSync();
     };
 
     let deferredTimer: number | null = null;
@@ -187,7 +175,7 @@ export default function MerchantWidget() {
         }
       }
     } else {
-      syncWrapper();
+      scheduleSync();
     }
 
     window.addEventListener("resize", scheduleSync, { passive: true });
@@ -206,7 +194,6 @@ export default function MerchantWidget() {
       window.removeEventListener("resize", scheduleSync);
       window.removeEventListener("scroll", scheduleSync);
       window.visualViewport?.removeEventListener("resize", scheduleSync);
-      safeProbe?.remove();
     };
   }, [isAllowedRoute]);
 

@@ -1,7 +1,6 @@
 import { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
-import "swiper/css";
 import "../css/style.css";
 import ClientLayoutWrapper from "@/components/Common/ClientLayoutWrapper";
 import { domain } from "@/lib/seo";
@@ -129,12 +128,12 @@ export default async function RootLayout({
         <Script
           async
           src="https://www.googletagmanager.com/gtm.js?id=GTM-MVXKGZ6D"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
         <Script
           async
           src="https://www.googletagmanager.com/gtm.js?id=GTM-WQXZKNMG"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
         <Script id="tawk-to-init" strategy="beforeInteractive">
           {`

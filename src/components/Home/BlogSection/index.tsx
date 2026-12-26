@@ -1,17 +1,21 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Swiper, SwiperSlide } from "swiper/react";
 import BlogItem from "@/components/Blog/BlogItem";
 import BlogSkeleton from "@/components/Common/BlogSkeleton";
 import { supabase } from "@/lib/supabase";
 import type { BlogItem as BlogItemType } from "@/types/blogItem";
 
 const BlogSection = ({ initialBlogs }: { initialBlogs?: BlogItemType[] }) => {
+  const sliderRef = useRef<HTMLDivElement>(null);
+  const dragState = useRef({ isDown: false, startX: 0, scrollLeft: 0, moved: false });
   const [blogs, setBlogs] = useState<BlogItemType[]>(initialBlogs || []);
   const [loading, setLoading] = useState(!initialBlogs || initialBlogs.length === 0);
 
   useEffect(() => {
+    // Skip redundant client-side fetch & realtime channel when SSR already provided blogs
+    if (initialBlogs && initialBlogs.length > 0) return;
+
     let isMounted = true;
     const fetchBlogsSafe = async () => {
       const { data } = await supabase
@@ -42,7 +46,37 @@ const BlogSection = ({ initialBlogs }: { initialBlogs?: BlogItemType[] }) => {
       isMounted = false;
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [initialBlogs]);
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!sliderRef.current) return;
+    dragState.current = {
+      isDown: true,
+      startX: e.pageX - sliderRef.current.offsetLeft,
+      scrollLeft: sliderRef.current.scrollLeft,
+      moved: false,
+    };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragState.current.isDown || !sliderRef.current) return;
+    const x = e.pageX - sliderRef.current.offsetLeft;
+    const walk = x - dragState.current.startX;
+    if (Math.abs(walk) > 5) dragState.current.moved = true;
+    sliderRef.current.scrollLeft = dragState.current.scrollLeft - walk;
+  };
+
+  const handleMouseUpOrLeave = () => {
+    dragState.current.isDown = false;
+  };
+
+  const handleClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (dragState.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+      dragState.current.moved = false;
+    }
+  };
 
   if (!loading && blogs.length === 0) return null;
 
@@ -104,19 +138,20 @@ const BlogSection = ({ initialBlogs }: { initialBlogs?: BlogItemType[] }) => {
                 ))}
           </div>
         ) : (
-          <Swiper
-            slidesPerView={1.2}
-            spaceBetween={16}
-            grabCursor
-            breakpoints={{
-              640: { slidesPerView: 2.2, spaceBetween: 20 },
-              1024: { slidesPerView: 3.15, spaceBetween: 24 },
-              1280: { slidesPerView: 3.25, spaceBetween: 24 },
-            }}
-            className="!pb-4"
+          <div
+            ref={sliderRef}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUpOrLeave}
+            onMouseLeave={handleMouseUpOrLeave}
+            onClickCapture={handleClickCapture}
+            className="flex gap-4 sm:gap-5 lg:gap-6 overflow-x-auto no-scrollbar snap-x snap-mandatory cursor-grab active:cursor-grabbing select-none pb-4"
           >
             {blogs.map((blog, idx) => (
-              <SwiperSlide key={blog.id ?? idx} className="!h-auto flex">
+              <div
+                key={blog.id ?? idx}
+                className="w-[81%] sm:w-[44%] lg:w-[30.5%] xl:w-[29.6%] shrink-0 snap-start flex"
+              >
                 <div className="w-full h-full">
                   <BlogItem
                     blog={blog}
@@ -125,9 +160,9 @@ const BlogSection = ({ initialBlogs }: { initialBlogs?: BlogItemType[] }) => {
                     compact
                   />
                 </div>
-              </SwiperSlide>
+              </div>
             ))}
-          </Swiper>
+          </div>
         )}
       </div>
     </section>

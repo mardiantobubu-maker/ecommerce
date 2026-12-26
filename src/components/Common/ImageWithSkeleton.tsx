@@ -9,12 +9,13 @@ interface ImageWithSkeletonProps extends ImageProps {
 }
 
 const ImageWithSkeleton = ({ skeletonClassName, className, src, ...props }: ImageWithSkeletonProps) => {
-  const [isLoaded, setIsLoaded] = useState(false);
+  const isPriority = Boolean(props.priority || props.preload || props.fetchPriority === "high");
+  const [isLoaded, setIsLoaded] = useState(isPriority);
   const normalizedSrc = typeof src === "string" ? normalizeImageSrc(src) : src;
 
   return (
     <>
-      {!isLoaded && (
+      {!isPriority && !isLoaded && (
         <div className={`absolute inset-0 z-0 ${skeletonClassName || ""}`}>
           <Skeleton className="w-full h-full" />
         </div>
@@ -22,9 +23,9 @@ const ImageWithSkeleton = ({ skeletonClassName, className, src, ...props }: Imag
       <Image
         {...props}
         src={normalizedSrc}
-        className={`${className || ""} ${!isLoaded ? "opacity-0" : "opacity-100 transition-opacity duration-300"}`}
+        className={`${className || ""} ${isPriority ? "" : !isLoaded ? "opacity-0" : "opacity-100 transition-opacity duration-300"}`.trim()}
         onLoad={(e) => {
-          setIsLoaded(true);
+          if (!isLoaded) setIsLoaded(true);
           if (props.onLoad) props.onLoad(e);
         }}
       />

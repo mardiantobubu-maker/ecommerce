@@ -148,7 +148,7 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
 
   useEffect(() => {
     setMounted(true);
-    window.addEventListener("scroll", handleStickyMenu);
+    window.addEventListener("scroll", handleStickyMenu, { passive: true });
     return () => window.removeEventListener("scroll", handleStickyMenu);
   }, []);
 
