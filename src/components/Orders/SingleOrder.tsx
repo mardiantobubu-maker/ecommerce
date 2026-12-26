@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import OrderActions from "./OrderActions";
-import OrderModal from "./OrderModal";
+import OrderModal, { SettlementUpdatePayload } from "./OrderModal";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
@@ -12,10 +12,7 @@ import { addItemToCart } from "@/redux/features/cart-slice";
 import { useCartSync } from "@/hooks/useCartSync";
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 import { normalizeImageSrc } from "@/lib/image-url";
-import {
-  appendSettlementProofToNotes,
-  getBookingDpState,
-} from "@/lib/booking-dp";
+import { getBookingDpState } from "@/lib/booking-dp";
 
 export const ORDER_TABLE_GRID_CLASS =
   "hidden md:grid md:grid-cols-[84px_86px_minmax(132px,1.05fr)_minmax(100px,1.15fr)_122px_96px] lg:grid-cols-[104px_110px_minmax(160px,1fr)_minmax(150px,1.2fr)_144px_120px] md:gap-2.5 lg:gap-4 items-center md:px-5 lg:px-7.5";
@@ -30,13 +27,20 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
   const [showDetails, setShowDetails] = useState(orderIdFromUrl === orderItem.id);
   const [showEdit, setShowEdit] = useState(false);
   const [showSettlement, setShowSettlement] = useState(false);
-  const [localNotes, setLocalNotes] = useState<string>(orderItem.notes || "");
+  const [localSettlementUpdate, setLocalSettlementUpdate] =
+    useState<Partial<SettlementUpdatePayload> | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    setLocalNotes(orderItem.notes || "");
-  }, [orderItem.notes]);
+    setLocalSettlementUpdate(null);
+  }, [
+    orderItem.notes,
+    orderItem.shipping_method,
+    orderItem.shipping_cost,
+    orderItem.courier,
+    orderItem.total_amount,
+  ]);
 
   useEffect(() => {
     if (orderIdFromUrl === orderItem.id) {
@@ -157,7 +161,10 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
   const createdAt = orderItem.created_at || orderItem.createdAt || "";
   const rawStatus = orderItem.status?.toLowerCase() || "pending";
   const status = isReturned ? "return" : rawStatus;
-  const total = orderItem.total_amount || orderItem.total || "0";
+  const effectiveOrderItem = localSettlementUpdate
+    ? { ...orderItem, ...localSettlementUpdate }
+    : orderItem;
+  const total = effectiveOrderItem.total_amount || effectiveOrderItem.total || "0";
 
   // Get product titles and counts
   // Data produk disimpan di kolom 'items' (JSONB) di tabel orders
@@ -176,7 +183,6 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
     ? total
     : new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(total));
 
-  const effectiveOrderItem = { ...orderItem, notes: localNotes };
   const dpState = getBookingDpState(effectiveOrderItem);
   const {
     isDpBooking,
@@ -689,8 +695,8 @@ const SingleOrder = ({ orderItem, isReturned = false, isLast = false }: any) => 
         showEdit={showEdit}
         showSettlement={showSettlement}
         toggleModal={toggleModal}
-        onSettlementUploaded={(proofUrl: string) =>
-          setLocalNotes((prev) => appendSettlementProofToNotes(prev, proofUrl))
+        onSettlementUploaded={(updated: SettlementUpdatePayload) =>
+          setLocalSettlementUpdate(updated)
         }
         order={{
           ...effectiveOrderItem,
