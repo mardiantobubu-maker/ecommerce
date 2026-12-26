@@ -9,6 +9,7 @@ import Skeleton from "../Common/Skeleton";
 import BankTransferInfo from "../Common/BankTransferInfo";
 import CameraProofCapture from "../Orders/CameraProofCapture";
 import { supabase } from "@/lib/supabase";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 import { formatRupiah } from "@/utils/kodiPricing";
 import { resolveProductUnitWeightGrams } from "@/lib/product-weight";
 import {
@@ -68,6 +69,18 @@ const SettlementCheckout = ({ orderId }: SettlementCheckoutProps) => {
   const [shippingService, setShippingService] = useState("");
   const [shippingCost, setShippingCost] = useState(0);
   const [loadingRates, setLoadingRates] = useState(false);
+  const [showProofModal, setShowProofModal] = useState(false);
+
+  useLockBodyScroll(showProofModal);
+
+  useEffect(() => {
+    if (!showProofModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowProofModal(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showProofModal]);
 
   useEffect(() => {
     let isMounted = true;
@@ -186,6 +199,28 @@ const SettlementCheckout = ({ orderId }: SettlementCheckoutProps) => {
     : courier;
   const addressValid = isAddressComplete(shippingAddress);
 
+  const handleConfirmSettlementOrder = () => {
+    if (!order || !user) return;
+
+    if (!addressValid) {
+      toast.error("Silakan lengkapi alamat pengiriman Anda!");
+      setShowShippingDropdown(true);
+      return;
+    }
+
+    if (loadingRates) {
+      toast.error("Tunggu perhitungan ongkir selesai.");
+      return;
+    }
+
+    if (!hasSelectedCourier) {
+      toast.error("Pilih kurir pengiriman terlebih dahulu.");
+      return;
+    }
+
+    setShowProofModal(true);
+  };
+
   const handleUploadSettlement = async (file: Blob) => {
     if (!order || !user) return;
 
@@ -253,6 +288,7 @@ const SettlementCheckout = ({ orderId }: SettlementCheckoutProps) => {
       toast.success("Bukti pelunasan & kurir berhasil disimpan!", {
         id: loadingToast,
       });
+      setShowProofModal(false);
       router.push(
         rawStatus === "processing"
           ? `/transactions?status=processing&id=${order.id}`
@@ -782,58 +818,142 @@ const SettlementCheckout = ({ orderId }: SettlementCheckoutProps) => {
                 </div>
               </div>
 
-              {/* Payment Transfer & Camera Proof Capture */}
+              {/* Payment Method Info (without camera capture before confirmation) */}
               <div className="bg-white shadow-1 rounded-[10px] mt-7.5 p-4 sm:p-8.5 border border-gray-2 space-y-4">
                 <div>
                   <span className="text-[11px] font-black text-blue uppercase tracking-[0.15em]">
-                    Transfer Bank Langsung
+                    Metode Pembayaran
                   </span>
                   <h3 className="font-medium text-[18px] sm:text-xl text-dark mt-0.5">
-                    Unggah Bukti Pelunasan
+                    Transfer Bank Langsung
                   </h3>
                 </div>
 
                 <BankTransferInfo compact />
 
                 <div className="rounded-xl bg-orange/5 border border-orange/20 p-3 text-xs text-dark-3 leading-relaxed">
-                  <strong className="text-orange">⚠ Petunjuk:</strong> Transfer
-                  total pelunasan sebesar{" "}
+                  <strong className="text-orange">⚠ Info:</strong> Klik{" "}
+                  <strong className="text-dark">Konfirmasi Pesanan</strong> di
+                  bawah terlebih dahulu untuk mengambil foto bukti transfer
+                  pelunasan sebesar{" "}
                   <strong className="text-dark">
-                    {formatRupiah(totalSettlementAmount)}
+                    {loadingRates
+                      ? "..."
+                      : formatRupiah(totalSettlementAmount)}
                   </strong>
-                  {hasSelectedCourier && formattedCourier
-                    ? ` (sudah termasuk ongkir ${formattedCourier})`
-                    : ""}{" "}
-                  ke rekening di atas, lalu foto bukti transfer menggunakan
-                  kamera.
+                  .
                 </div>
-
-                {!addressValid ? (
-                  <div className="rounded-xl bg-red/5 border border-red/20 p-3.5 text-xs font-semibold text-red">
-                    Lengkapi alamat pengiriman terlebih dahulu untuk
-                    mengunggah bukti pelunasan.
-                  </div>
-                ) : loadingRates ? (
-                  <div className="flex items-center justify-center gap-2 rounded-xl bg-blue/5 border border-blue/20 p-4 text-xs font-bold text-blue">
-                    <div className="w-4 h-4 border-2 border-blue/30 border-t-blue rounded-full animate-spin" />
-                    Menghitung ongkir tujuan Anda...
-                  </div>
-                ) : !hasSelectedCourier ? (
-                  <div className="rounded-xl bg-blue/5 border border-blue/20 p-4 text-center text-xs font-semibold text-blue">
-                    Pilih kurir pengiriman di atas terlebih dahulu.
-                  </div>
-                ) : (
-                  <CameraProofCapture
-                    onUpload={handleUploadSettlement}
-                    confirmButtonText="Kirim Bukti Pelunasan"
-                    previewAlt="Preview Bukti Pelunasan"
-                  />
-                )}
               </div>
+
+              {/* Confirm Order Button */}
+              <button
+                type="button"
+                disabled={loadingRates}
+                onClick={handleConfirmSettlementOrder}
+                className={`w-full flex items-center justify-center gap-2 font-bold text-white py-4 px-6 rounded-lg ease-out duration-200 mt-7.5 shadow-lg uppercase tracking-wider ${
+                  loadingRates
+                    ? "bg-gray-4 cursor-not-allowed opacity-70"
+                    : "bg-blue hover:bg-blue-dark active:scale-95"
+                }`}
+              >
+                {loadingRates
+                  ? "Menghitung Ongkir..."
+                  : "Konfirmasi Pesanan"}
+              </button>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Proof Upload Modal (opens after clicking Konfirmasi Pesanan) */}
+      {showProofModal && (
+        <div
+          className="fixed inset-0 z-[99999] flex items-center justify-center bg-[#000]/50 backdrop-blur-[2px] p-3 sm:p-6 overscroll-contain"
+          onClick={() => setShowProofModal(false)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="shadow-7 relative w-full max-w-[600px] max-h-[90dvh] rounded-[16px] bg-white flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4 border-b border-gray-2 shrink-0 bg-white">
+              <h3 className="text-base sm:text-lg font-bold text-dark">
+                Bukti Pembayaran Pelunasan
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowProofModal(false)}
+                aria-label="Tutup modal"
+                className="text-body flex h-9 w-9 items-center justify-center rounded-full bg-gray-1 hover:bg-gray-2 hover:text-dark transition-colors"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 25 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M12.9983 10.586L17.9483 5.63603L19.3623 7.05003L14.4123 12L19.3623 16.95L17.9483 18.364L12.9983 13.414L8.04828 18.364L6.63428 16.95L11.5843 12L6.63428 7.05003L8.04828 5.63603L12.9983 10.586Z"
+                    fill="currentColor"
+                  ></path>
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+              <div className="rounded-xl border border-blue/20 bg-blue/5 p-4 space-y-1.5 text-sm">
+                <p className="text-xs font-black uppercase tracking-wider text-blue">
+                  Pesanan #{shortOrderId}
+                </p>
+                <div className="flex justify-between">
+                  <span className="text-dark-4">Kurir</span>
+                  <span className="font-semibold text-dark">
+                    {formattedCourier}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-dark-4">Ongkos Kirim</span>
+                  <span className="font-semibold text-dark">
+                    {formatRupiah(activeShippingCost)}
+                  </span>
+                </div>
+                <div className="flex justify-between pt-2 border-t border-blue/10 text-base">
+                  <span className="font-bold text-dark">
+                    Total Transfer Pelunasan
+                  </span>
+                  <span className="font-black text-blue">
+                    {formatRupiah(totalSettlementAmount)}
+                  </span>
+                </div>
+              </div>
+
+              <BankTransferInfo compact />
+
+              <div className="rounded-xl bg-red/5 border-2 border-red/30 p-4 text-xs text-dark-3 leading-relaxed">
+                <p className="font-black text-red uppercase tracking-tight mb-1">
+                  Wajib foto bukti transfer pelunasan
+                </p>
+                <p>
+                  Transfer tepat sebesar{" "}
+                  <strong className="text-dark">
+                    {formatRupiah(totalSettlementAmount)}
+                  </strong>{" "}
+                  (sudah termasuk ongkir {formattedCourier}) ke rekening di
+                  atas, lalu ambil foto bukti transfer menggunakan kamera.
+                </p>
+              </div>
+
+              <CameraProofCapture
+                onUpload={handleUploadSettlement}
+                confirmButtonText="Kirim Bukti Pelunasan"
+                previewAlt="Preview Bukti Pelunasan"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };
