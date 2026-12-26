@@ -17,36 +17,13 @@ const globalForSupabase = globalThis as unknown as {
   supabaseNetworkListenersAttached?: boolean;
 };
 
-const authLockQueues = new Map<string, Promise<unknown>>();
-
-// Serialize auth token operations in-process to avoid browser Web Locks
-// `steal: true` aborts when concurrent tabs/focus checks overlap.
-const inProcessAuthLock = async <R>(
-  name: string,
-  _acquireTimeout: number,
-  fn: () => Promise<R>
-): Promise<R> => {
-  const previous = authLockQueues.get(name) ?? Promise.resolve();
-  const next = previous.catch(() => undefined).then(() => fn());
-  const tail = next.then(
-    () => undefined,
-    () => undefined
-  );
-  authLockQueues.set(name, tail);
-  try {
-    return await next;
-  } finally {
-    if (authLockQueues.get(name) === tail) {
-      authLockQueues.delete(name);
-    }
-  }
-};
-
+// Use Supabase's default cross-tab navigatorLock in browsers (auth-js >= 2.103
+// clears acquireTimeout on acquire and avoids steal-back cascades) so multiple
+// open tabs do not rotate the same single-use refresh token concurrently.
 export const supabase =
   globalForSupabase.supabase ||
   createClient(supabaseUrl, supabaseAnonKey, {
     auth: {
-      lock: inProcessAuthLock,
       persistSession: true,
       autoRefreshToken: true,
     },

@@ -500,8 +500,9 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
 
                     {/* Row 3: Harga Satuan */}
                     <div className="flex justify-end">
-                      <span className="inline-block px-2.5 py-1.5 rounded-lg bg-blue/5 border border-blue/10 text-[10px] sm:text-[11px] font-black text-blue uppercase leading-none whitespace-nowrap">
-                        Harga Satuan: {formatRupiah(activeUnitPrice)}
+                      <span className="inline-flex items-baseline gap-1 px-2.5 py-1.5 rounded-lg bg-blue/5 border border-blue/10 text-[10px] sm:text-[11px] font-black text-blue uppercase leading-none whitespace-nowrap">
+                        <span>Harga Satuan:</span>
+                        <span className="text-[14px]">{formatRupiah(activeUnitPrice)}</span>
                       </span>
                     </div>
                   </div>

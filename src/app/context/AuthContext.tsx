@@ -37,13 +37,41 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return !!(metadata?.company_name && metadata?.whatsapp && metadata?.business_type);
   };
 
+  const isInvalidRefreshTokenError = (error: unknown) => {
+    if (!error || typeof error !== "object") return false;
+    const err = error as { message?: string; code?: string };
+    const code = String(err.code || "").toLowerCase();
+    const message = String(err.message || "").toLowerCase();
+    return (
+      code === "refresh_token_not_found" ||
+      code === "refresh_token_already_used" ||
+      message.includes("invalid refresh token") ||
+      message.includes("refresh token not found")
+    );
+  };
+
   useEffect(() => {
     let isMounted = true;
 
     // Get initial session
     const initializeAuth = async () => {
       try {
-        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        const {
+          data: { session: currentSession },
+          error: sessionError,
+        } = await supabase.auth.getSession();
+
+        if (sessionError && isInvalidRefreshTokenError(sessionError)) {
+          await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+          if (isMounted) {
+            setSession(null);
+            setUser(null);
+            setIsProfileComplete(true);
+            setLoading(false);
+          }
+          return;
+        }
+
         if (isMounted) {
           setSession(currentSession);
           setUser(currentSession?.user ?? null);
@@ -51,7 +79,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           setLoading(false);
         }
       } catch (error) {
-        console.error("Error initializing auth:", error);
+        if (isInvalidRefreshTokenError(error)) {
+          await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+          if (isMounted) {
+            setSession(null);
+            setUser(null);
+            setIsProfileComplete(true);
+          }
+        } else {
+          console.error("Error initializing auth:", error);
+        }
         if (isMounted) {
           setLoading(false);
         }
@@ -86,7 +123,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, [router]);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     dispatch(removeAllItemsFromCart());
     dispatch(setWishlistItems([]));
   };
