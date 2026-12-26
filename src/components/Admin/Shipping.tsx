@@ -147,6 +147,7 @@ const AdminShipping = () => {
     }
 
     try {
+      const normalizedMethod = normalizeCourierCode(courierValue);
       const response = await fetch('/api/admin/orders', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -154,6 +155,9 @@ const AdminShipping = () => {
           id: orderId,
           tracking_number: formatCheck.normalized,
           courier: courierValue,
+          ...(normalizedMethod && normalizedMethod !== "free"
+            ? { shipping_method: normalizedMethod }
+            : {}),
           status: 'shipping',
         }),
       });
@@ -502,7 +506,7 @@ const AdminShipping = () => {
                           >
                             {loadingTrackingId === order.id
                               ? "Melacak..."
-                              : "Lacak API Kurir"}
+                              : "Lacak Kurir"}
                           </button>
                           <a
                             href={getCourierTrackingUrl(

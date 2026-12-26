@@ -398,7 +398,7 @@ const AdminReturns = () => {
                               >
                                 {loadingTrackingId === item.id
                                   ? "Melacak..."
-                                  : "Lacak API Kurir"}
+                                  : "Lacak Kurir"}
                               </button>
                               <a
                                 href={getCourierTrackingUrl(
