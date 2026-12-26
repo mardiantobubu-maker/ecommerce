@@ -8,8 +8,10 @@ import { Metadata } from "next";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Seragam Sekolah & Grosir Sekolah SD, SMP, SMA Lengkap",
-  description: "Pusat seragam sekolah dan grosir sekolah terlengkap langsung konveksi: grosir sekolah SD putih merah, grosir sekolah SMP putih biru, grosir sekolah SMA putih abu-abu, dan Pramuka harga kodian.",
+  title: {
+    absolute: "Katalog Seragam Sekolah SD SMP SMA | Seragam Grosir",
+  },
+  description: "Katalog lengkap grosir seragam sekolah SD, SMP, SMA, dan Pramuka langsung konveksi. Bahan premium, ukuran lengkap, dan harga kodian terbaik.",
   keywords: [
     "seragam sekolah",
     "grosir sekolah",
