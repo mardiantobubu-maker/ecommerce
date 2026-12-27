@@ -41,6 +41,12 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: '/:path((?!storage/v1/object/public(?:/|$)).*)',
+        has: [{ type: 'host', value: 'sekolah.seragamgrosir.com' }],
+        destination: 'https://seragamgrosir.com/:path',
+        permanent: true,
+      },
+      {
         source: '/shop-with-sidebar',
         destination: '/seragamsekolah',
         permanent: true,
