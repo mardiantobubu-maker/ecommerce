@@ -1,15 +1,31 @@
 "use client";
-import React, { useEffect, useState, useRef, Suspense } from "react";
+import React, { useEffect, useState, useRef, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Breadcrumb from "../Common/Breadcrumb";
 import BlogItem from "../Blog/BlogItem";
 import { supabase } from "@/lib/supabase";
-import PreLoader from "../Common/PreLoader";
 import BlogSkeleton from "../Common/BlogSkeleton";
 
 const BLOG_LIST_COLUMNS = "id, title, slug, category, date, views, img, created_at";
 
-const BlogGridContent = ({
+const BlogTagParamSync = ({
+  onTagChange,
+}: {
+  onTagChange: (tag: string) => void;
+}) => {
+  const searchParams = useSearchParams();
+  const tagFromUrl = searchParams.get("tag");
+
+  useEffect(() => {
+    if (tagFromUrl) {
+      onTagChange(tagFromUrl);
+    }
+  }, [tagFromUrl, onTagChange]);
+
+  return null;
+};
+
+const BlogGrid = ({
   initialBlogs,
   initialTotalItems,
   initialTags,
@@ -17,11 +33,9 @@ const BlogGridContent = ({
   initialBlogs?: any[];
   initialTotalItems?: number;
   initialTags?: string[];
-}) => {
-  const searchParams = useSearchParams();
-  const initialTag = searchParams.get("tag") || "Semua";
-  const [selectedTag, setSelectedTag] = useState(initialTag);
-  
+} = {}) => {
+  const [selectedTag, setSelectedTag] = useState("Semua");
+
   const [blogs, setBlogs] = useState<any[]>(initialBlogs || []);
   const [loading, setLoading] = useState(!initialBlogs);
   const [currentPage, setCurrentPage] = useState(1);
@@ -29,12 +43,10 @@ const BlogGridContent = ({
   const itemsPerPage = 6;
   const hasUserInteractedRef = useRef(false);
 
-  useEffect(() => {
-    const tagFromUrl = searchParams.get("tag");
-    if (tagFromUrl) {
-      setSelectedTag(tagFromUrl);
-    }
-  }, [searchParams]);
+  const handleTagFromUrl = useCallback((tagFromUrl: string) => {
+    setSelectedTag(tagFromUrl);
+    setCurrentPage(1);
+  }, []);
   const [tags, setTags] = useState<string[]>(initialTags || ["Semua"]);
 
   useEffect(() => {
@@ -158,6 +170,9 @@ const BlogGridContent = ({
 
   return (
     <>
+      <Suspense fallback={null}>
+        <BlogTagParamSync onTagChange={handleTagFromUrl} />
+      </Suspense>
       <Breadcrumb title={"Blog"} pages={["blog"]} />{" "}
       <section className="overflow-hidden mt-0 pt-[10px] pb-10 lg:py-20 bg-white">
         <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
@@ -291,26 +306,6 @@ const BlogGridContent = ({
         </div>
       </section>
     </>
-  );
-};
-
-const BlogGrid = ({
-  initialBlogs,
-  initialTotalItems,
-  initialTags,
-}: {
-  initialBlogs?: any[];
-  initialTotalItems?: number;
-  initialTags?: string[];
-} = {}) => {
-  return (
-    <Suspense fallback={<PreLoader />}>
-      <BlogGridContent
-        initialBlogs={initialBlogs}
-        initialTotalItems={initialTotalItems}
-        initialTags={initialTags}
-      />
-    </Suspense>
   );
 };
 

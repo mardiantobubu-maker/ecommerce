@@ -65,13 +65,11 @@ const BlogSeragamSekolahPage = async () => {
     await getCachedInitialBlogListing();
 
   return (
-    <React.Suspense fallback={null}>
-      <BlogGrid
-        initialBlogs={initialBlogs}
-        initialTotalItems={initialTotalItems}
-        initialTags={initialTags}
-      />
-    </React.Suspense>
+    <BlogGrid
+      initialBlogs={initialBlogs}
+      initialTotalItems={initialTotalItems}
+      initialTags={initialTags}
+    />
   );
 };
 

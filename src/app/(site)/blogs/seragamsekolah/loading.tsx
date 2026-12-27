@@ -6,7 +6,7 @@ import Skeleton from "@/components/Common/Skeleton";
 export default function Loading() {
   return (
     <>
-      <Breadcrumb title="Blog" pages={["blog"]} />
+      <Breadcrumb title="Blog" pages={["blog"]} headingAs="p" />
       <section className="overflow-hidden mt-0 pt-[10px] pb-10 lg:py-20 bg-white">
         <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
           <div className="flex items-center gap-4 mb-10">
