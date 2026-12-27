@@ -7,6 +7,7 @@ import { translateError } from "@/lib/error-translator";
 import Image from "next/image";
 import { compressImageToWebP } from "@/utils/imageCompression";
 import { slugifyProductTitle } from "@/lib/product-url";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const HERO_BANNER_TYPES = new Set([
   "HERO_MAIN",
@@ -401,7 +402,7 @@ const AdminPromoBanners = () => {
                 </div>
                 {formData.image_url && (
                   <div className="w-40 h-40 relative rounded-xl border border-gray-3 overflow-hidden bg-white shadow-inner flex items-center justify-center p-2">
-                    <img src={formData.image_url} alt="Preview" className="max-w-full max-h-full object-contain" />
+                    <img src={normalizeImageSrc(formData.image_url)} alt="Preview" className="max-w-full max-h-full object-contain" />
                   </div>
                 )}
               </div>
@@ -447,7 +448,7 @@ const AdminPromoBanners = () => {
           {banners.map((item) => (
             <div key={item.id} className="bg-white rounded-xl border border-gray-3 p-6 flex flex-col md:flex-row gap-6 items-center shadow-sm hover:shadow-md transition-all">
               <div className="w-full md:w-52 h-36 relative rounded-xl bg-gray-50 overflow-hidden border border-gray-2 flex-shrink-0 flex items-center justify-center p-2">
-                <img src={item.image_url} alt={item.title} className="max-w-full max-h-full object-contain" />
+                <img src={normalizeImageSrc(item.image_url)} alt={item.title} className="max-w-full max-h-full object-contain" />
                 <div className="absolute top-2 left-2 bg-blue text-white text-[10px] font-black px-2 py-1 rounded shadow-sm uppercase tracking-wider">
                   {item.type.replace('HERO_', '').replace('_', ' ')}
                 </div>

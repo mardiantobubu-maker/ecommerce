@@ -6,6 +6,7 @@ import {
   CourierTrackingResult,
   getCourierTrackingUrl,
 } from "@/lib/courier-tracking";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const STATUS_META: Record<
   string,
@@ -241,14 +242,14 @@ const AdminReturns = () => {
                     </p>
                     {item.proof_url ? (
                       <a
-                        href={item.proof_url}
+                        href={normalizeImageSrc(item.proof_url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="block group relative overflow-hidden rounded-xl border border-gray-2 bg-gray-1"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={item.proof_url}
+                          src={normalizeImageSrc(item.proof_url)}
                           alt={`Bukti komplain #${item.order_id.slice(-6).toUpperCase()}`}
                           className="w-full h-[160px] object-cover group-hover:scale-105 transition-transform"
                         />
@@ -269,14 +270,14 @@ const AdminReturns = () => {
                         Foto Resi / Struk Retur
                       </p>
                       <a
-                        href={item.return_receipt_url}
+                        href={normalizeImageSrc(item.return_receipt_url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="block group relative overflow-hidden rounded-xl border border-green/30 bg-gray-1"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={item.return_receipt_url}
+                          src={normalizeImageSrc(item.return_receipt_url)}
                           alt={`Foto resi retur #${item.order_id.slice(-6).toUpperCase()}`}
                           className="w-full h-[140px] object-cover group-hover:scale-105 transition-transform"
                         />
@@ -415,7 +416,7 @@ const AdminReturns = () => {
                           )}
                           {item.return_receipt_url && (
                             <a
-                              href={item.return_receipt_url}
+                              href={normalizeImageSrc(item.return_receipt_url)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="px-2.5 py-1 rounded-md bg-white border border-green/30 text-[11px] font-bold text-green hover:bg-green hover:text-white transition-colors"

@@ -1,7 +1,7 @@
 const { createClient } = require('@supabase/supabase-js');
 
 const supabase = createClient(
-  'https://nrunbiazgozefdxixxib.supabase.co',
+  'https://sekolah.seragamgrosir.com',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ydW5iaWF6Z296ZWZkeGl4eGliIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NjUwNDg1NCwiZXhwIjoyMDkyMDgwODU0fQ.jJXsXKC0WGUb-1h89gBQSDvJ-7ikf1t8-gAkFcAgbrs'
 );
 

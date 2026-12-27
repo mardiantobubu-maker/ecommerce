@@ -8,6 +8,7 @@ import { formatRupiah, getDiscountTiers, calculateKodiPrice, KODI_SIZE } from "@
 import { kodiKgToUnitGrams, unitGramsToKodiKg } from "@/lib/product-weight";
 import { compressImageToWebP } from "@/utils/imageCompression";
 import { slugifyProductTitle } from "@/lib/product-url";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 import { CATEGORIES, COLOR_OPTIONS, GENDER_OPTIONS, SIZE_OPTIONS, VARIATION_OPTIONS } from "@/utils/constants";
 
@@ -876,7 +877,7 @@ const AdminProducts = () => {
               </div>
               {formData.image_url && (
                 <div className="mt-2 relative w-20 h-20 rounded-lg overflow-hidden border border-gray-3">
-                  <img src={formData.image_url} alt="Preview" className="w-full h-full object-cover" />
+                  <img src={normalizeImageSrc(formData.image_url)} alt="Preview" className="w-full h-full object-cover" />
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, image_url: "" })}
@@ -1175,7 +1176,7 @@ const AdminProducts = () => {
           <div key={p.id} className="bg-white border border-gray-3 rounded-xl p-3.5 shadow-sm flex flex-col gap-2.5">
             <div className="flex items-center gap-3 border-b border-gray-1 pb-2">
               <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 border border-gray-2 bg-gray-1">
-                <img src={p.image_url || "/images/product/placeholder.jpg"} alt="" className="w-full h-full object-cover" />
+                <img src={normalizeImageSrc(p.image_url, "/images/product/placeholder.jpg")} alt="" className="w-full h-full object-cover" />
               </div>
               <div className="flex-1">
                 <h4 className="font-bold text-dark text-sm line-clamp-2">{p.title}</h4>
@@ -1252,7 +1253,7 @@ const AdminProducts = () => {
                 <td className="py-4 px-6">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded bg-gray-2 overflow-hidden flex-shrink-0">
-                      <img src={p.image_url} alt="" className="w-full h-full object-cover" />
+                      <img src={normalizeImageSrc(p.image_url)} alt="" className="w-full h-full object-cover" />
                     </div>
                     <div>
                       <div className="font-medium text-dark">{p.title}</div>

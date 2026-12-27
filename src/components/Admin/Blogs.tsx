@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { compressImageToWebP } from "@/utils/imageCompression";
 import { slugifyProductTitle } from "@/lib/product-url";
+import { normalizeImageSrc } from "@/lib/image-url";
 import blogData from "../BlogGrid/blogData";
 
 const AdminBlogs = () => {
@@ -414,7 +415,7 @@ const AdminBlogs = () => {
                     />
                     {formData.img && (
                       <div className="relative w-24 h-16 rounded-lg overflow-hidden border border-gray-3 mt-1">
-                        <img src={formData.img} alt="Preview" className="w-full h-full object-cover" />
+                        <img src={normalizeImageSrc(formData.img)} alt="Preview" className="w-full h-full object-cover" />
                         <button 
                           type="button"
                           onClick={() => setFormData({...formData, img: ""})}
@@ -509,7 +510,7 @@ const AdminBlogs = () => {
           <div key={blog.id} className="bg-white border border-gray-3 rounded-xl p-5 shadow-sm flex flex-col gap-4">
             <div className="flex items-center gap-4 border-b border-gray-1 pb-3">
               <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 border border-gray-2 bg-gray-1">
-                <img src={blog.img || "/images/blog/placeholder.jpg"} alt="" className="w-full h-full object-cover" />
+                <img src={normalizeImageSrc(blog.img, "/images/blog/placeholder.jpg")} alt="" className="w-full h-full object-cover" />
               </div>
               <div className="flex-1">
                 <h4 className="font-bold text-dark text-sm line-clamp-2">{blog.title}</h4>
@@ -577,7 +578,7 @@ const AdminBlogs = () => {
                 <td className="py-5 px-6">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 border border-gray-2 bg-gray-1">
-                      <img src={blog.img || "/images/blog/placeholder.jpg"} alt="" className="w-full h-full object-cover" />
+                      <img src={normalizeImageSrc(blog.img, "/images/blog/placeholder.jpg")} alt="" className="w-full h-full object-cover" />
                     </div>
                     <div>
                       <h4 className="font-bold text-dark line-clamp-1">{blog.title}</h4>

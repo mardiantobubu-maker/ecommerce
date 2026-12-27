@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { compressImageToWebP } from "@/utils/imageCompression";
 import { slugifyProductTitle } from "@/lib/product-url";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const AdminCountdown = () => {
   const [promo, setPromo] = useState<any>(null);
@@ -240,7 +241,7 @@ const AdminCountdown = () => {
                 {formData.image_url && (
                   <div className="relative w-full h-28 rounded-lg overflow-hidden border border-gray-3 bg-gray-1 flex items-center justify-center p-2">
                     <img 
-                      src={formData.image_url} 
+                      src={normalizeImageSrc(formData.image_url)} 
                       alt="Preview" 
                       className="max-h-full max-w-full object-contain" 
                       onError={(e) => {

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = 'https://nrunbiazgozefdxixxib.supabase.co'
+const supabaseUrl = 'https://sekolah.seragamgrosir.com'
 const supabaseServiceRoleKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ydW5iaWF6Z296ZWZkeGl4eGliIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NjUwNDg1NCwiZXhwIjoyMDkyMDgwODU0fQ.jJXsXKC0WGUb-1h89gBQSDvJ-7ikf1t8-gAkFcAgbrs'
 
 const supabase = createClient(supabaseUrl, supabaseServiceRoleKey)

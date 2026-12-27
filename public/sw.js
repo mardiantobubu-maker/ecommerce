@@ -14,7 +14,7 @@ self.addEventListener('fetch', (event) => {
   if (!url.startsWith('http')) return;
 
   // Skip cross-origin requests entirely — let them go through the network directly
-  // This prevents SW errors for external URLs (mixkit.co, supabase.co, etc.)
+  // This prevents SW errors for external URLs (mixkit.co, sekolah.seragamgrosir.com, etc.)
   if (!url.startsWith(self.location.origin)) return;
 
   // Skip Next.js internal routes (_next/static, _next/image, api, RSC prefetch)

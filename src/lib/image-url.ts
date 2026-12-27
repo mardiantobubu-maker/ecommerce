@@ -19,11 +19,18 @@ const LEGACY_LOCAL_WEBP_MAP: Record<string, string> = {
   "/images/shapes/newsletter-bg.jpg": "/images/shapes/newsletter-bg.webp",
 };
 
+const LEGACY_SUPABASE_ORIGIN = "https://nrunbiazgozefdxixxib.supabase.co";
+const CUSTOM_SUPABASE_ORIGIN = "https://sekolah.seragamgrosir.com";
+
 /** Normalize image paths from DB/CMS so relative asset paths always start with "/" for next/image. */
 export function normalizeImageSrc(src: unknown, fallback = ""): string {
   if (typeof src !== "string") return fallback;
   const trimmed = src.trim();
   if (!trimmed) return fallback;
+
+  if (trimmed.startsWith(`${LEGACY_SUPABASE_ORIGIN}/`) || trimmed === LEGACY_SUPABASE_ORIGIN) {
+    return `${CUSTOM_SUPABASE_ORIGIN}${trimmed.slice(LEGACY_SUPABASE_ORIGIN.length)}`;
+  }
 
   if (
     trimmed.startsWith("http://") ||

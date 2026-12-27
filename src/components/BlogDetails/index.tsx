@@ -6,6 +6,7 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import BlogShareButtons from "../Blog/BlogShareButtons";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const BlogDetails = ({ blog }: { blog: BlogItem }) => {
   const [readingNow, setReadingNow] = useState(1);
@@ -88,7 +89,7 @@ const BlogDetails = ({ blog }: { blog: BlogItem }) => {
           <div className="rounded-[10px] overflow-hidden mb-7.5 bg-gray-50 group relative">
             <Image
               className="rounded-[10px] w-full object-contain max-h-[500px]"
-              src={blog.img || (blog as any).image_url || "/images/products/terbaru-seragam-sd.webp"}
+              src={normalizeImageSrc(blog.img || (blog as any).image_url, "/images/products/terbaru-seragam-sd.webp")}
               alt={blog.title}
               width={750}
               height={477}

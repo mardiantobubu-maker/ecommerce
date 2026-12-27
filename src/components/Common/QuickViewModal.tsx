@@ -196,7 +196,7 @@ const QuickViewModal = () => {
                       className={`flex-shrink-0 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 overflow-hidden rounded-lg bg-gray-1 ease-out duration-200 hover:border-2 hover:border-blue ${activePreview === key ? "border-2 border-blue shadow-md scale-105" : "border border-gray-3"}`}
                     >
                       <Image
-                        src={img || ""}
+                        src={normalizeImageSrc(img)}
                         alt="thumbnail"
                         width={80}
                         height={80}
@@ -220,7 +220,7 @@ const QuickViewModal = () => {
  
                   {product?.imgs?.previews?.[activePreview] ? (
                     <Image
-                      src={product.imgs.previews[activePreview]}
+                      src={normalizeImageSrc(product.imgs.previews[activePreview])}
                       alt="products-details"
                       width={500}
                       height={500}
@@ -228,7 +228,7 @@ const QuickViewModal = () => {
                     />
                   ) : (
                     <Image
-                      src={product?.image_url || "/images/products/seragam-smp.webp"}
+                      src={normalizeImageSrc(product?.image_url, "/images/products/seragam-smp.webp")}
                       alt="products-details"
                       width={500}
                       height={500}

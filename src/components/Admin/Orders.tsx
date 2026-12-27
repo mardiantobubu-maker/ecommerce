@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
 import { getBookingDpState } from "@/lib/booking-dp";
 import { getCourierBadgeClasses } from "@/lib/courier-tracking";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -1832,7 +1833,7 @@ const AdminOrders = () => {
                       </p>
                       {returnsByOrderId[o.id].proof_url && (
                         <a
-                          href={returnsByOrderId[o.id].proof_url}
+                          href={normalizeImageSrc(returnsByOrderId[o.id].proof_url)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-[11px] text-blue font-bold underline whitespace-nowrap shrink-0"
@@ -1856,7 +1857,7 @@ const AdminOrders = () => {
                         </span>
                         {returnsByOrderId[o.id].return_receipt_url && (
                           <a
-                            href={returnsByOrderId[o.id].return_receipt_url}
+                            href={normalizeImageSrc(returnsByOrderId[o.id].return_receipt_url)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-green font-bold underline whitespace-nowrap"
@@ -2197,7 +2198,7 @@ const AdminOrders = () => {
                           </span>
                         )}
                         {o.payment_proof && (
-                          <a href={o.payment_proof} target="_blank" className="text-[12px] font-black text-green underline uppercase">
+                          <a href={normalizeImageSrc(o.payment_proof)} target="_blank" className="text-[12px] font-black text-green underline uppercase">
                             {o.payment_method === 'invoice' ? 'Lihat MOU' : 'Lihat Bukti'}
                           </a>
                         )}
@@ -2324,7 +2325,7 @@ const AdminOrders = () => {
                         <div className="flex items-center gap-3 shrink-0">
                           {orderComplaint.return_receipt_url && (
                             <a
-                              href={orderComplaint.return_receipt_url}
+                              href={normalizeImageSrc(orderComplaint.return_receipt_url)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-xs text-green font-bold hover:underline whitespace-nowrap"
@@ -2334,7 +2335,7 @@ const AdminOrders = () => {
                           )}
                           {orderComplaint.proof_url && (
                             <a
-                              href={orderComplaint.proof_url}
+                              href={normalizeImageSrc(orderComplaint.proof_url)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-xs text-blue font-bold hover:underline whitespace-nowrap"

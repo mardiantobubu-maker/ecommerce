@@ -12,6 +12,7 @@ import Categories from "../Blog/Categories";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import BlogShareButtons from "../Blog/BlogShareButtons";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const BlogDetailsWithSidebar = ({ blog }: { blog: BlogItem }) => {
   const [currentViews, setCurrentViews] = useState(blog.views || 0);
@@ -69,7 +70,7 @@ const BlogDetailsWithSidebar = ({ blog }: { blog: BlogItem }) => {
               <div className="rounded-[10px] overflow-hidden mb-7.5">
                 <Image
                   className="rounded-[10px] w-full object-cover max-h-[450px]"
-                  src={blog.img || (blog as any).image_url || "/images/products/terbaru-seragam-sd.webp"}
+                  src={normalizeImageSrc(blog.img || (blog as any).image_url, "/images/products/terbaru-seragam-sd.webp")}
                   alt={blog.title}
                   width={750}
                   height={477}

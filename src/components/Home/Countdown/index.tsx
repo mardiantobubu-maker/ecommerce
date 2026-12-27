@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const CounDown = () => {
   const [days, setDays] = useState(0);
@@ -147,7 +148,7 @@ const CounDown = () => {
           />
           <div className="hidden lg:block absolute right-4 xl:right-33 bottom-4 xl:bottom-10 -z-1 drop-shadow-2xl animate-float">
              <Image
-               src={promo.image_url || "/images/products/terbaru-seragam-sd.webp"}
+               src={normalizeImageSrc(promo.image_url, "/images/products/terbaru-seragam-sd.webp")}
                alt={promo.title || "Promo"}
                width={450}
                height={450}

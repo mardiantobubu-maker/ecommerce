@@ -106,8 +106,8 @@ export default async function RootLayout({
   return (
     <html lang="id" translate="no" suppressHydrationWarning={true} className={`${euclid.variable}`}>
       <head>
-        <link rel="preconnect" href="https://nrunbiazgozefdxixxib.supabase.co" />
-        <link rel="dns-prefetch" href="https://nrunbiazgozefdxixxib.supabase.co" />
+        <link rel="preconnect" href="https://sekolah.seragamgrosir.com" />
+        <link rel="dns-prefetch" href="https://sekolah.seragamgrosir.com" />
 
       </head>
 

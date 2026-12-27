@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-client'
 
 const supabase = createClient(
-  'https://nrunbiazgozefdxixxib.supabase.co',
+  'https://sekolah.seragamgrosir.com',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ydW5iaWF6Z296ZWZkeGl4eGliIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MDQ4NTQsImV4cCI6MjA5MjA4MDg1NH0.TsYFoSoswR3Y9fWQLK7JfeJ3v4qZonf1IoCAE_GjPN0'
 )
 

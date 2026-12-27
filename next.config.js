@@ -18,7 +18,7 @@ const nextConfig = {
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
       { protocol: "https", hostname: "images.pexels.com" },
-      { protocol: "https", hostname: "nrunbiazgozefdxixxib.supabase.co" },
+      { protocol: "https", hostname: "sekolah.seragamgrosir.com" },
       { protocol: "https", hostname: "i.pravatar.cc" },
       { protocol: "https", hostname: "seragamgrosir.com" },
       { protocol: "https", hostname: "www.seragamgrosir.com" },

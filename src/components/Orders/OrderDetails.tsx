@@ -5,6 +5,7 @@ import BankTransferInfo from "../Common/BankTransferInfo";
 import StorePickupAddress from "../Common/StorePickupAddress";
 import { formatKodiSummary, formatRupiah } from "@/utils/kodiPricing";
 import { isCodOrder } from "@/lib/store-location";
+import { normalizeImageSrc } from "@/lib/image-url";
 import {
   DP_FORFEITED_NOTICE,
   getBookingDpState,
@@ -593,7 +594,7 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
                   : "Bukti Pembayaran"}
               </p>
               <a
-                href={orderItem.payment_proof}
+                href={normalizeImageSrc(orderItem.payment_proof)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs font-bold text-blue hover:underline"
@@ -603,7 +604,7 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
             </div>
             <div className="overflow-hidden rounded-lg border border-gray-2 bg-white">
               <img
-                src={orderItem.payment_proof}
+                src={normalizeImageSrc(orderItem.payment_proof)}
                 alt="Bukti Pembayaran"
                 className="w-full h-auto max-h-[260px] object-contain mx-auto"
               />
@@ -700,7 +701,7 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
             {orderItem.payment_proof ? (
               <div className="relative group overflow-hidden rounded-xl border border-gray-2 shadow-sm bg-gray-1">
                 <img
-                  src={orderItem.payment_proof}
+                  src={normalizeImageSrc(orderItem.payment_proof)}
                   alt="Bukti Pembayaran"
                   className="w-full h-auto max-h-[350px] object-contain mx-auto"
                 />
@@ -708,7 +709,7 @@ const OrderDetails = ({ orderItem, toggleModal }: any) => {
                 {/* View Button - Center Overlay */}
                 <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none z-10">
                   <a
-                    href={orderItem.payment_proof}
+                    href={normalizeImageSrc(orderItem.payment_proof)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-12 h-12 rounded-full bg-white/90 text-dark flex items-center justify-center hover:bg-blue hover:text-white transition-all shadow-xl pointer-events-auto scale-90 group-hover:scale-100"

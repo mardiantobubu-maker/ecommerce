@@ -25,13 +25,15 @@ export interface BookingDpState {
   isForfeited: boolean;
 }
 
+import { normalizeImageSrc } from "@/lib/image-url";
+
 const SETTLEMENT_MARKER_REGEX = /\[PELUNASAN:(https?:\/\/[^\]\s]+)\]/i;
 
 /** Extracts the uploaded remaining-balance (pelunasan) proof URL stored in `orders.notes`. */
 export function extractSettlementProofUrl(notes?: string | null): string | null {
   if (!notes) return null;
   const match = String(notes).match(SETTLEMENT_MARKER_REGEX);
-  return match?.[1] || null;
+  return match?.[1] ? normalizeImageSrc(match[1]) : null;
 }
 
 /** Removes the internal `[PELUNASAN:...]` marker from user-visible order notes. */

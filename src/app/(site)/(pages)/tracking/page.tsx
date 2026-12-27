@@ -14,6 +14,7 @@ import {
   validateTrackingNumberFormat,
 } from "@/lib/courier-tracking";
 import { STORE_PICKUP_LOCATION, isCodOrder } from "@/lib/store-location";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const compressReceiptImage = (file: Blob): Promise<Blob> =>
   new Promise((resolve) => {
@@ -865,7 +866,7 @@ const TrackingContent = () => {
                       )}
                       {returnRequest.proof_url && (
                         <a
-                          href={returnRequest.proof_url}
+                          href={normalizeImageSrc(returnRequest.proof_url)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 text-xs font-bold text-blue hover:underline"
@@ -1004,20 +1005,20 @@ const TrackingContent = () => {
                           {returnRequest.return_receipt_url && (
                             <div className="pt-1.5 space-y-2">
                               <a
-                                href={returnRequest.return_receipt_url}
+                                href={normalizeImageSrc(returnRequest.return_receipt_url)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="block overflow-hidden rounded-lg border border-gray-2 bg-gray-1"
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
-                                  src={returnRequest.return_receipt_url}
+                                  src={normalizeImageSrc(returnRequest.return_receipt_url)}
                                   alt="Foto Bukti Resi Pengembalian"
                                   className="w-full max-h-[180px] object-contain mx-auto"
                                 />
                               </a>
                               <a
-                                href={returnRequest.return_receipt_url}
+                                href={normalizeImageSrc(returnRequest.return_receipt_url)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1.5 text-xs font-bold text-blue hover:underline"

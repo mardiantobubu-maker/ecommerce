@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
 import { translateError } from "@/lib/error-translator";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const AdminCustomers = () => {
   const [customers, setCustomers] = useState<any[]>([]);
@@ -146,10 +147,10 @@ const AdminCustomers = () => {
                       <div className="w-10 h-10 rounded-lg overflow-hidden border border-gray-3 bg-gray-1">
                         {c.store_photo_url || c.photo ? (
                           <img 
-                            src={c.store_photo_url || c.photo} 
+                            src={normalizeImageSrc(c.store_photo_url || c.photo)} 
                             alt="" 
                             className="w-full h-full object-cover cursor-zoom-in" 
-                            onClick={() => setZoomedImage(c.store_photo_url || c.photo)}
+                            onClick={() => setZoomedImage(normalizeImageSrc(c.store_photo_url || c.photo))}
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center bg-gray-1">
@@ -313,10 +314,10 @@ const AdminCustomers = () => {
                         <div className="w-14 h-14 rounded-lg overflow-hidden border border-gray-3 bg-gray-1 ml-auto">
                           {c.store_photo_url || c.photo ? (
                             <img 
-                              src={c.store_photo_url || c.photo} 
+                              src={normalizeImageSrc(c.store_photo_url || c.photo)} 
                               alt="Store" 
                               className="w-full h-full object-cover hover:scale-110 transition-transform cursor-zoom-in"
-                              onClick={() => setZoomedImage(c.store_photo_url || c.photo)}
+                              onClick={() => setZoomedImage(normalizeImageSrc(c.store_photo_url || c.photo))}
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">

@@ -14,6 +14,7 @@ import {
 } from "@/lib/courier-tracking";
 import { compressImageToWebP } from "@/utils/imageCompression";
 import { getBookingDpState } from "@/lib/booking-dp";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const AdminShipping = () => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -315,8 +316,8 @@ const AdminShipping = () => {
                       </svg>
                       Bukti Pembayaran (Transfer):
                     </p>
-                    <a href={order.payment_proof} target="_blank" className="block mt-2">
-                      <img src={order.payment_proof} alt="Bukti Transfer" className="max-h-[150px] rounded-md border border-green/20 hover:opacity-90 transition-opacity cursor-zoom-in" />
+                    <a href={normalizeImageSrc(order.payment_proof)} target="_blank" className="block mt-2">
+                      <img src={normalizeImageSrc(order.payment_proof)} alt="Bukti Transfer" className="max-h-[150px] rounded-md border border-green/20 hover:opacity-90 transition-opacity cursor-zoom-in" />
                     </a>
                   </div>
                 )}
@@ -594,10 +595,10 @@ const AdminShipping = () => {
                       {order.tracking_proof ? (
                         <div className="relative group w-32 h-32 mb-3">
                           <img 
-                            src={order.tracking_proof} 
+                            src={normalizeImageSrc(order.tracking_proof)} 
                             alt="Bukti Resi" 
                             className="w-full h-full object-cover rounded-lg border border-gray-3 shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
-                            onClick={() => window.open(order.tracking_proof, '_blank')}
+                            onClick={() => window.open(normalizeImageSrc(order.tracking_proof), '_blank')}
                           />
                           <button 
                             onClick={async () => {

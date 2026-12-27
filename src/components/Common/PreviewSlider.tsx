@@ -7,6 +7,7 @@ import Image from "next/image";
 
 import { usePreviewSlider } from "@/app/context/PreviewSliderContext";
 import { useAppSelector } from "@/redux/store";
+import { normalizeImageSrc } from "@/lib/image-url";
 
 const PreviewSliderModal = () => {
   const { closePreviewModal, isModalPreviewOpen } = usePreviewSlider();
@@ -100,7 +101,7 @@ const PreviewSliderModal = () => {
             <SwiperSlide key={index}>
               <div className="flex justify-center items-center">
                 <Image
-                  src={img}
+                  src={normalizeImageSrc(img)}
                   alt={`product image ${index + 1}`}
                   width={600}
                   height={600}
@@ -113,7 +114,7 @@ const PreviewSliderModal = () => {
           <SwiperSlide>
             <div className="flex justify-center items-center">
               <Image
-                src={data?.image_url || "/images/products/seragam-smp.webp"}
+                src={normalizeImageSrc(data?.image_url, "/images/products/seragam-smp.webp")}
                 alt={"product image"}
                 width={600}
                 height={600}
