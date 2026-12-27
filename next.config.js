@@ -57,6 +57,14 @@ const nextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return [
+      {
+        source: '/storage/v1/object/public/:path*',
+        destination: 'https://nrunbiazgozefdxixxib.supabase.co/storage/v1/object/public/:path*',
+      },
+    ];
+  },
 };
 
 module.exports = nextConfig;
