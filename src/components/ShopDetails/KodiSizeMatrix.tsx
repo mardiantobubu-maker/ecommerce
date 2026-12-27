@@ -292,7 +292,7 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
                   <button
                     type="button"
                     onClick={closeWalkthrough}
-                    className="px-4 py-1.5 rounded-lg bg-green text-white text-xs font-black hover:opacity-90 transition-opacity"
+                    className="px-4 py-1.5 rounded-lg bg-blue text-white text-xs font-black hover:bg-blue-dark transition-colors"
                   >
                     Selesai
                   </button>
