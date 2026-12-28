@@ -83,6 +83,18 @@ const fetchProductByIdOrSlug = cache(async (id?: string, slug?: string) => {
   return getCachedProductById(String(match.id));
 });
 
+/** Resolve the canonical 1-hop redirect path for a product ID, or null if deleted/missing. */
+export async function resolveProductRedirectPathById(
+  id?: string
+): Promise<string | null> {
+  if (!id) return "/seragamsekolah";
+
+  const product = await getCachedProductById(id);
+  if (!product) return null;
+
+  return getProductPath(product.id, product.title);
+}
+
 /** Generate SEO metadata and canonical URL for a product detail route. */
 export async function buildProductPageMetadata({
   id,

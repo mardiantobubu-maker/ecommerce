@@ -56,11 +56,6 @@ const nextConfig = {
         destination: '/blogs/seragamsekolah',
         permanent: true,
       },
-      {
-        source: '/shop-details',
-        destination: '/seragamsekolah-details',
-        permanent: true,
-      },
     ];
   },
   async rewrites() {
