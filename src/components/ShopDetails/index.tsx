@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import Breadcrumb from "../Common/Breadcrumb";
 import Image from "next/image";
 import dynamic from "next/dynamic";
@@ -42,6 +42,21 @@ const getStoredProduct = () => {
   }
 };
 
+const ProductIdParamSync = ({
+  onChange,
+}: {
+  onChange: (value: string | null) => void;
+}) => {
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
+
+  useEffect(() => {
+    onChange(id);
+  }, [id, onChange]);
+
+  return null;
+};
+
 const ShopDetails = ({
   initialProduct = null,
   initialReviews = null,
@@ -51,8 +66,9 @@ const ShopDetails = ({
 }) => {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const productIdFromUrl = searchParams.get("id");
+  const [productIdFromUrl, setProductIdFromUrl] = useState<string | null>(
+    initialProduct?.id ? String(initialProduct.id) : null
+  );
   const { syncCartItemToSupabase } = useCartSync();
   const { syncItemToSupabase } = useWishlistSync();
 
@@ -405,6 +421,9 @@ const ShopDetails = ({
   if (!product || !product.title || product.title === "NOT_FOUND") {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+        <Suspense fallback={null}>
+          <ProductIdParamSync onChange={setProductIdFromUrl} />
+        </Suspense>
         <p className="text-xl font-medium text-dark">
           {product?.title === "NOT_FOUND" ? "Produk tidak ditemukan atau telah dihapus." : "Memuat produk..."}
         </p>
@@ -779,6 +798,9 @@ const ShopDetails = ({
 
   return (
     <>
+      <Suspense fallback={null}>
+        <ProductIdParamSync onChange={setProductIdFromUrl} />
+      </Suspense>
       <Breadcrumb title={"Detail Produk"} pages={["detail produk"]} headingAs="p" />
       <section className="overflow-hidden mt-0 pt-[10px] pb-4 lg:pb-5 lg:pt-8 bg-white animate-fadeIn">
         <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">

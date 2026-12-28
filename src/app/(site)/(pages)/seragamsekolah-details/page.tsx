@@ -29,9 +29,7 @@ const SeragamSekolahDetailsPage = async ({ searchParams }: Props) => {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
         />
       )}
-      <React.Suspense fallback={null}>
-        <ShopDetails initialProduct={initialProduct} initialReviews={initialReviews} />
-      </React.Suspense>
+      <ShopDetails initialProduct={initialProduct} initialReviews={initialReviews} />
     </>
   );
 };
