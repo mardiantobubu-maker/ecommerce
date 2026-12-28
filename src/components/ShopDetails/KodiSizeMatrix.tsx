@@ -36,14 +36,14 @@ const WALKTHROUGH_STEPS = [
     id: "color",
     title: "Pilih Warna & Jenis",
     description:
-      "Buka dropdown pertama lalu pilih warna dan jenis seragam yang ingin dipesan (contoh: Putih Pendek, atau Putih Panjang).",
+      "Buka menu pilihan pertama lalu pilih warna dan jenis seragam yang ingin dipesan (contoh: Putih Pendek, atau Putih Panjang).",
     tip: "Setiap kombinasi warna & jenis dapat memiliki harga berbeda.",
   },
   {
     id: "size",
     title: "Pilih Ukuran",
     description:
-      "Pilih ukuran seragam pada kolom yang tersedia (contoh: 25/26). Pastikan ukurannya sudah sesuai, ya!",
+      "Pilih ukuran seragam pada menu pilihan yang tersedia (contoh: 25/26). Pastikan ukurannya sudah sesuai, ya!",
     tip: "Cek tab Panduan Ukuran di bawah halaman jika ragu memilih ukuran.",
   },
   {
