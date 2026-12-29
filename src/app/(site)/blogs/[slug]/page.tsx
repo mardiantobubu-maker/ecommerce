@@ -3,7 +3,7 @@ import React, { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import { notFound, permanentRedirect } from "next/navigation";
-import { domain } from "@/lib/seo";
+import { domain, generateBreadcrumbSchema } from "@/lib/seo";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -81,6 +81,19 @@ async function findBlog(slug: string, columns: string): Promise<any | null> {
 const getCachedBlog = unstable_cache(
   async (slug: string) => findBlog(slug, '*'),
   ["blog-by-slug"],
+  { revalidate: 60, tags: ["blogs"] }
+);
+
+const getCachedRelatedBlogs = unstable_cache(
+  async () => {
+    const { data } = await supabase
+      .from("blogs")
+      .select("id, title, slug, category, date, views, img, created_at")
+      .order("created_at", { ascending: false })
+      .limit(12);
+    return data || [];
+  },
+  ["blogs-related-list"],
   { revalidate: 60, tags: ["blogs"] }
 );
 
@@ -217,13 +230,28 @@ const BlogDetailsPage = async ({ params }: { params: Promise<{ slug: string }> }
     mainEntityOfPage: canonicalUrl,
   };
 
+  const allRecentBlogs = await getCachedRelatedBlogs();
+  const relatedBlogs = allRecentBlogs
+    .filter((item: any) => String(item.id) !== String(blog.id))
+    .slice(0, 3);
+
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: "Beranda", url: domain },
+    { name: "Blog Seragam Sekolah", url: `${domain}/blogs/seragamsekolah` },
+    { name: blog.title, url: canonicalUrl },
+  ]);
+
   return (
     <>
       <script
         type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
       />
-      <BlogDetails blog={formattedBlog} />
+      <BlogDetails blog={formattedBlog} relatedBlogs={relatedBlogs} />
     </>
   );
 };

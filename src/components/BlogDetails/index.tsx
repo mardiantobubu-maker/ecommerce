@@ -6,9 +6,25 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import BlogShareButtons from "../Blog/BlogShareButtons";
+import BlogItemCard from "../Blog/BlogItem";
 import { normalizeImageSrc } from "@/lib/image-url";
 
-const BlogDetails = ({ blog }: { blog: BlogItem }) => {
+const CATEGORY_QUICK_LINKS = [
+  { label: "Grosir Seragam SD", href: "/seragam-sd" },
+  { label: "Grosir Seragam SMP", href: "/seragam-smp" },
+  { label: "Grosir Seragam SMA", href: "/seragam-sma" },
+  { label: "Seragam Pramuka", href: "/seragam-pramuka" },
+  { label: "Aksesoris Sekolah", href: "/aksesoris" },
+  { label: "Semua Katalog", href: "/seragamsekolah" },
+];
+
+const BlogDetails = ({
+  blog,
+  relatedBlogs = [],
+}: {
+  blog: BlogItem;
+  relatedBlogs?: BlogItem[];
+}) => {
   const [readingNow, setReadingNow] = useState(1);
   const [currentViews, setCurrentViews] = useState(blog.views || 0);
 
@@ -277,6 +293,44 @@ const BlogDetails = ({ blog }: { blog: BlogItem }) => {
               <BlogShareButtons title={blog.title} />
               {/* <!-- Social Links end --> */}
             </div>
+
+            <div className="mt-12 p-6 rounded-xl bg-gray-1 border border-gray-3">
+              <h2 className="text-lg sm:text-xl font-bold text-dark mb-4">
+                Belanja Seragam Sekolah Berdasarkan Kategori
+              </h2>
+              <div className="flex flex-wrap gap-2.5">
+                {CATEGORY_QUICK_LINKS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="inline-flex items-center px-4 py-2 rounded-md border border-gray-3 bg-white text-sm font-medium text-dark hover:border-blue hover:text-blue transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {relatedBlogs.length > 0 && (
+              <div className="mt-12">
+                <div className="flex items-center justify-between gap-4 mb-6">
+                  <h2 className="text-xl sm:text-2xl font-bold text-dark">
+                    Artikel Terkait
+                  </h2>
+                  <Link
+                    href="/blogs/seragamsekolah"
+                    className="text-sm font-semibold text-blue hover:underline"
+                  >
+                    Lihat Semua Artikel
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {relatedBlogs.map((item) => (
+                    <BlogItemCard key={item.id ?? item.slug} blog={item} headingAs="h3" compact />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </section>
     </>
