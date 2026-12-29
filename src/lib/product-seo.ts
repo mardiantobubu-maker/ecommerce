@@ -100,6 +100,16 @@ function stripHtml(raw: unknown): string {
   return raw.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 }
 
+function truncateMetaDescription(text: string, maxLength = 155): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= maxLength) return clean;
+  const sliced = clean.slice(0, maxLength - 3);
+  const lastSpace = sliced.lastIndexOf(" ");
+  const boundary =
+    lastSpace > Math.floor(maxLength * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+  return `${boundary.replace(/[,;:\s-]+$/, "")}...`;
+}
+
 function getMaterialProfile(title: string, category: string): {
   summary: string;
   rows: MaterialSpecRow[];
@@ -209,15 +219,23 @@ export function buildProductSeoDetails(product: any): ProductSeoDetails {
     `Jual grosir ${title} kategori ${category} langsung konveksi tangan pertama dengan ${materialProfile.summary}. ` +
     `Tersedia ${variantText}. ${priceSnippet}, minimal order ${MIN_ORDER_PCS} pcs (kelipatan 5 pcs).`;
 
-  const hasRichOwnDesc = rawDesc.length >= 140 && rawDesc.toLowerCase().includes(title.toLowerCase().split(" ")[0]);
-  const metaSource = hasRichOwnDesc
-    ? `${rawDesc} ${priceSnippet}.`
-    : generatedCore;
+  const normalizedTitle = title.toLowerCase();
+  const hasUniqueOwnDesc =
+    rawDesc.length >= 100 &&
+    rawDesc.toLowerCase().includes(normalizedTitle) &&
+    !/^spesifikasi\b/i.test(rawDesc);
 
-  const metaDescription =
-    metaSource.length > 155
-      ? `${metaSource.slice(0, 152).trimEnd()}...`
-      : metaSource;
+  const compactGeneratedMeta =
+    `Grosir ${title} (${category}) langsung konveksi harga pabrik. ` +
+    `Tersedia ${variantText}. ${priceSnippet}.`;
+
+  const metaSource = hasUniqueOwnDesc
+    ? rawDesc.toLowerCase().startsWith(normalizedTitle)
+      ? `${rawDesc} ${priceSnippet}.`
+      : `${title}. ${rawDesc} ${priceSnippet}.`
+    : compactGeneratedMeta;
+
+  const metaDescription = truncateMetaDescription(metaSource, 155);
 
   const defaultParagraphs = [
     `${title} adalah produk kategori ${category} untuk ${gender.toLowerCase()} yang diproduksi langsung di konveksi Seragam Grosir menggunakan ${materialProfile.summary}. Produk ini tersedia dengan ${variantText} sehingga mudah disesuaikan untuk kebutuhan toko seragam, koperasi sekolah, maupun reseller daerah.`,

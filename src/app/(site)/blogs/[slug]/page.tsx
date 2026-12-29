@@ -6,6 +6,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { domain } from "@/lib/seo";
 
 export const revalidate = 60;
+export const dynamicParams = true;
 
 const normalizeBlogSlug = (value: string) =>
   value
@@ -85,6 +86,59 @@ const getCachedBlog = unstable_cache(
 
 const loadBlog = cache(async (slug: string) => getCachedBlog(slug));
 
+export async function generateStaticParams() {
+  try {
+    const { data } = await supabase.from("blogs").select("slug");
+    const uniqueSlugs = new Set<string>();
+
+    for (const row of data || []) {
+      const rawSlug = typeof row?.slug === "string" ? row.slug.trim() : "";
+      if (!rawSlug || rawSlug === "seragamsekolah") continue;
+      const canonical = resolveCanonicalBlogSlug(rawSlug, rawSlug);
+      if (canonical && canonical !== "seragamsekolah") {
+        uniqueSlugs.add(canonical);
+      }
+    }
+
+    return Array.from(uniqueSlugs).map((slug) => ({ slug }));
+  } catch {
+    return [];
+  }
+}
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+function buildBlogMetaDescription(title: string, content?: string | null): string {
+  const cleanTitle = String(title || "").replace(/\s+/g, " ").trim();
+  const plainContent = content
+    ? decodeHtmlEntities(content.replace(/<[^>]*>/g, " "))
+        .replace(/\s+/g, " ")
+        .trim()
+    : "";
+
+  const baseText = plainContent
+    ? plainContent.toLowerCase().startsWith(cleanTitle.toLowerCase())
+      ? plainContent
+      : `${cleanTitle}. ${plainContent}`
+    : `Baca selengkapnya mengenai ${cleanTitle} hanya di Seragam Grosir.`;
+
+  if (baseText.length <= 155) return baseText;
+  const sliced = baseText.slice(0, 152);
+  const lastSpace = sliced.lastIndexOf(" ");
+  const boundary = lastSpace > 90 ? sliced.slice(0, lastSpace) : sliced;
+  return `${boundary.replace(/[,;:\s-]+$/, "")}...`;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   
@@ -95,9 +149,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const canonicalSlug = resolveCanonicalBlogSlug(blog.slug, slug);
   const canonicalUrl = `${domain}/blogs/${encodeURIComponent(canonicalSlug)}`;
 
-  const cleanDesc = blog.content
-    ? blog.content.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 155)
-    : `Baca selengkapnya mengenai ${blog.title} hanya di Toko Seragam Sekolah.`;
+  const cleanDesc = buildBlogMetaDescription(blog.title, blog.content);
 
   return {
     title: blog.title,

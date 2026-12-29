@@ -90,18 +90,28 @@ export const metadata: Metadata = {
 };
 
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase";
+
+const getCachedCategories = unstable_cache(
+  async () => {
+    const { data } = await supabase
+      .from("categories")
+      .select("*")
+      .order("name", { ascending: true });
+    return data || [];
+  },
+  ["layout-categories"],
+  { revalidate: 3600, tags: ["categories"] }
+);
 
 export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // Fetch categories on the server to pass down to client components
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('*')
-    .order('name', { ascending: true });
+  // Fetch cached categories on the server to pass down to client components
+  const categories = await getCachedCategories();
 
   return (
     <html lang="id" translate="no" suppressHydrationWarning={true} className={`${euclid.variable}`}>
