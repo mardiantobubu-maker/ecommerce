@@ -396,7 +396,7 @@ const MyAccountContent = () => {
                 </div>
                 <div>
                   <p className="font-bold text-dark">{profile.name || "User"}</p>
-                  <p className="text-xs text-dark-4">Bergabung {profile.joinedDate}</p>
+                  <p className="text-xs text-[#212121]">Bergabung {profile.joinedDate}</p>
                 </div>
               </div>
 
@@ -413,7 +413,7 @@ const MyAccountContent = () => {
                     key={item.id}
                     disabled={mustCompleteProfile && item.id !== "account-details"}
                     onClick={() => item.isExternal ? router.push(item.href) : handleTabChange(item.id)}
-                    className={`flex items-center justify-between w-full py-3 px-5 rounded-lg font-medium transition-all ${activeTab === item.id ? "bg-blue text-white shadow-md" : "text-dark-2 bg-gray-2 hover:bg-gray-3"
+                    className={`flex items-center justify-between w-full py-3 px-5 rounded-lg font-medium transition-all ${activeTab === item.id ? "bg-blue text-white shadow-md" : "text-[#212121] bg-gray-2 hover:bg-gray-3"
                       } ${mustCompleteProfile && item.id !== "account-details" ? "opacity-50 cursor-not-allowed" : ""} ${item.hiddenMobile ? "hidden sm:flex" : "flex"}`}
                   >
                     <div className="flex items-center gap-4">
@@ -442,7 +442,7 @@ const MyAccountContent = () => {
               {activeTab === "dashboard" && (
                 <div className="bg-white rounded-xl shadow-1 p-8 text-center sm:text-left">
                   <h2 className="text-2xl font-bold text-dark mb-4 text-left">Halo, {profile.name || "User"}!</h2>
-                  <p className="text-dark-4 mb-8 text-left leading-relaxed">
+                  <p className="text-[#212121] mb-8 text-left leading-relaxed">
                     Dari dasbor akun Anda, Anda dapat dengan mudah memeriksa & melihat pesanan terbaru Anda, mengelola alamat pengiriman, dan mengedit detail akun Anda.
                   </p>
 
@@ -461,7 +461,7 @@ const MyAccountContent = () => {
                           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{card.icon}</svg>
                         </div>
                         <h4 className="font-bold text-dark mb-1">{card.label}</h4>
-                        <p className="text-xs text-dark-4">{card.desc}</p>
+                        <p className="text-xs text-[#212121]">{card.desc}</p>
                       </button>
                     ))}
                   </div>
@@ -502,7 +502,7 @@ const MyAccountContent = () => {
                         <h5 className="font-bold text-dark mb-2 text-left pr-16 group-hover/card:text-blue transition-colors">
                           {addr.recipient_name || addr.name || "Penerima"}
                         </h5>
-                        <p className="text-sm text-dark-4 text-left leading-relaxed">
+                        <p className="text-sm text-[#212121] text-left leading-relaxed">
                           {addr.street_address || addr.address}
                           {(addr.kelurahan || addr.kecamatan) && (
                             <span className="block mt-1 italic">
@@ -512,7 +512,7 @@ const MyAccountContent = () => {
                               {addr.provinsi && `${addr.provinsi}`}
                             </span>
                           )}
-                          {addr.kode_pos && <span className="block mt-1 font-medium text-dark-3">Kode Pos: {addr.kode_pos}</span>}
+                          {addr.kode_pos && <span className="block mt-1 font-medium text-[#212121]">Kode Pos: {addr.kode_pos}</span>}
                         </p>
                         {(addr.phone || addr.whatsapp) && (
                           <div className="flex items-center gap-2 mt-3 text-[12px] font-bold text-blue bg-blue/5 py-1.5 px-3 rounded-lg border border-blue/10 w-fit">
@@ -600,7 +600,7 @@ const MyAccountContent = () => {
                         </div>
                         <div className="flex-1 text-left">
                           <p className="font-bold text-sm text-dark mb-1">Foto Profil</p>
-                          <p className="text-xs text-dark-4 mb-3">Unggah file foto dari galeri/perangkat Anda (JPG, PNG, atau WEBP, maks. 5MB).</p>
+                          <p className="text-xs text-[#212121] mb-3">Unggah file foto dari galeri/perangkat Anda (JPG, PNG, atau WEBP, maks. 5MB).</p>
                         </div>
                       </div>
                       <input
@@ -669,7 +669,7 @@ const MyAccountContent = () => {
                     </div>
 
                     <div className="text-left mt-4 space-y-3">
-                      <label className="block font-medium text-dark">Foto Toko / Tempat Usaha <span className="text-dark-4 text-xs font-normal">(Kamera Langsung)</span></label>
+                      <label className="block font-medium text-dark">Foto Toko / Tempat Usaha <span className="text-[#212121] text-xs font-normal">(Kamera Langsung)</span></label>
                       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
                         <div className="w-full sm:w-48 h-32 rounded-lg overflow-hidden border-2 border-dashed border-gray-4 bg-gray-1 flex items-center justify-center relative shrink-0">
                           {(tempStorePhoto || profile.storePhoto) ? (
@@ -695,7 +695,7 @@ const MyAccountContent = () => {
                           </div>
                         </div>
                         <div className="flex-1">
-                          <p className="text-xs text-dark-4 font-medium leading-relaxed">
+                          <p className="text-xs text-[#212121] font-medium leading-relaxed">
                             <span className="text-red font-semibold">*Wajib ambil foto langsung menggunakan kamera</span> (tidak dapat upload file dari galeri). Ambil foto fisik toko atau papan nama usaha Anda.
                           </p>
                         </div>
@@ -717,7 +717,7 @@ const MyAccountContent = () => {
               {activeTab === "testimonials" && (
                 <div className="bg-white rounded-xl shadow-1 p-8 sm:p-10">
                   <h3 className="font-bold text-xl mb-6 text-left">Tulis Ulasan Website</h3>
-                  <p className="text-dark-4 mb-8 text-left">Ceritakan pengalaman Anda berbelanja seragam di sini.</p>
+                  <p className="text-[#212121] mb-8 text-left">Ceritakan pengalaman Anda berbelanja seragam di sini.</p>
                   <form onSubmit={async (e) => {
                     e.preventDefault();
                     setLoading(true);
