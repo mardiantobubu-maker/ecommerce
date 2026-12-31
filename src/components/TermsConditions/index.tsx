@@ -16,7 +16,7 @@ const TermsConditions = () => {
             {/* Content Area */}
             <div className="flex-1 bg-white rounded-xl shadow-1 p-6 sm:p-10 xl:p-15">
               <div className="max-w-[870px] mx-auto">
-                <p className="text-dark-4 mb-8 leading-relaxed">
+                <p className="text-[#212121] mb-8 leading-relaxed">
                   Selamat datang di Toko Seragam Sekolah. Dengan mengakses dan menggunakan situs ini, Anda menyetujui syarat dan ketentuan berikut. Mohon baca dengan saksama sebelum melakukan transaksi.
                 </p>
 
@@ -26,7 +26,7 @@ const TermsConditions = () => {
                     Ketentuan Umum
                   </h2>
                   <div className="pl-11">
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Situs ini dioperasikan oleh Toko Seragam Sekolah</li>
                       <li>Pengguna harus berusia minimal 18 tahun atau didampingi orang tua/wali</li>
                       <li>Informasi yang Anda berikan harus akurat dan terkini</li>
@@ -41,7 +41,7 @@ const TermsConditions = () => {
                     Produk dan Harga
                   </h2>
                   <div className="pl-11">
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Harga produk dapat berubah sewaktu-waktu tanpa pemberitahuan</li>
                       <li>Warna produk dapat sedikit berbeda dari tampilan di layar</li>
                       <li>Kami berusaha menjaga ketersediaan stok, namun kehabisan stok dapat terjadi</li>
@@ -56,7 +56,7 @@ const TermsConditions = () => {
                     Pemesanan dan Pembayaran
                   </h2>
                   <div className="pl-11">
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Pesanan dianggap sah setelah pembayaran dikonfirmasi</li>
                       <li>Kami menerima pembayaran via transfer bank, COD, Invoice / Penagihan (B2B) Khusus instansi/koperasi sekolah. Wajib memiliki kerjasama MOU.</li>
                       <li>Pesanan akan diproses dalam 1-3 hari kerja setelah pembayaran</li>
@@ -72,7 +72,7 @@ const TermsConditions = () => {
                     Pengiriman
                   </h2>
                   <div className="pl-11">
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Pengiriman tersedia ke seluruh wilayah Indonesia</li>
                       <li>Estimasi pengiriman 2-7 hari kerja tergantung lokasi</li>
                       <li>Biaya pengiriman dihitung berdasarkan berat dan tujuan</li>
@@ -88,7 +88,7 @@ const TermsConditions = () => {
                     Hak Kekayaan Intelektual
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 leading-relaxed">
+                    <p className="text-[#212121] leading-relaxed">
                       Seluruh konten di situs ini termasuk teks, gambar, logo, desain, dan kode sumber dilindungi oleh hak cipta. Dilarang menyalin, mendistribusikan, atau menggunakan konten tanpa izin tertulis dari kami.
                     </p>
                   </div>
@@ -100,7 +100,7 @@ const TermsConditions = () => {
                     Batasan Tanggung Jawab
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 leading-relaxed">
+                    <p className="text-[#212121] leading-relaxed">
                       Kami tidak bertanggung jawab atas kerugian tidak langsung yang timbul dari penggunaan produk atau layanan kami. Tanggung jawab kami terbatas pada nilai produk yang dibeli.
                     </p>
                   </div>
@@ -112,7 +112,7 @@ const TermsConditions = () => {
                     Perubahan Ketentuan
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 leading-relaxed">
+                    <p className="text-[#212121] leading-relaxed">
                       Kami berhak mengubah syarat dan ketentuan ini kapan saja. Perubahan akan berlaku segera setelah dipublikasikan di situs ini. Penggunaan berkelanjutan atas layanan kami berarti Anda menyetujui perubahan tersebut.
                     </p>
                   </div>
@@ -120,13 +120,13 @@ const TermsConditions = () => {
 
                 <div className="mt-12 p-6 bg-blue/5 rounded-lg border border-blue/10">
                   <h3 className="text-lg font-semibold text-dark mb-3">Pertanyaan?</h3>
-                  <p className="text-dark-4 leading-relaxed">
+                  <p className="text-[#212121] leading-relaxed">
                     Hubungi kami di{" "}
                     <a href="mailto:adminseragamsekolah@gmail.com" className="text-blue hover:underline">adminseragamsekolah@gmail.com</a>
                     {" "}atau telepon <strong>087794945670</strong>.
                   </p>
                 </div>
-                <p className="text-dark-5 text-sm mt-8 text-center">Terakhir diperbarui: Mei 2026</p>
+                <p className="text-[#212121] text-sm mt-8 text-center">Terakhir diperbarui: Mei 2026</p>
               </div>
             </div>
           </div>

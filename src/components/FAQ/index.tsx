@@ -24,7 +24,7 @@ const FAQ = () => {
             <div className="flex-1 bg-white rounded-xl shadow-1 p-6 sm:p-10 xl:p-15">
               <div className="text-center mb-12">
                 <h2 className="text-2xl font-bold text-dark mb-3">Pertanyaan yang Sering Diajukan</h2>
-                <p className="text-dark-4">Temukan jawaban untuk pertanyaan umum tentang produk dan layanan kami.</p>
+                <p className="text-[#212121]">Temukan jawaban untuk pertanyaan umum tentang produk dan layanan kami.</p>
               </div>
 
               <div className="space-y-4">
@@ -43,7 +43,7 @@ const FAQ = () => {
                     </button>
                     <div className={`overflow-hidden transition-all duration-300 ${openIndex === index ? "max-h-96 opacity-100" : "max-h-0 opacity-0"}`}>
                       <div className="px-5 sm:px-6 pb-5 sm:pb-6">
-                        <p className="text-dark-4 leading-relaxed text-sm sm:text-base">{faq.answer}</p>
+                        <p className="text-[#212121] leading-relaxed text-sm sm:text-base">{faq.answer}</p>
                       </div>
                     </div>
                   </div>
@@ -52,7 +52,7 @@ const FAQ = () => {
 
               <div className="mt-12 p-6 bg-blue/5 rounded-xl border border-blue/10 text-center">
                 <h3 className="text-lg font-semibold text-dark mb-3">Masih punya pertanyaan?</h3>
-                <p className="text-dark-4 mb-5">Tim kami siap membantu Anda.</p>
+                <p className="text-[#212121] mb-5">Tim kami siap membantu Anda.</p>
                 <a href="/contact" className="inline-flex font-medium text-white bg-blue py-3 px-7 rounded-md ease-out duration-200 hover:bg-blue-dark">
                   Hubungi Kami
                 </a>

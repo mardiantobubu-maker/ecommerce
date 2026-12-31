@@ -109,7 +109,7 @@ const SupportSidebar = () => {
             <p className="text-[11px] text-dark-4 font-medium uppercase tracking-widest opacity-70">Tim CS Siap 24/7</p>
           </div>
         </div>
-        <p className="text-sm text-dark-2 mb-6 leading-relaxed">Hubungi tim kami untuk konsultasi seragam atau pertanyaan seputar pesanan Anda.</p>
+        <p className="text-sm text-[#212121] mb-6 leading-relaxed">Hubungi tim kami untuk konsultasi seragam atau pertanyaan seputar pesanan Anda.</p>
         <Link 
           href="https://wa.me/6287794945670" 
           target="_blank"

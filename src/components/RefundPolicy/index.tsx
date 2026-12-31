@@ -16,7 +16,7 @@ const RefundPolicy = () => {
             {/* Content Area */}
             <div className="flex-1 bg-white rounded-xl shadow-1 p-6 sm:p-10 xl:p-15">
               <div className="max-w-[870px] mx-auto">
-                <p className="text-dark-4 mb-8 leading-relaxed">
+                <p className="text-[#212121] mb-8 leading-relaxed">
                   Kepuasan pelanggan adalah prioritas utama kami. Jika Anda tidak puas dengan pembelian Anda, kami menawarkan kebijakan pengembalian dana yang adil dan transparan.
                 </p>
                 <div className="mb-10">
@@ -25,7 +25,7 @@ const RefundPolicy = () => {
                     Syarat Pengembalian
                   </h2>
                   <div className="pl-11">
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Pengajuan pengembalian dilakukan maksimal <strong>7 hari</strong> setelah barang diterima</li>
                       <li>Barang dalam kondisi asli, belum digunakan, dan belum dicuci</li>
                       <li>Label dan kemasan produk masih utuh</li>
@@ -39,7 +39,7 @@ const RefundPolicy = () => {
                     Kondisi yang Dapat Dikembalikan
                   </h2>
                   <div className="pl-11">
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Produk cacat atau rusak saat diterima</li>
                       <li>Produk tidak sesuai dengan deskripsi atau gambar</li>
                       <li>Ukuran tidak sesuai dengan panduan ukuran</li>
@@ -53,7 +53,7 @@ const RefundPolicy = () => {
                     Kondisi yang Tidak Dapat Dikembalikan
                   </h2>
                   <div className="pl-11">
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Produk sudah digunakan, dicuci, atau dimodifikasi</li>
                       <li>Produk pesanan khusus (custom/bordir nama)</li>
                       <li>Kerusakan akibat penggunaan yang tidak sesuai</li>
@@ -71,28 +71,28 @@ const RefundPolicy = () => {
                       <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue/10 flex items-center justify-center text-blue font-bold text-sm">1</div>
                       <div>
                         <h4 className="font-medium text-dark mb-1">Hubungi Tim Kami</h4>
-                        <p className="text-dark-4 text-sm">Kirim email ke adminseragamsekolah@gmail.com dengan nomor pesanan dan alasan pengembalian.</p>
+                        <p className="text-[#212121] text-sm">Kirim email ke adminseragamsekolah@gmail.com dengan nomor pesanan dan alasan pengembalian.</p>
                       </div>
                     </div>
                     <div className="flex gap-4">
                       <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue/10 flex items-center justify-center text-blue font-bold text-sm">2</div>
                       <div>
                         <h4 className="font-medium text-dark mb-1">Konfirmasi Persetujuan</h4>
-                        <p className="text-dark-4 text-sm">Tim kami akan meninjau pengajuan dalam 1-2 hari kerja.</p>
+                        <p className="text-[#212121] text-sm">Tim kami akan meninjau pengajuan dalam 1-2 hari kerja.</p>
                       </div>
                     </div>
                     <div className="flex gap-4">
                       <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue/10 flex items-center justify-center text-blue font-bold text-sm">3</div>
                       <div>
                         <h4 className="font-medium text-dark mb-1">Kirim Barang Kembali</h4>
-                        <p className="text-dark-4 text-sm">Kirim barang ke alamat yang diberikan. Biaya pengiriman ditanggung pembeli kecuali kesalahan dari kami.</p>
+                        <p className="text-[#212121] text-sm">Kirim barang ke alamat yang diberikan. Biaya pengiriman ditanggung pembeli kecuali kesalahan dari kami.</p>
                       </div>
                     </div>
                     <div className="flex gap-4">
                       <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue/10 flex items-center justify-center text-blue font-bold text-sm">4</div>
                       <div>
                         <h4 className="font-medium text-dark mb-1">Proses Pengembalian Dana</h4>
-                        <p className="text-dark-4 text-sm">Pengembalian dana diproses dalam 5-14 hari kerja ke metode pembayaran asal.</p>
+                        <p className="text-[#212121] text-sm">Pengembalian dana diproses dalam 5-14 hari kerja ke metode pembayaran asal.</p>
                       </div>
                     </div>
                   </div>
@@ -103,7 +103,7 @@ const RefundPolicy = () => {
                     Penukaran Ukuran
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 leading-relaxed">
+                    <p className="text-[#212121] leading-relaxed">
                       Kami menyediakan layanan penukaran ukuran gratis (1x per produk) jika ukuran seragam tidak pas. Biaya pengiriman penukaran pertama ditanggung oleh kami.
                     </p>
                   </div>
@@ -116,7 +116,7 @@ const RefundPolicy = () => {
                   </div>
                   <div>
                     <h3 className="text-xl font-black text-dark uppercase tracking-tight mb-2">Butuh Bantuan?</h3>
-                    <p className="text-dark-4 leading-relaxed mb-4">
+                    <p className="text-[#212121] leading-relaxed mb-4">
                       Tim kami siap membantu Anda dengan pengembalian dana atau penukaran produk.
                     </p>
                     <div className="flex flex-wrap gap-4">
@@ -132,7 +132,7 @@ const RefundPolicy = () => {
                     </div>
                   </div>
                 </div>
-                <p className="text-dark-5 text-sm mt-8 text-center">Terakhir diperbarui: April 2026</p>
+                <p className="text-[#212121] text-sm mt-8 text-center">Terakhir diperbarui: April 2026</p>
               </div>
             </div>
           </div>

@@ -18,7 +18,7 @@ const PrivacyPolicy = () => {
             <div className="flex-1 bg-white rounded-xl shadow-1 p-6 sm:p-10 xl:p-15">
               <div className="max-w-[870px] mx-auto">
                 {/* Intro */}
-                <p className="text-dark-4 mb-8 leading-relaxed">
+                <p className="text-[#212121] mb-8 leading-relaxed">
                   Terima kasih telah mengunjungi Toko Seragam Sekolah. Kami menghargai kepercayaan Anda dan berkomitmen untuk melindungi privasi informasi pribadi Anda. Kebijakan Privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, dan melindungi data Anda saat menggunakan layanan kami.
                 </p>
 
@@ -29,10 +29,10 @@ const PrivacyPolicy = () => {
                     Informasi yang Kami Kumpulkan
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 mb-3 leading-relaxed">
+                    <p className="text-[#212121] mb-3 leading-relaxed">
                       Kami dapat mengumpulkan informasi berikut saat Anda menggunakan layanan kami:
                     </p>
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Nama lengkap dan informasi kontak (email, nomor telepon, alamat)</li>
                       <li>Informasi sekolah/instansi dan jabatan</li>
                       <li>Data transaksi dan riwayat pembelian</li>
@@ -50,10 +50,10 @@ const PrivacyPolicy = () => {
                     Penggunaan Informasi
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 mb-3 leading-relaxed">
+                    <p className="text-[#212121] mb-3 leading-relaxed">
                       Informasi yang kami kumpulkan digunakan untuk:
                     </p>
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Memproses dan mengirimkan pesanan Anda</li>
                       <li>Mengirimkan konfirmasi pesanan dan pembaruan pengiriman</li>
                       <li>Menyediakan layanan pelanggan dan dukungan teknis</li>
@@ -71,10 +71,10 @@ const PrivacyPolicy = () => {
                     Perlindungan Data
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 mb-3 leading-relaxed">
+                    <p className="text-[#212121] mb-3 leading-relaxed">
                       Kami menerapkan langkah-langkah keamanan yang sesuai untuk melindungi informasi pribadi Anda dari akses yang tidak sah, pengubahan, pengungkapan, atau penghancuran. Langkah-langkah ini meliputi:
                     </p>
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Enkripsi SSL/TLS untuk semua transmisi data</li>
                       <li>Penyimpanan data dengan enkripsi di server yang aman</li>
                       <li>Akses terbatas hanya untuk personel yang berwenang</li>
@@ -90,7 +90,7 @@ const PrivacyPolicy = () => {
                     Cookies dan Teknologi Pelacakan
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 leading-relaxed">
+                    <p className="text-[#212121] leading-relaxed">
                       Situs kami menggunakan cookies dan teknologi serupa untuk meningkatkan pengalaman browsing Anda. Cookies membantu kami mengingat preferensi Anda, menganalisis lalu lintas situs, dan menyediakan konten yang relevan. Anda dapat mengatur pengaturan cookies melalui browser Anda, namun beberapa fitur situs mungkin tidak berfungsi dengan baik tanpa cookies.
                     </p>
                   </div>
@@ -103,10 +103,10 @@ const PrivacyPolicy = () => {
                     Berbagi Informasi dengan Pihak Ketiga
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 mb-3 leading-relaxed">
+                    <p className="text-[#212121] mb-3 leading-relaxed">
                       Kami tidak menjual, menyewakan, atau membagikan informasi pribadi Anda kepada pihak ketiga untuk tujuan pemasaran. Informasi Anda hanya dapat dibagikan kepada:
                     </p>
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Mitra pengiriman untuk memproses pengiriman pesanan</li>
                       <li>Penyedia layanan pembayaran untuk memproses transaksi</li>
                       <li>Pihak berwenang jika diwajibkan oleh hukum</li>
@@ -121,10 +121,10 @@ const PrivacyPolicy = () => {
                     Hak Pengguna
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 mb-3 leading-relaxed">
+                    <p className="text-[#212121] mb-3 leading-relaxed">
                       Anda memiliki hak untuk:
                     </p>
-                    <ul className="list-disc pl-5 text-dark-4 space-y-2">
+                    <ul className="list-disc pl-5 text-[#212121] space-y-2">
                       <li>Mengakses dan melihat data pribadi Anda yang kami simpan</li>
                       <li>Meminta perbaikan data yang tidak akurat</li>
                       <li>Meminta penghapusan data pribadi Anda</li>
@@ -141,7 +141,7 @@ const PrivacyPolicy = () => {
                     Perubahan Kebijakan
                   </h2>
                   <div className="pl-11">
-                    <p className="text-dark-4 leading-relaxed">
+                    <p className="text-[#212121] leading-relaxed">
                       Kami dapat memperbarui Kebijakan Privasi ini dari waktu ke waktu. Perubahan akan diposting di halaman ini dengan tanggal pembaruan terbaru. Kami menyarankan Anda untuk memeriksa halaman ini secara berkala.
                     </p>
                   </div>
@@ -154,7 +154,7 @@ const PrivacyPolicy = () => {
                   </div>
                   <div>
                     <h3 className="text-xl font-black text-dark uppercase tracking-tight mb-2">Punya Pertanyaan?</h3>
-                    <p className="text-dark-4 leading-relaxed mb-4">
+                    <p className="text-[#212121] leading-relaxed mb-4">
                       Tim privasi kami siap membantu Anda memahami bagaimana data Anda dilindungi.
                     </p>
                     <div className="flex flex-wrap gap-4">
@@ -166,7 +166,7 @@ const PrivacyPolicy = () => {
                   </div>
                 </div>
 
-                <p className="text-dark-5 text-sm mt-8 text-center">
+                <p className="text-[#212121] text-sm mt-8 text-center">
                   Terakhir diperbarui: Mei 2026
                 </p>
               </div>
