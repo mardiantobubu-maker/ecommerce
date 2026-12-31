@@ -905,7 +905,7 @@ const ShopDetails = ({
                           <button
                             type="button"
                             onClick={() => setIsReviewDropdownOpen((prev) => !prev)}
-                            className="font-normal opacity-60 hover:text-blue transition-colors"
+                            className="font-normal text-[#212121] hover:text-blue transition-colors"
                           >
                             ({reviews.length > 0 ? reviews.length : (product?.reviews || 0)} ulasan)
                           </button>
@@ -1165,9 +1165,9 @@ const ShopDetails = ({
         <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-3">
             <div className="flex items-center gap-8 sm:gap-10 border-b border-gray-3 px-4 sm:px-10 bg-gray-1 overflow-x-auto no-scrollbar whitespace-nowrap">
-              <button onClick={() => setActiveTab("tabOne")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabOne" ? "border-blue text-blue" : "border-transparent text-[#212121] hover:text-dark"}`}>Panduan Ukuran</button>
-              <button onClick={() => setActiveTab("tabTwo")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabTwo" ? "border-blue text-blue" : "border-transparent text-[#212121] hover:text-dark"}`}>Informasi Bahan</button>
-              <button onClick={() => setActiveTab("tabThree")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabThree" ? "border-blue text-blue" : "border-transparent text-[#212121] hover:text-dark"}`}>Ulasan ({reviews.length > 0 ? reviews.length : (product?.reviews || 0)})</button>
+              <button onClick={() => setActiveTab("tabOne")} className={`font-medium text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabOne" ? "border-blue text-blue" : "border-transparent text-[#212121] hover:text-dark"}`}>Panduan Ukuran</button>
+              <button onClick={() => setActiveTab("tabTwo")} className={`font-medium text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabTwo" ? "border-blue text-blue" : "border-transparent text-[#212121] hover:text-dark"}`}>Informasi Bahan</button>
+              <button onClick={() => setActiveTab("tabThree")} className={`font-medium text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabThree" ? "border-blue text-blue" : "border-transparent text-[#212121] hover:text-dark"}`}>Ulasan ({reviews.length > 0 ? reviews.length : (product?.reviews || 0)})</button>
             </div>
             <div className="px-0 py-6 sm:p-15">
               {activeTab === "tabOne" && (

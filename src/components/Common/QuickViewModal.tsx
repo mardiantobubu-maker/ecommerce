@@ -272,7 +272,7 @@ const QuickViewModal = () => {
                         <button
                           type="button"
                           onClick={() => setIsReviewDropdownOpen((prev) => !prev)}
-                          className="font-normal opacity-60 hover:text-blue transition-colors focus:outline-none"
+                          className="font-normal text-[#212121] hover:text-blue transition-colors focus:outline-none"
                         >
                           ({reviews.length > 0 ? reviews.length : (product?.reviews || 0)} ulasan)
                         </button>
