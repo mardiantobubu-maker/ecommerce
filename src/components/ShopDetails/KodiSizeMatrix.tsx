@@ -201,7 +201,7 @@ const KodiSizeMatrix: React.FC<KodiSizeMatrixProps> = ({ sizes, colors, values, 
       <div className="flex flex-col gap-6 mb-8">
         <div>
           <h3 className="font-black text-[21px] tracking-tight text-center sm:text-left" style={{ color: '#212121' }}>Kombinasi Ukuran & Warna</h3>
-          <p className="text-[14px] font-bold opacity-60 text-center sm:text-left" style={{ color: '#212121' }}>Atur rincian varian pesanan Anda</p>
+          <p className="text-[14px] font-medium text-[#212121] text-center sm:text-left">Atur rincian varian pesanan Anda</p>
         </div>
 
         {/* First-time interactive walkthrough panel */}

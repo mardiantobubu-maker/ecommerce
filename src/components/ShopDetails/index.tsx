@@ -665,7 +665,7 @@ const ShopDetails = ({
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {getDiscountTiers().map((tier, idx) => (
           <li key={idx} className="bg-white p-5 rounded-xl border border-blue/10 shadow-sm flex flex-col items-center text-center hover:border-blue/30 transition-all">
-            <span className="text-[10px] font-bold opacity-60 mb-1">Minimal</span>
+            <span className="text-[10px] font-medium text-[#212121] mb-1">Minimal</span>
             <span className="text-2xl font-black">
               {tier.label.includes("→") ? tier.label.split("→")[0].trim() : tier.label}
             </span>
