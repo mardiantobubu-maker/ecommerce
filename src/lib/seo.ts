@@ -247,7 +247,7 @@ export function generateProductSchema(product: {
       "@type": "Offer",
       url: product.id
         ? getProductAbsoluteUrl(domain, product.id, product.name)
-        : `${domain}/seragamsekolah-details`,
+        : `${domain}/seragamsekolah`,
       priceCurrency: "IDR",
       price: product.price,
       validFrom,

@@ -4,29 +4,10 @@ import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import { notFound, permanentRedirect } from "next/navigation";
 import { domain, generateBreadcrumbSchema } from "@/lib/seo";
+import { resolveCanonicalBlogSlug } from "@/lib/blog-url";
 
 export const revalidate = 60;
 export const dynamicParams = true;
-
-const normalizeBlogSlug = (value: string) =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-
-function resolveCanonicalBlogSlug(dbSlug: unknown, fallbackSlug: string): string {
-  if (typeof dbSlug === "string" && dbSlug.trim()) {
-    const trimmed = dbSlug.trim();
-    if (!trimmed.includes(" ") && !trimmed.includes("--")) {
-      return trimmed;
-    }
-    const normalized = normalizeBlogSlug(trimmed);
-    if (normalized) return normalized;
-  }
-  return normalizeBlogSlug(fallbackSlug) || fallbackSlug;
-}
 
 async function findBlog(slug: string, columns: string): Promise<any | null> {
   const selectColumns =

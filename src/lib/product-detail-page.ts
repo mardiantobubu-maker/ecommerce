@@ -87,7 +87,7 @@ const fetchProductByIdOrSlug = cache(async (id?: string, slug?: string) => {
 export async function resolveProductRedirectPathById(
   id?: string
 ): Promise<string | null> {
-  if (!id) return "/seragamsekolah";
+  if (!id?.trim()) return "/seragamsekolah";
 
   const product = await getCachedProductById(id);
   if (!product) return null;
@@ -162,7 +162,7 @@ export async function loadProductPageData({
   const decodedCurrentSlug = decodeSlug(slug);
   const needsCanonicalRedirect =
     Boolean(expectedSlug) &&
-    (!id || decodedCurrentSlug !== expectedSlug);
+    (!id || String(id) !== String(product.id) || decodedCurrentSlug !== expectedSlug);
 
   if (needsCanonicalRedirect) {
     return {

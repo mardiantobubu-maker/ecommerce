@@ -5,14 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { normalizeImageSrc } from "@/lib/image-url";
-
-const toSlug = (str: string) =>
-  str
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
+import { resolveCanonicalBlogSlug } from "@/lib/blog-url";
 
 const BlogItem = ({
   blog,
@@ -26,7 +19,7 @@ const BlogItem = ({
   compact?: boolean;
 }) => {
   const [currentViews, setCurrentViews] = React.useState(blog.views || 0);
-  const slug = blog.slug && !blog.slug.includes(" ") ? blog.slug : toSlug(blog.slug || blog.title || "");
+  const slug = resolveCanonicalBlogSlug(blog.slug, blog.title || "");
   const HeadingTag = headingAs;
   const imageSrc = normalizeImageSrc(
     blog.img || (blog as any).image_url,

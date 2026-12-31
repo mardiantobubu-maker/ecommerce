@@ -35,6 +35,30 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/shop-with-sidebar',
+        has: [{ type: 'host', value: 'www.seragamgrosir.com' }],
+        destination: 'https://seragamgrosir.com/seragamsekolah',
+        permanent: true,
+      },
+      {
+        source: '/blogs/blog-grid',
+        has: [{ type: 'host', value: 'www.seragamgrosir.com' }],
+        destination: 'https://seragamgrosir.com/blogs/seragamsekolah',
+        permanent: true,
+      },
+      {
+        source: '/shop-with-sidebar',
+        has: [{ type: 'host', value: 'sekolah.seragamgrosir.com' }],
+        destination: 'https://seragamgrosir.com/seragamsekolah',
+        permanent: true,
+      },
+      {
+        source: '/blogs/blog-grid',
+        has: [{ type: 'host', value: 'sekolah.seragamgrosir.com' }],
+        destination: 'https://seragamgrosir.com/blogs/seragamsekolah',
+        permanent: true,
+      },
+      {
         source: '/:path*',
         has: [{ type: 'host', value: 'www.seragamgrosir.com' }],
         destination: 'https://seragamgrosir.com/:path*',

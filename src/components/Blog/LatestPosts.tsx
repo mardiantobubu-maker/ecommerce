@@ -1,6 +1,7 @@
 import Link from "next/link";
 import React from "react";
 import Image from "next/image";
+import { resolveCanonicalBlogSlug } from "@/lib/blog-url";
 
 const LatestPosts = ({ blogs }) => {
   return (
@@ -13,10 +14,12 @@ const LatestPosts = ({ blogs }) => {
         <div className="flex flex-col gap-6">
           {/* <!-- post item --> */}
 
-          {blogs.slice(0, 3).map((blog, key) => (
+          {blogs.slice(0, 3).map((blog, key) => {
+            const blogHref = `/blogs/${encodeURIComponent(resolveCanonicalBlogSlug(blog.slug, blog.title || ""))}`;
+            return (
             <div className="flex items-center gap-4" key={key}>
               <Link
-                href={`/blogs/${blog.slug}`}
+                href={blogHref}
                 className="max-w-[110px] w-full rounded-[10px] overflow-hidden"
               >
                 <Image
@@ -30,7 +33,7 @@ const LatestPosts = ({ blogs }) => {
 
               <div>
                 <h3 className="text-dark leading-[22px] ease-out duration-200 mb-1.5 hover:text-blue">
-                  <Link href={`/blogs/${blog.slug}`}>{blog.title}</Link>
+                  <Link href={blogHref}>{blog.title}</Link>
                 </h3>
 
                 <span className="flex items-center gap-3">
@@ -53,7 +56,8 @@ const LatestPosts = ({ blogs }) => {
                 </span>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

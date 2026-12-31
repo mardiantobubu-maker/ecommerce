@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next'
 import { supabase } from '@/lib/supabase'
 import { domain } from '@/lib/seo'
 import { getProductAbsoluteUrl } from '@/lib/product-url'
+import { resolveCanonicalBlogSlug } from '@/lib/blog-url'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,14 +19,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }))
 
-  const blogUrls: MetadataRoute.Sitemap = (blogs || [])
-    .filter((blog) => Boolean(blog.slug) && blog.slug !== 'seragamsekolah')
-    .map((blog) => ({
-      url: `${domain}/blogs/${encodeURIComponent(blog.slug)}`,
+  const seenBlogSlugs = new Set<string>()
+  const blogUrls: MetadataRoute.Sitemap = []
+  for (const blog of blogs || []) {
+    const canonicalSlug = resolveCanonicalBlogSlug(blog.slug)
+    if (!canonicalSlug || canonicalSlug === 'seragamsekolah' || seenBlogSlugs.has(canonicalSlug)) {
+      continue
+    }
+    seenBlogSlugs.add(canonicalSlug)
+    blogUrls.push({
+      url: `${domain}/blogs/${encodeURIComponent(canonicalSlug)}`,
       lastModified: blog.created_at ? new Date(blog.created_at) : new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
-    }))
+    })
+  }
 
   const staticRoutes = [
     { path: '', changeFrequency: 'daily' as const, priority: 1.0 },

@@ -15,6 +15,11 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 const SeragamSekolahDetailsPage = async ({ searchParams }: Props) => {
   const { id } = await searchParams;
+
+  if (!id?.trim()) {
+    permanentRedirect("/seragamsekolah");
+  }
+
   const { initialProduct, initialReviews, productSchema, redirectPath } = await loadProductPageData({ id });
 
   if (redirectPath) {
