@@ -146,7 +146,7 @@ const ShopDetails = ({
 
   const syncProductReviewSummary = async () => {
     if (!product?.id) return;
-    
+
     const { data: ratingsData } = await supabase.from("testimonials").select("rating").eq('product_id', product.id);
     const totalReviews = ratingsData?.length || 0;
     const avgRating =
@@ -183,7 +183,7 @@ const ShopDetails = ({
     const setupReviewsAndChannel = (resolvedProductId: any, skipInitialFetch = false) => {
       const fetchReviewsSafe = async () => {
         if (!resolvedProductId) return;
-        
+
         const { data } = await supabase
           .from('testimonials')
           .select('id, name, role, image_url, rating, comment')
@@ -209,10 +209,10 @@ const ShopDetails = ({
             rating: item.rating,
             comment: item.comment
           }));
-          
+
           if (isMounted) {
             setReviews(formattedReviews);
-            
+
             const derivedReviewsCount = formattedReviews.length;
             const derivedRating = derivedReviewsCount > 0
               ? Number((formattedReviews.reduce((sum, rev) => sum + Number(rev.rating || 0), 0) / derivedReviewsCount).toFixed(1))
@@ -259,12 +259,12 @@ const ShopDetails = ({
               rating: newItem.rating,
               comment: newItem.comment
             };
-            
+
             setReviews(prev => {
               if (prev.some(r => r.id === formattedReview.id)) return prev;
               return [formattedReview, ...prev];
             });
-            
+
             syncProductReviewSummary();
           }
         )
@@ -315,7 +315,7 @@ const ShopDetails = ({
           setActiveColor(dbColors[0] || "");
           setType((dbSleeves[0] || "").toLowerCase());
           setSelectedSize(dbSizes[0] || "");
-          
+
           const allPrices = [updatedProduct.discounted_price, updatedProduct.price, updatedProduct.discounted_price_panjang, updatedProduct.price_panjang].filter(p => p && p > 0);
           const displayPrice = allPrices.length > 0 ? Math.min(...allPrices) : 0;
           const fallbackImg = "/images/products/terbaru-seragam-sd.webp";
@@ -404,7 +404,7 @@ const ShopDetails = ({
 
       // Sinkronkan rating produk di DB dan broadcast update real-time ke tab/browser lain
       await syncProductReviewSummary();
-      
+
       setRating(0);
       setComment("");
       setName("");
@@ -569,7 +569,7 @@ const ShopDetails = ({
       discountedPrice: averageUnitPrice
     };
     dispatch(addItemToCart(cartItem));
-    
+
     // Sync total state to Supabase
     await syncCartItemToSupabase({
       ...cartItem,
@@ -609,7 +609,7 @@ const ShopDetails = ({
 
   const colors = product?.colors?.length > 0 ? product.colors : ["white", "blue", "red", "grey"];
 
-  const actualRating = reviews.length > 0 
+  const actualRating = reviews.length > 0
     ? Number((reviews.reduce((sum, rev) => sum + Number(rev.rating || 0), 0) / reviews.length).toFixed(1))
     : (product?.rating || 0);
 
@@ -665,7 +665,7 @@ const ShopDetails = ({
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {getDiscountTiers().map((tier, idx) => (
           <li key={idx} className="bg-white p-5 rounded-xl border border-blue/10 shadow-sm flex flex-col items-center text-center hover:border-blue/30 transition-all">
-            <span className="text-[10px] font-medium text-[#212121] mb-1">Minimal</span>
+            <span className="text-[16px] font-medium text-[#212121] mb-1">Minimal</span>
             <span className="text-2xl font-black">
               {tier.label.includes("→") ? tier.label.split("→")[0].trim() : tier.label}
             </span>
@@ -696,8 +696,8 @@ const ShopDetails = ({
                 <span className={`text-sm font-black px-4 py-2 rounded-full ${isKodiValid ? 'bg-green/10 text-green' : 'bg-orange/10 text-orange'}`}>
                   {isKodiValid
                     ? (totalPcs >= 20 && totalPcs % 20 === 0
-                        ? `✓ ${(totalPcs / 20).toLocaleString("id-ID")} Kodi Siap`
-                        : `✓ ${totalPcs.toLocaleString("id-ID")} Unit Siap (${(totalPcs / 20).toLocaleString("id-ID")} Kodi)`)
+                      ? `✓ ${(totalPcs / 20).toLocaleString("id-ID")} Kodi Siap`
+                      : `✓ ${totalPcs.toLocaleString("id-ID")} Unit Siap (${(totalPcs / 20).toLocaleString("id-ID")} Kodi)`)
                     : `Min. 5 Unit (Kelipatan 5)`}
                 </span>
               </div>
@@ -822,17 +822,17 @@ const ShopDetails = ({
                 <button
                   onClick={handleWishlist}
                   className={`absolute top-5 right-5 w-11 h-11 flex items-center justify-center rounded-full shadow-3 transition-all duration-500 z-10 group/love
-                    ${isWishlisted 
-                      ? 'bg-gradient-to-br from-red-light to-red text-white scale-110 shadow-red-light/30' 
+                    ${isWishlisted
+                      ? 'bg-gradient-to-br from-red-light to-red text-white scale-110 shadow-red-light/30'
                       : 'bg-white/80 backdrop-blur-md text-dark hover:text-red border border-white/40 hover:scale-110 hover:shadow-lg'
                     }`}
                 >
-                  <svg 
-                    width="22" 
-                    height="22" 
-                    viewBox="0 0 24 24" 
-                    fill={isWishlisted ? "currentColor" : "none"} 
-                    stroke="currentColor" 
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill={isWishlisted ? "currentColor" : "none"}
+                    stroke="currentColor"
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -1020,115 +1020,115 @@ const ShopDetails = ({
                   </div>
                 </div>
 
-                  <div className="space-y-4 pt-4 border-t border-gray-2">
-                    <span className="text-[14px] font-black uppercase tracking-widest text-dark">HARGA KODI (20 UNIT)</span>
-                    <div className="flex items-center gap-4">
-                      <h2 className="text-3xl sm:text-5xl font-black text-[#212121] tracking-tighter">{formatRupiah(kodiPriceValue)}</h2>
-                      {currentNormalUnitPrice > currentUnitPrice && (
-                        <span className="text-lg sm:text-xl text-dark line-through mt-2">
-                          {formatRupiah(normalKodiPriceValue)}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm font-medium text-[#212121]">
-                      Harga satuan:{" "}
-                      <span className="font-bold text-[#212121]">
-                        {formatRupiah(currentUnitPrice)}
-                      </span>{" "}
-                      / unit
-                      {currentNormalUnitPrice > currentUnitPrice && (
-                        <span className="ml-2 line-through text-[#212121]">
-                          {formatRupiah(currentNormalUnitPrice)}
-                        </span>
-                      )}
-                      {" "}• Minimal pembelian {MIN_ORDER_PCS} unit
-                    </p>
-                    {product.gender && (
-                      <div className="flex flex-col gap-1.5 mb-4">
-                        <span className="text-[12px] font-black uppercase tracking-widest text-[#212121]">GENDER:</span>
-                        <span className="px-4 py-2 rounded-lg bg-blue/5 text-[14px] font-bold text-blue border border-blue/20 capitalize w-fit">
-                          {product.gender}
-                        </span>
-                      </div>
+                <div className="space-y-4 pt-4 border-t border-gray-2">
+                  <span className="text-[14px] font-black uppercase tracking-widest text-dark">HARGA KODI (20 UNIT)</span>
+                  <div className="flex items-center gap-4">
+                    <h2 className="text-3xl sm:text-5xl font-black text-[#212121] tracking-tighter">{formatRupiah(kodiPriceValue)}</h2>
+                    {currentNormalUnitPrice > currentUnitPrice && (
+                      <span className="text-lg sm:text-xl text-dark line-through mt-2">
+                        {formatRupiah(normalKodiPriceValue)}
+                      </span>
                     )}
-                    <div className="pt-1">
-                      <div className="text-[#212121] text-[15px] sm:text-[16px] font-medium leading-relaxed space-y-2.5">
-                        {(product.description || "Setelan seragam sekolah kualitas premium dengan bahan terbaik.")
-                          .split(".")
-                          .filter((s: string) => s.trim().length > 0)
-                          .map((sentence: string, i: number) => (
-                            <p key={`desc-${i}`}>{sentence.trim()}.</p>
-                          ))}
-                        {seoDetails.paragraphs.map((paragraph, idx) => (
-                          <p key={`seo-${idx}`}>
-                            {paragraph}
-                          </p>
-                        ))}
-                      </div>
+                  </div>
+                  <p className="text-sm font-medium text-[#212121]">
+                    Harga satuan:{" "}
+                    <span className="font-bold text-[#212121]">
+                      {formatRupiah(currentUnitPrice)}
+                    </span>{" "}
+                    / unit
+                    {currentNormalUnitPrice > currentUnitPrice && (
+                      <span className="ml-2 line-through text-[#212121]">
+                        {formatRupiah(currentNormalUnitPrice)}
+                      </span>
+                    )}
+                    {" "}• Minimal pembelian {MIN_ORDER_PCS} unit
+                  </p>
+                  {product.gender && (
+                    <div className="flex flex-col gap-1.5 mb-4">
+                      <span className="text-[12px] font-black uppercase tracking-widest text-[#212121]">GENDER:</span>
+                      <span className="px-4 py-2 rounded-lg bg-blue/5 text-[14px] font-bold text-blue border border-blue/20 capitalize w-fit">
+                        {product.gender}
+                      </span>
                     </div>
-
-                    {/* Share Buttons */}
-                    <div className="pt-4 border-t border-gray-1">
-                      <span className="text-[12px] font-black uppercase tracking-widest text-dark-4 mb-3 block">Bagikan Ke:</span>
-                      <div className="flex flex-wrap gap-3">
-                        {/* WhatsApp */}
-                        <button 
-                          type="button"
-                          onClick={() => {
-                            openWhatsAppShare({
-                              message: `Cek produk ini di Seragam Sekolah: ${product.title} - ${window.location.href}`,
-                            });
-                          }}
-                          className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all font-bold text-sm border border-[#25D366]/20"
-                        >
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
-                          WhatsApp
-                        </button>
-
-                        {/* Facebook */}
-                        <button 
-                          type="button"
-                          onClick={() => {
-                            openFacebookShare({
-                              url: window.location.href,
-                              quote: `Cek produk ini di Seragam Sekolah: ${product.title}`,
-                            });
-                          }}
-                          className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2] hover:text-white transition-all font-bold text-sm border border-[#1877F2]/20"
-                        >
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                          Facebook
-                        </button>
-
-                        {/* Instagram (Native Share or Copy) */}
-                        <button 
-                          type="button"
-                          onClick={() => handleNativeShareOrCopy("IG")}
-                          className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#E4405F]/10 text-[#E4405F] hover:bg-[#E4405F] hover:text-white transition-all font-bold text-sm border border-[#E4405F]/20"
-                        >
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
-                          Instagram
-                        </button>
-
-                        {/* TikTok (Native Share or Copy) */}
-                        <button 
-                          type="button"
-                          onClick={() => handleNativeShareOrCopy("TikTok")}
-                          className="flex items-center gap-2 px-4 py-2 rounded-full bg-dark/5 text-dark hover:bg-dark hover:text-white transition-all font-bold text-sm border border-dark/10"
-                        >
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M19.589 6.686a4.793 4.793 0 0 1-3.77-4.245V2h-3.445v13.672a2.896 2.896 0 0 1-5.201 1.743l-.002-.001.002.001a2.895 2.895 0 0 1 3.183-4.51v-3.5a6.329 6.329 0 0 0-5.394 10.692 6.33 6.33 0 0 0 10.857-4.424V8.687a8.182 8.182 0 0 0 4.773 1.526V6.79a4.831 4.831 0 0 1-1.003-.104z"/>
-                          </svg>
-                          TikTok
-                        </button>
-                      </div>
+                  )}
+                  <div className="pt-1">
+                    <div className="text-[#212121] text-[15px] sm:text-[16px] font-medium leading-relaxed space-y-2.5">
+                      {(product.description || "Setelan seragam sekolah kualitas premium dengan bahan terbaik.")
+                        .split(".")
+                        .filter((s: string) => s.trim().length > 0)
+                        .map((sentence: string, i: number) => (
+                          <p key={`desc-${i}`}>{sentence.trim()}.</p>
+                        ))}
+                      {seoDetails.paragraphs.map((paragraph, idx) => (
+                        <p key={`seo-${idx}`}>
+                          {paragraph}
+                        </p>
+                      ))}
                     </div>
                   </div>
-                  {/* Wholesale Offers - Flush at Bottom (Desktop Only) */}
-                  <div className="hidden lg:block -mx-6 sm:-mx-10 border-t border-blue/10">
-                    {wholesaleOffersNode}
+
+                  {/* Share Buttons */}
+                  <div className="pt-4 border-t border-gray-1">
+                    <span className="text-[12px] font-black uppercase tracking-widest text-dark-4 mb-3 block">Bagikan Ke:</span>
+                    <div className="flex flex-wrap gap-3">
+                      {/* WhatsApp */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          openWhatsAppShare({
+                            message: `Cek produk ini di Seragam Sekolah: ${product.title} - ${window.location.href}`,
+                          });
+                        }}
+                        className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all font-bold text-sm border border-[#25D366]/20"
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" /></svg>
+                        WhatsApp
+                      </button>
+
+                      {/* Facebook */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          openFacebookShare({
+                            url: window.location.href,
+                            quote: `Cek produk ini di Seragam Sekolah: ${product.title}`,
+                          });
+                        }}
+                        className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2] hover:text-white transition-all font-bold text-sm border border-[#1877F2]/20"
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" /></svg>
+                        Facebook
+                      </button>
+
+                      {/* Instagram (Native Share or Copy) */}
+                      <button
+                        type="button"
+                        onClick={() => handleNativeShareOrCopy("IG")}
+                        className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#E4405F]/10 text-[#E4405F] hover:bg-[#E4405F] hover:text-white transition-all font-bold text-sm border border-[#E4405F]/20"
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                        Instagram
+                      </button>
+
+                      {/* TikTok (Native Share or Copy) */}
+                      <button
+                        type="button"
+                        onClick={() => handleNativeShareOrCopy("TikTok")}
+                        className="flex items-center gap-2 px-4 py-2 rounded-full bg-dark/5 text-dark hover:bg-dark hover:text-white transition-all font-bold text-sm border border-dark/10"
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M19.589 6.686a4.793 4.793 0 0 1-3.77-4.245V2h-3.445v13.672a2.896 2.896 0 0 1-5.201 1.743l-.002-.001.002.001a2.895 2.895 0 0 1 3.183-4.51v-3.5a6.329 6.329 0 0 0-5.394 10.692 6.33 6.33 0 0 0 10.857-4.424V8.687a8.182 8.182 0 0 0 4.773 1.526V6.79a4.831 4.831 0 0 1-1.003-.104z" />
+                        </svg>
+                        TikTok
+                      </button>
+                    </div>
                   </div>
                 </div>
+                {/* Wholesale Offers - Flush at Bottom (Desktop Only) */}
+                <div className="hidden lg:block -mx-6 sm:-mx-10 border-t border-blue/10">
+                  {wholesaleOffersNode}
+                </div>
+              </div>
 
               {/* Mobile Only: Separate card for Kombinasi Ukuran & Warna directly below Bagikan Ke */}
               <div className="lg:hidden mt-6 bg-white p-6 sm:p-10 rounded-2xl shadow-xl border border-gray-3 animate-fadeIn overflow-hidden">
@@ -1260,57 +1260,57 @@ const ShopDetails = ({
                   <div className="flex flex-col gap-8 mb-12">
                     {reviews.length > 0 ? (
                       reviews.map((rev) => (
-                      <div key={rev.id} className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
-                        <div className="flex items-center gap-4 sm:block">
-                          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-blue/5 flex items-center justify-center text-blue font-black text-lg sm:text-xl flex-shrink-0 shadow-sm border border-blue/10">
-                            {rev.name ? rev.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() : '?'}
+                        <div key={rev.id} className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
+                          <div className="flex items-center gap-4 sm:block">
+                            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-blue/5 flex items-center justify-center text-blue font-black text-lg sm:text-xl flex-shrink-0 shadow-sm border border-blue/10">
+                              {rev.name ? rev.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() : '?'}
+                            </div>
+                            <div className="sm:hidden">
+                              <h5 className="font-bold text-dark text-[14px]">{rev.name}</h5>
+                              <div className="flex gap-0.5">
+                                {[...Array(5)].map((_, i) => (
+                                  <svg
+                                    key={i}
+                                    className={i < (rev.rating || 5) ? "fill-[#FFA645]" : "fill-gray-4"}
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 18 18"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                  >
+                                    <path d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z" />
+                                  </svg>
+                                ))}
+                              </div>
+                            </div>
                           </div>
-                          <div className="sm:hidden">
-                            <h5 className="font-bold text-dark text-[14px]">{rev.name}</h5>
-                            <div className="flex gap-0.5">
-                              {[...Array(5)].map((_, i) => (
-                                <svg
-                                  key={i}
-                                  className={i < (rev.rating || 5) ? "fill-[#FFA645]" : "fill-gray-4"}
-                                  width="12"
-                                  height="12"
-                                  viewBox="0 0 18 18"
-                                  fill="none"
-                                  xmlns="http://www.w3.org/2000/svg"
-                                >
-                                  <path d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z" />
-                                </svg>
-                              ))}
+                          <div className="flex-1 w-full">
+                            <div className="hidden sm:flex items-center justify-between mb-2">
+                              <h5 className="font-bold text-dark text-[14px]">{rev.name}</h5>
+                              <div className="flex gap-0.5">
+                                {[...Array(5)].map((_, i) => (
+                                  <svg
+                                    key={i}
+                                    className={i < (rev.rating || 5) ? "fill-[#FFA645]" : "fill-gray-4"}
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 18 18"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                  >
+                                    <path d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z" />
+                                  </svg>
+                                ))}
+                              </div>
+                            </div>
+                            <p className="text-[10px] font-black text-blue uppercase tracking-widest mb-3 opacity-60">{rev.role}</p>
+                            <div className="p-4 sm:p-5 bg-gray-2 rounded-2xl relative">
+                              <div className="absolute -top-2 left-6 w-4 h-4 bg-gray-2 rotate-45"></div>
+                              <p className="text-[#212121] italic text-[16px]">"{rev.comment}"</p>
                             </div>
                           </div>
                         </div>
-                        <div className="flex-1 w-full">
-                          <div className="hidden sm:flex items-center justify-between mb-2">
-                            <h5 className="font-bold text-dark text-[14px]">{rev.name}</h5>
-                            <div className="flex gap-0.5">
-                              {[...Array(5)].map((_, i) => (
-                                <svg
-                                  key={i}
-                                  className={i < (rev.rating || 5) ? "fill-[#FFA645]" : "fill-gray-4"}
-                                  width="16"
-                                  height="16"
-                                  viewBox="0 0 18 18"
-                                  fill="none"
-                                  xmlns="http://www.w3.org/2000/svg"
-                                >
-                                  <path d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z" />
-                                </svg>
-                              ))}
-                            </div>
-                          </div>
-                          <p className="text-[10px] font-black text-blue uppercase tracking-widest mb-3 opacity-60">{rev.role}</p>
-                          <div className="p-4 sm:p-5 bg-gray-2 rounded-2xl relative">
-                            <div className="absolute -top-2 left-6 w-4 h-4 bg-gray-2 rotate-45"></div>
-                            <p className="text-[#212121] italic text-[16px]">"{rev.comment}"</p>
-                          </div>
-                        </div>
-                      </div>
-                    ))
+                      ))
                     ) : (
                       <div className="p-6 rounded-2xl bg-gray-1 border border-gray-3 text-center">
                         {(product?.reviews || 0) > 0 ? (
