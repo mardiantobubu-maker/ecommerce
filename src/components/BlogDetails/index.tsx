@@ -187,15 +187,15 @@ const BlogDetails = ({
                   </h2>
                 </div>
 
-                <p className="mb-8 text-base lg:text-lg leading-relaxed text-dark-4">
+                <p className="mb-8 text-base lg:text-lg leading-relaxed text-[#212121]">
                   Memasuki tahun ajaran baru, salah satu persiapan terpenting bagi orang tua adalah menyediakan seragam sekolah yang berkualitas. Seragam bukan sekadar pakaian formal, melainkan identitas dan kenyamanan anak selama belajar di sekolah seharian penuh. Memilih seragam yang tepat dapat meningkatkan rasa percaya diri anak dan memastikan mereka tetap fokus pada pelajaran.
                 </p>
 
-                <p className="mb-8 text-base lg:text-lg leading-relaxed text-dark-4">
+                <p className="mb-8 text-base lg:text-lg leading-relaxed text-[#212121]">
                   Kualitas bahan adalah faktor utama yang harus diperhatikan. Seragam sekolah yang baik biasanya terbuat dari campuran katun dan poliester. Katun memberikan sirkulasi udara yang baik (adem), sementara poliester membuat seragam tidak mudah kusut dan lebih awet setelah dicuci berulang kali. Untuk daerah tropis seperti Indonesia, pastikan bahan yang digunakan cukup menyerap keringat.
                 </p>
 
-                <p className="mb-8 text-base lg:text-lg leading-relaxed text-dark-4">
+                <p className="mb-8 text-base lg:text-lg leading-relaxed text-[#212121]">
                   Selain bahan, ukuran juga menjadi kunci utama. Anak-anak berada dalam masa pertumbuhan yang cepat, sehingga sangat disarankan untuk memilih ukuran yang sedikit lebih longgar namun tetap rapi. Hal ini memberikan ruang bagi anak untuk bergerak aktif dan memastikan seragam dapat digunakan dalam jangka waktu yang lebih lama.
                 </p>
 
@@ -204,7 +204,7 @@ const BlogDetails = ({
                     Hal yang Perlu Diperhatikan Saat Membeli Seragam:
                   </h3>
 
-                  <ul className="list-disc pl-6">
+                  <ul className="list-disc pl-6 text-[#212121]">
                     <li>Pastikan jahitan rapi dan kuat, terutama di bagian kerah and ketiak.</li>
                     <li>Pilih warna kain yang pekat dan tidak mudah luntur saat dicuci.</li>
                     <li>Cek kelengkapan atribut sesuai dengan jenjang sekolah (SD, SMP, atau SMA).</li>
@@ -237,19 +237,19 @@ const BlogDetails = ({
                   </a>
                 </div>
 
-                <p className="mb-8 text-base lg:text-lg leading-relaxed text-dark-4">
+                <p className="mb-8 text-base lg:text-lg leading-relaxed text-[#212121]">
                   Perawatan seragam juga tidak boleh diabaikan. Untuk menjaga warna seragam tetap cerah, hindari penggunaan pemutih secara berlebihan dan jemurlah di tempat yang teduh (tidak terkena sinar matahari langsung). Menyetrika dengan suhu yang tepat juga membantu serat kain tetap kuat dan tidak mudah rapuh.
                 </p>
 
-                <p className="mb-8 text-base lg:text-lg leading-relaxed text-dark-4">
+                <p className="mb-8 text-base lg:text-lg leading-relaxed text-[#212121]">
                   Di Toko Seragam Sekolah kami, kami menyediakan berbagai pilihan seragam mulai dari tingkat SD, SMP, hingga SMA dengan standar kualitas terbaik. Setiap produk kami dirancang khusus untuk menghadapi aktivitas sekolah yang padat dengan tetap mengedepankan aspek ergonomis dan estetika.
                 </p>
 
-                <p className="mb-8 text-base lg:text-lg leading-relaxed text-dark-4">
+                <p className="mb-8 text-base lg:text-lg leading-relaxed text-[#212121]">
                   Kami memahami bahwa setiap sekolah mungkin memiliki detail seragam yang berbeda, seperti motif batik khusus atau atribut pramuka yang spesifik. Oleh karena itu, we juga menerima pesanan khusus untuk memenuhi kebutuhan seragam institusi atau sekolah Anda dengan proses produksi yang cepat dan hasil yang memuaskan.
                 </p>
 
-                <p className="mb-8 text-base lg:text-lg leading-relaxed text-dark-4">
+                <p className="mb-8 text-base lg:text-lg leading-relaxed text-[#212121]">
                   Segera penuhi kebutuhan seragam sekolah putra-putri Anda bersama kami. Nikmati berbagai promo menarik dan kemudahan berbelanja online melalui platform kami yang aman dan terpercaya. Jadikan momen kembali ke sekolah sebagai awal yang penuh semangat dengan seragam baru yang berkualitas!
                 </p>
               </>

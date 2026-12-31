@@ -44,7 +44,7 @@
   .blog-content-dynamic h3 { @apply text-base sm:text-xl lg:text-[26px] leading-tight font-bold; }
 
   .blog-content-dynamic p {
-    @apply mb-8 text-base lg:text-lg leading-relaxed text-dark-4;
+    @apply mb-8 text-base lg:text-lg leading-relaxed text-[#212121];
   }
 
   .blog-content-dynamic ul, 
@@ -56,7 +56,7 @@
   .blog-content-dynamic ol { @apply list-decimal; }
 
   .blog-content-dynamic li {
-    @apply mb-3 text-base lg:text-lg leading-relaxed text-dark-4;
+    @apply mb-3 text-base lg:text-lg leading-relaxed text-[#212121];
   }
 
   .blog-content-dynamic blockquote {
