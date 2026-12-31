@@ -1,15 +1,17 @@
 "use client";
 import React, { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { validateCoupon } from "@/lib/coupon";
 import { Spinner } from "../Common/PreLoader";
 
 interface CouponProps {
   onApplyDiscount: (coupon: any, code: string) => void;
   appliedCode: string;
   onRemoveDiscount: () => void;
+  totalPrice: number;
 }
 
-const Coupon = ({ onApplyDiscount, appliedCode, onRemoveDiscount }: CouponProps) => {
+const Coupon = ({ onApplyDiscount, appliedCode, onRemoveDiscount, totalPrice }: CouponProps) => {
   const [couponCode, setCouponCode] = useState("");
   const [error, setError] = useState("");
   const [isApplying, setIsApplying] = useState(false);
@@ -50,9 +52,10 @@ const Coupon = ({ onApplyDiscount, appliedCode, onRemoveDiscount }: CouponProps)
 
       const coupon = data[0];
 
-      // Cek Tanggal Kedaluwarsa
-      if (coupon.expiry_date && new Date(coupon.expiry_date) < new Date()) {
-        setError("Kode kupon sudah kadaluarsa");
+      // Cek Tanggal Kedaluwarsa & Minimal Pembelian
+      const validationError = validateCoupon(coupon, totalPrice);
+      if (validationError) {
+        setError(validationError);
         setIsApplying(false);
         return;
       }

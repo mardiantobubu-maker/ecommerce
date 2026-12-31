@@ -2,19 +2,21 @@
 import React, { useState } from "react";
 
 import { supabase } from "@/lib/supabase";
+import { validateCoupon } from "@/lib/coupon";
 import { Spinner } from "../Common/PreLoader";
 
 interface DiscountProps {
   onApplyDiscount: (discount: any, code: string) => void;
   appliedCode: string;
+  appliedCoupon?: any;
   onRemoveDiscount: () => void;
+  totalPrice: number;
 }
 
-const Discount = ({ onApplyDiscount, appliedCode, onRemoveDiscount }: DiscountProps) => {
+const Discount = ({ onApplyDiscount, appliedCode, appliedCoupon, onRemoveDiscount, totalPrice }: DiscountProps) => {
   const [couponCode, setCouponCode] = useState("");
   const [error, setError] = useState("");
   const [isApplying, setIsApplying] = useState(false);
-  const [appliedInfo, setAppliedInfo] = useState<any>(null);
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,15 +55,15 @@ const Discount = ({ onApplyDiscount, appliedCode, onRemoveDiscount }: DiscountPr
         return;
       }
 
-      // Cek Tanggal Kedaluwarsa
-      if (coupon.expiry_date && new Date(coupon.expiry_date) < new Date()) {
-        setError("Kode kupon sudah kadaluarsa");
+      // Cek Tanggal Kedaluwarsa & Minimal Pembelian
+      const validationError = validateCoupon(coupon, totalPrice);
+      if (validationError) {
+        setError(validationError);
         setIsApplying(false);
         return;
       }
 
       // Simpan info kupon dan terapkan
-      setAppliedInfo(coupon);
       onApplyDiscount(coupon, upperCode);
       setCouponCode("");
       
@@ -91,15 +93,12 @@ const Discount = ({ onApplyDiscount, appliedCode, onRemoveDiscount }: DiscountPr
                     <path d="M7 11L10 14L15 8" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                   <span className="text-green text-sm font-medium">
-                    Kupon <strong>{appliedCode}</strong> berhasil diterapkan! (Diskon {appliedInfo?.discount_type === 'percentage' ? `${appliedInfo.discount_value}%` : `Rp${appliedInfo?.discount_value?.toLocaleString('id-ID')}`})
+                    Kupon <strong>{appliedCode}</strong> berhasil diterapkan! (Diskon {appliedCoupon?.discount_type === 'percentage' ? `${appliedCoupon.discount_value}%` : `Rp${Number(appliedCoupon?.discount_value || 0).toLocaleString('id-ID')}`})
                   </span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    onRemoveDiscount();
-                    setAppliedInfo(null);
-                  }}
+                  onClick={onRemoveDiscount}
                   className="text-red text-sm hover:underline font-medium"
                 >
                   Hapus

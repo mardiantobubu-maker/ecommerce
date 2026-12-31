@@ -14,6 +14,7 @@ import { useAppDispatch, useAppSelector } from "@/redux/store";
 import { useSelector } from "react-redux";
 import { removeAllItemsFromCart, selectTotalKodi, selectTotalPrice, selectTotalWeight, selectTotalQuantity, selectCartSubtotal } from "@/redux/features/cart-slice";
 import { formatRupiah, getKodiDiscount } from "@/utils/kodiPricing";
+import { calculateCouponDiscount, validateCoupon } from "@/lib/coupon";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -72,6 +73,11 @@ const StandardCheckout = () => {
   const [uploadingMou, setUploadingMou] = useState(false);
 
   const handleApplyDiscount = (coupon: any, code: string) => {
+    const validationError = validateCoupon(coupon, totalPrice);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
     setAppliedCoupon(coupon);
     setAppliedCode(code);
   };
@@ -114,14 +120,17 @@ const StandardCheckout = () => {
   const volumeDiscountInfo = getKodiDiscount(totalKodi);
   const volumeDiscountAmount = volumeDiscountInfo ? subtotal * volumeDiscountInfo.discount : 0;
 
-  let discountAmount = 0;
-  if (appliedCoupon) {
-    if (appliedCoupon.discount_type === 'percentage') {
-      discountAmount = Math.round((totalPrice * appliedCoupon.discount_value) / 100);
-    } else {
-      discountAmount = appliedCoupon.discount_value;
+  const discountAmount = calculateCouponDiscount(appliedCoupon, totalPrice);
+
+  useEffect(() => {
+    if (!appliedCoupon) return;
+    const validationError = validateCoupon(appliedCoupon, totalPrice);
+    if (validationError) {
+      setAppliedCoupon(null);
+      setAppliedCode("");
+      toast.error(`Kupon dilepas: ${validationError}`);
     }
-  }
+  }, [appliedCoupon, totalPrice]);
   const effectiveShippingCost = isDpPayment ? 0 : shippingCost;
   const finalPrice = Math.max(0, totalPrice - discountAmount + effectiveShippingCost);
   const dpPercent = dpOption === "dp30" ? 30 : dpOption === "dp50" ? 50 : 100;
@@ -268,6 +277,17 @@ const StandardCheckout = () => {
 
     // Jika alamat sudah lengkap, tutup dropdown alamat
     setShowShippingDropdown(false);
+
+    if (appliedCoupon) {
+      const couponError = validateCoupon(appliedCoupon, totalPrice);
+      if (couponError) {
+        setAppliedCoupon(null);
+        setAppliedCode("");
+        toast.error(couponError);
+        setProcessingOrder(false);
+        return;
+      }
+    }
 
     if (paymentMethod === "invoice" && !mouUrl) {
       toast.error("Wajib mengunggah dokumen kerjasama MOU untuk metode ini!");
@@ -454,7 +474,8 @@ const StandardCheckout = () => {
                   <Coupon 
                     onApplyDiscount={handleApplyDiscount} 
                     appliedCode={appliedCode} 
-                    onRemoveDiscount={handleRemoveDiscount} 
+                    onRemoveDiscount={handleRemoveDiscount}
+                    totalPrice={totalPrice}
                   />
                 </div>
                 {/* <!-- login box --> */}

@@ -4,7 +4,9 @@ import Discount from "./Discount";
 import OrderSummary from "./OrderSummary";
 import { useAppSelector } from "@/redux/store";
 import { useDispatch } from "react-redux";
-import { removeAllItemsFromCart, hydrateCart } from "@/redux/features/cart-slice";
+import { removeAllItemsFromCart, hydrateCart, selectTotalPrice } from "@/redux/features/cart-slice";
+import { validateCoupon } from "@/lib/coupon";
+import toast from "react-hot-toast";
 import SingleItem from "./SingleItem";
 import Breadcrumb from "../Common/Breadcrumb";
 import Link from "next/link";
@@ -16,6 +18,7 @@ import Skeleton from "../Common/Skeleton";
 const Cart = () => {
   const { isProfileComplete, session } = useAuth();
   const cartItems = useAppSelector((state) => state.cartReducer.items);
+  const totalPrice = useAppSelector(selectTotalPrice);
   const dispatch = useDispatch();
   const { clearAllCartSupabase, performGlobalSync } = useCartSync();
   const [loading, setLoading] = useState(true);
@@ -33,14 +36,29 @@ const Cart = () => {
   const [appliedCode, setAppliedCode] = useState("");
 
   const handleApplyDiscount = useCallback((coupon: any, code: string) => {
+    const validationError = validateCoupon(coupon, totalPrice);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
     setAppliedCoupon(coupon);
     setAppliedCode(code);
-  }, []);
+  }, [totalPrice]);
 
   const handleRemoveDiscount = useCallback(() => {
     setAppliedCoupon(null);
     setAppliedCode("");
   }, []);
+
+  useEffect(() => {
+    if (loading || !appliedCoupon) return;
+    const validationError = validateCoupon(appliedCoupon, totalPrice);
+    if (validationError) {
+      setAppliedCoupon(null);
+      setAppliedCode("");
+      toast.error(`Kupon dilepas: ${validationError}`);
+    }
+  }, [loading, appliedCoupon, totalPrice]);
 
   const handleClearCart = () => {
     dispatch(removeAllItemsFromCart());
@@ -81,7 +99,7 @@ const Cart = () => {
 
               {/* Mobile Discount */}
               <div className="lg:hidden">
-                <Discount onApplyDiscount={handleApplyDiscount} appliedCode={appliedCode} onRemoveDiscount={handleRemoveDiscount} />
+                <Discount onApplyDiscount={handleApplyDiscount} appliedCode={appliedCode} appliedCoupon={appliedCoupon} onRemoveDiscount={handleRemoveDiscount} totalPrice={totalPrice} />
                 <div className="mt-4 text-left">
                   <button type="button" onClick={handleClearCart} className="text-blue hover:text-red transition-colors duration-200 text-base font-medium">Kosongkan Keranjang Belanja</button>
                 </div>
@@ -125,7 +143,7 @@ const Cart = () => {
 
             <div className="flex flex-col lg:flex-row gap-7.5 xl:gap-11 mt-9">
               <div className="hidden lg:block">
-                <Discount onApplyDiscount={handleApplyDiscount} appliedCode={appliedCode} onRemoveDiscount={handleRemoveDiscount} />
+                <Discount onApplyDiscount={handleApplyDiscount} appliedCode={appliedCode} appliedCoupon={appliedCoupon} onRemoveDiscount={handleRemoveDiscount} totalPrice={totalPrice} />
               </div>
               <OrderSummary appliedCoupon={appliedCoupon} appliedCode={appliedCode} />
             </div>

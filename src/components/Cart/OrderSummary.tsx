@@ -1,6 +1,7 @@
 "use client";
 import { selectTotalKodi, selectTotalPrice, selectTotalWeight } from "@/redux/features/cart-slice";
 import { formatRupiah, getKodiDiscount } from "@/utils/kodiPricing";
+import { calculateCouponDiscount } from "@/lib/coupon";
 import React from "react";
 import { useAppSelector } from "@/redux/store";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,8 @@ const OrderSummary = ({ appliedCoupon, appliedCode }: any) => {
   
   const discountInfo = getKodiDiscount(totalKodi);
   const subtotalBeforeDiscount = totalPrice / (1 - (discountInfo?.discount || 0));
+  const couponDiscount = calculateCouponDiscount(appliedCoupon, totalPrice);
+  const finalTotal = Math.max(0, totalPrice - couponDiscount);
 
   return (
     <div className="w-full lg:max-w-[445px]">
@@ -40,13 +43,13 @@ const OrderSummary = ({ appliedCoupon, appliedCode }: any) => {
             </div>
           )}
 
-          {appliedCoupon && (
+          {couponDiscount > 0 && appliedCoupon && (
             <div className="flex items-center justify-between text-green">
               <span className="text-sm font-medium">Kupon ({appliedCode})</span>
               <span className="font-medium">
-                {appliedCoupon.type === "fixed" 
-                  ? `-${formatRupiah(appliedCoupon.value)}` 
-                  : `-${appliedCoupon.value}%`}
+                {appliedCoupon.discount_type === "percentage"
+                  ? `-${appliedCoupon.discount_value}%`
+                  : `-${formatRupiah(couponDiscount)}`}
               </span>
             </div>
           )}
@@ -68,7 +71,7 @@ const OrderSummary = ({ appliedCoupon, appliedCode }: any) => {
 
         <div className="flex items-center justify-between mb-9">
           <span className="text-xl font-bold text-dark">Total Akhir</span>
-          <span className="text-2xl font-bold text-blue">{formatRupiah(totalPrice)}</span>
+          <span className="text-2xl font-bold text-blue">{formatRupiah(finalTotal)}</span>
         </div>
 
         <button
