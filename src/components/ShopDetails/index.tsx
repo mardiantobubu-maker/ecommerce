@@ -1030,14 +1030,14 @@ const ShopDetails = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-sm font-medium text-dark-4">
+                    <p className="text-sm font-medium text-[#212121]">
                       Harga satuan:{" "}
                       <span className="font-bold text-[#212121]">
                         {formatRupiah(currentUnitPrice)}
                       </span>{" "}
                       / unit
                       {currentNormalUnitPrice > currentUnitPrice && (
-                        <span className="ml-2 line-through text-dark-4/70">
+                        <span className="ml-2 line-through text-[#212121]">
                           {formatRupiah(currentNormalUnitPrice)}
                         </span>
                       )}
@@ -1165,16 +1165,16 @@ const ShopDetails = ({
         <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 xl:px-6 2xl:px-0">
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-3">
             <div className="flex items-center gap-8 sm:gap-10 border-b border-gray-3 px-4 sm:px-10 bg-gray-1 overflow-x-auto no-scrollbar whitespace-nowrap">
-              <button onClick={() => setActiveTab("tabOne")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabOne" ? "border-blue text-blue" : "border-transparent text-dark-4 hover:text-dark"}`}>Panduan Ukuran</button>
-              <button onClick={() => setActiveTab("tabTwo")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabTwo" ? "border-blue text-blue" : "border-transparent text-dark-4 hover:text-dark"}`}>Informasi Bahan</button>
-              <button onClick={() => setActiveTab("tabThree")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabThree" ? "border-blue text-blue" : "border-transparent text-dark-4 hover:text-dark"}`}>Ulasan ({reviews.length > 0 ? reviews.length : (product?.reviews || 0)})</button>
+              <button onClick={() => setActiveTab("tabOne")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabOne" ? "border-blue text-blue" : "border-transparent text-[#212121] hover:text-dark"}`}>Panduan Ukuran</button>
+              <button onClick={() => setActiveTab("tabTwo")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabTwo" ? "border-blue text-blue" : "border-transparent text-[#212121] hover:text-dark"}`}>Informasi Bahan</button>
+              <button onClick={() => setActiveTab("tabThree")} className={`font-black text-[14px] uppercase tracking-widest py-6 border-b-4 transition-all flex-shrink-0 ${activeTab === "tabThree" ? "border-blue text-blue" : "border-transparent text-[#212121] hover:text-dark"}`}>Ulasan ({reviews.length > 0 ? reviews.length : (product?.reviews || 0)})</button>
             </div>
             <div className="px-0 py-6 sm:p-15">
               {activeTab === "tabOne" && (
                 <div className="animate-fadeIn px-4 sm:px-0">
                   <div className="mb-8 px-4 sm:px-0">
                     <h4 className="font-black text-xl text-dark uppercase tracking-tight mb-2">Tabel Standar Ukuran Sekolah</h4>
-                    <p className="text-sm text-dark-4">Gunakan panduan ini untuk memilih ukuran yang paling tepat sesuai kelas dan postur tubuh anak.</p>
+                    <p className="text-sm text-[#212121]">Gunakan panduan ini untuk memilih ukuran yang paling tepat sesuai kelas dan postur tubuh anak.</p>
                   </div>
 
                   {/* Swipe Hint for Mobile */}
@@ -1220,9 +1220,9 @@ const ShopDetails = ({
                         ].map((row, idx) => (
                           <tr key={idx} className={`${idx % 2 === 0 ? "bg-white" : "bg-gray-1"} hover:bg-blue/5 transition-colors border-b border-gray-3 last:border-0`}>
                             <td className="p-5 font-bold text-dark border-r border-gray-3">{row.kelas}</td>
-                            <td className="p-5 text-dark-4 border-r border-gray-3">{row.umur}</td>
+                            <td className="p-5 text-[#212121] border-r border-gray-3">{row.umur}</td>
                             <td className="p-5 text-center font-black text-blue border-r border-gray-3">{row.baju}</td>
-                            <td className="p-5 text-center font-black text-dark-4 border-r border-gray-3">{row.rok}</td>
+                            <td className="p-5 text-center font-black text-[#212121] border-r border-gray-3">{row.rok}</td>
                             <td className="p-5 text-center border-r border-gray-3">{row.pb}</td>
                             <td className="p-5 text-center border-r border-gray-3">{row.ld}</td>
                             <td className="p-5 text-center border-r border-gray-3">{row.pr}</td>
@@ -1247,7 +1247,7 @@ const ShopDetails = ({
                         <span className="font-bold text-dark sm:w-1/3 text-sm sm:text-base uppercase sm:normal-case tracking-wider sm:tracking-normal">
                           {row.label}
                         </span>
-                        <span className="text-dark-4 sm:flex-1 text-sm sm:text-base">
+                        <span className="text-[#212121] sm:flex-1 text-sm sm:text-base">
                           {row.value}
                         </span>
                       </div>
@@ -1306,7 +1306,7 @@ const ShopDetails = ({
                           <p className="text-[10px] font-black text-blue uppercase tracking-widest mb-3 opacity-60">{rev.role}</p>
                           <div className="p-4 sm:p-5 bg-gray-2 rounded-2xl relative">
                             <div className="absolute -top-2 left-6 w-4 h-4 bg-gray-2 rotate-45"></div>
-                            <p className="text-dark-4 italic text-[16px]">"{rev.comment}"</p>
+                            <p className="text-[#212121] italic text-[16px]">"{rev.comment}"</p>
                           </div>
                         </div>
                       </div>
@@ -1318,12 +1318,12 @@ const ShopDetails = ({
                             <p className="text-base font-bold text-dark">
                               Peringkat {actualRating} / 5 ({product.reviews} ulasan)
                             </p>
-                            <p className="text-sm text-dark-4">
+                            <p className="text-sm text-[#212121]">
                               Berdasarkan penilaian pembeli terverifikasi. Tulis ulasan baru di bawah ini.
                             </p>
                           </div>
                         ) : (
-                          <p className="text-sm text-dark-4 font-medium">
+                          <p className="text-sm text-[#212121] font-medium">
                             Belum ada ulasan untuk produk ini. Jadilah yang pertama memberikan ulasan di bawah ini!
                           </p>
                         )}
@@ -1334,7 +1334,7 @@ const ShopDetails = ({
                     <h4 className="font-black text-xl sm:text-2xl text-dark mb-8 uppercase tracking-tight">Bagikan Pengalaman Anda</h4>
                     <form onSubmit={handleReviewSubmit} className="space-y-6 sm:space-y-8 max-w-4xl">
                       <div className="space-y-3">
-                        <label className="text-xs font-black uppercase tracking-widest text-dark-4">Rating Kepuasan</label>
+                        <label className="text-xs font-black uppercase tracking-widest text-[#212121]">Rating Kepuasan</label>
                         <div className="flex gap-3">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" onClick={() => setRating(n)} className={`text-4xl transition-all ${rating >= n ? "text-orange" : "text-gray-3"}`}>★</button>)}</div>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
