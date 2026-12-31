@@ -7,6 +7,7 @@ import { translateError } from "@/lib/error-translator";
 import { compressImageToWebP } from "@/utils/imageCompression";
 import { slugifyProductTitle } from "@/lib/product-url";
 import { normalizeImageSrc } from "@/lib/image-url";
+import { resolveShopLink } from "@/lib/shop-url";
 
 const AdminCountdown = () => {
   const [promo, setPromo] = useState<any>(null);
@@ -18,7 +19,7 @@ const AdminCountdown = () => {
     target_date: "",
     image_url: "/images/promo/promo-01.webp",
     button_text: "Lihat Sekarang!",
-    button_link: "/shop"
+    button_link: "/seragamsekolah"
   });
 
   const fetchPromo = async () => {
@@ -39,7 +40,7 @@ const AdminCountdown = () => {
         target_date: data.target_date ? data.target_date.replace(' ', 'T').split('.')[0].slice(0, 16) : "", // Format for datetime-local input (YYYY-MM-DDTHH:mm)
         image_url: data.image_url,
         button_text: data.button_text,
-        button_link: data.button_link
+        button_link: resolveShopLink(data.button_link)
       });
     }
     setLoading(false);
@@ -135,7 +136,7 @@ const AdminCountdown = () => {
           rpcParams: {
             p_title: "Promo Terbatas Baru!",
             p_message: `${formData.title} - ${formData.description}`,
-            p_link: formData.button_link || "/shop"
+            p_link: resolveShopLink(formData.button_link)
           }
         });
         

@@ -2,6 +2,7 @@ import React from "react";
 import HeroCarousel from "./HeroCarousel";
 import ImageWithSkeleton from "@/components/Common/ImageWithSkeleton";
 import Link from "next/link";
+import { resolveShopLink } from "@/lib/shop-url";
 
 const Hero = ({ initialBanners = [] }: { initialBanners?: any[] }) => {
   const mainBanners = initialBanners.filter(b => b.type === 'HERO_MAIN');
@@ -24,7 +25,7 @@ const Hero = ({ initialBanners = [] }: { initialBanners?: any[] }) => {
               <div className="flex flex-col-reverse items-center gap-3 h-full">
                 <div className="text-center w-full">
                   <h2 className="font-semibold text-dark text-[18px] mb-2 line-clamp-2 leading-tight">
-                    <Link href={sidebarTop?.button_link || "/seragamsekolah"}>{sidebarTop?.title || "Paket Seragam Lengkap"}</Link>
+                    <Link href={resolveShopLink(sidebarTop?.button_link)}>{sidebarTop?.title || "Paket Seragam Lengkap"}</Link>
                   </h2>
                   <p className="font-medium text-[#212121] text-[16px] mb-1 opacity-70">{sidebarTop?.subtitle || "Promo Terbatas"}</p>
                   <span className="font-bold text-xl text-red">{sidebarTop?.discount_text || "Harga Spesial"}</span>
@@ -42,7 +43,7 @@ const Hero = ({ initialBanners = [] }: { initialBanners?: any[] }) => {
                 <div className="text-center w-full">
                   <span className="block font-medium text-[16px] text-[#212121] mb-2 uppercase tracking-wider opacity-60">{sidebarBottom?.subtitle || "Promo Seragam"}</span>
                   <h2 className="font-semibold text-dark text-[18px] mb-2 line-clamp-2 leading-tight">
-                    <Link href={sidebarBottom?.button_link || "/seragamsekolah"}>{sidebarBottom?.title || "Seragam SMP & SMA"}</Link>
+                    <Link href={resolveShopLink(sidebarBottom?.button_link)}>{sidebarBottom?.title || "Seragam SMP & SMA"}</Link>
                   </h2>
                   <p className="font-medium text-[16px] text-[#212121] mb-1 opacity-70">Diskon Spesial</p>
                   <span className="font-bold text-xl text-red leading-none">{sidebarBottom?.discount_text || "20% OFF"}</span>
@@ -69,7 +70,7 @@ const Hero = ({ initialBanners = [] }: { initialBanners?: any[] }) => {
                   <div className="flex items-center justify-between gap-2 h-full">
                     <div className="relative z-10 w-[55%]">
                       <h2 className="font-bold text-dark text-xl xl:text-2xl mb-3 leading-tight">
-                        <Link href={item?.button_link || "#"}>{item?.title || "Promo Item"}</Link>
+                        <Link href={resolveShopLink(item?.button_link)}>{item?.title || "Promo Item"}</Link>
                       </h2>
                       <p className="font-medium text-[#212121] text-sm xl:text-base mb-2 opacity-70">{item?.subtitle || ""}</p>
                       <span className="font-black text-2xl xl:text-3xl text-red">{item?.discount_text || ""}</span>

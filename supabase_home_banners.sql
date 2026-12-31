@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS home_banners (
     coupon_code TEXT, -- Added to sync with code
     image_url TEXT,
     button_text TEXT DEFAULT 'Beli Sekarang',
-    button_link TEXT DEFAULT '/shop',
+    button_link TEXT DEFAULT '/seragamsekolah',
     bg_color TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

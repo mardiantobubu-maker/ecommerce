@@ -70,7 +70,7 @@ const Newsletter = () => {
             user_id: user.id,
             title: "Hadiah Berlangganan! 🎉",
             message: `Terima kasih telah berlangganan! Gunakan kode kupon ${couponCode} untuk mendapatkan diskon ${discText} pada pesanan Anda berikutnya.`,
-            link: "/shop"
+            link: "/seragamsekolah"
           }]);
         }
       } catch (e) {

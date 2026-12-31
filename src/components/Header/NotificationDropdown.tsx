@@ -4,6 +4,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
 import { playNotificationChime } from "@/utils/notificationSound";
+import { resolveShopLink } from "@/lib/shop-url";
 
 interface NotificationItem {
   id: string;
@@ -58,7 +59,7 @@ const NotificationDropdown = () => {
           
           const finalType = isOrder ? 'order' : 'promo';
           const orderId = n.order_id || n.metadata?.order_id;
-          const targetLink = isOrder ? (orderId ? `/transactions?id=${orderId}` : '/transactions') : (n.link || '/shop');
+          const targetLink = isOrder ? (orderId ? `/transactions?id=${orderId}` : '/transactions') : resolveShopLink(n.link);
 
           return {
             ...n,
@@ -273,7 +274,7 @@ const NotificationDropdown = () => {
                   ? orderId
                     ? `/transactions?id=${orderId}`
                     : "/transactions"
-                  : newNotif.link || "/shop";
+                  : resolveShopLink(newNotif.link);
 
                 if (isMounted) {
                   setNotifications((prev) => {
@@ -319,7 +320,7 @@ const NotificationDropdown = () => {
                   message,
                   time: "Baru saja",
                   isRead: false,
-                  link: "/shop",
+                  link: "/seragamsekolah",
                   created_at: new Date().toISOString(),
                 },
                 ...prev,

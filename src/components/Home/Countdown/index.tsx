@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { normalizeImageSrc } from "@/lib/image-url";
+import { resolveShopLink } from "@/lib/shop-url";
 
 const CounDown = () => {
   const [days, setDays] = useState(0);
@@ -132,7 +133,7 @@ const CounDown = () => {
             </div>
 
             <a
-              href={promo.button_link || "/shop"}
+              href={resolveShopLink(promo.button_link)}
               className="inline-flex font-medium text-custom-sm text-white bg-blue py-3 px-9.5 rounded-md ease-out duration-200 hover:bg-blue-dark mt-7.5 shadow-md transform active:scale-95"
             >
               {promo.button_text || "Lihat Sekarang!"}

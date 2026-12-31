@@ -8,6 +8,7 @@ import Image from "next/image";
 import { compressImageToWebP } from "@/utils/imageCompression";
 import { slugifyProductTitle } from "@/lib/product-url";
 import { normalizeImageSrc } from "@/lib/image-url";
+import { resolveShopLink } from "@/lib/shop-url";
 
 const HERO_BANNER_TYPES = new Set([
   "HERO_MAIN",
@@ -216,7 +217,7 @@ const AdminPromoBanners = () => {
           rpcParams: {
             p_title: formData.title,
             p_message: broadcastMessage,
-            p_link: formData.button_link || "/shop"
+            p_link: resolveShopLink(formData.button_link)
           }
         });
 

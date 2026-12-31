@@ -97,7 +97,7 @@ const AdminCoupons = () => {
           rpcParams: {
             p_title: "Voucher Diskon Baru!",
             p_message: `Gunakan kode promo ${submitData.code} dan dapatkan diskon ${discText} untuk pesanan Anda!`,
-            p_link: "/shop"
+            p_link: "/seragamsekolah"
           }
         });
 
