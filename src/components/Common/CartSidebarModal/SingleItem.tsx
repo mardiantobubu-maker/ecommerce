@@ -70,7 +70,7 @@ const SingleItem = ({ item, removeItemFromCart }) => {
               </div>
               {(item.sleeve || item.color) && (
                 <div className="inline-flex items-center px-2 py-1 bg-gray-1 border border-gray-2 rounded-md w-fit">
-                  <span className="text-xs font-bold uppercase tracking-wider text-dark-4">
+                  <span className="text-xs font-medium uppercase tracking-wider text-[#212121]">
                     {[item.color, item.sleeve].filter(Boolean).join(' ')}
                   </span>
                 </div>

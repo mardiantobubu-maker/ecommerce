@@ -402,7 +402,7 @@ const MyAccountContent = () => {
 
               <div className="p-6 flex flex-col gap-3">
                 {[
-                  { id: "dashboard", label: "Dasbor", icon: <><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></> },
+                  { id: "dashboard", label: "Dasbor Pengguna", icon: <><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></> },
                   { id: "orders", label: "Pesanan", icon: <><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" /><line x1="3" y1="6" x2="21" y2="6" /><path d="M16 10a4 4 0 0 1-8 0" /></>, isExternal: true, href: "/transactions", hiddenMobile: true },
                   { id: "addresses", label: "Alamat", icon: <><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></> },
 
