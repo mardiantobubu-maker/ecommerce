@@ -82,7 +82,7 @@ const SupportSidebar = () => {
             <Link
               key={link.id}
               href={link.path}
-              className={`flex items-center gap-4 py-4 px-6 rounded-xl font-bold text-sm transition-all duration-300 ${
+              className={`flex items-center gap-4 py-4 px-6 rounded-xl font-medium text-sm transition-all duration-300 ${
                 isActive
                   ? "bg-blue text-white shadow-lg shadow-blue/20 translate-x-1"
                   : "text-[#212121] bg-transparent hover:bg-gray-1 hover:text-dark hover:translate-x-1"
