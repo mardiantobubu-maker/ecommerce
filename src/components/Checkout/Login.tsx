@@ -189,7 +189,7 @@ const Login = ({ isOpen, setIsOpen }: { isOpen: boolean; setIsOpen: (val: boolea
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="bg-white rounded-xl shadow-lg max-w-md w-full p-6 sm:p-8 text-center animate-fade-in-up my-auto">
             <h3 className="text-2xl font-bold text-dark mb-4">Lupa Kata Sandi?</h3>
-            <p className="text-dark-4 mb-6 text-sm">
+            <p className="text-[#212121] mb-6 text-sm">
               Masukkan Alamat Email atau nomor WhatsApp Anda yang terdaftar. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi Anda.
             </p>
             <input

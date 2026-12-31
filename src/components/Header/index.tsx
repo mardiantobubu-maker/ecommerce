@@ -344,7 +344,7 @@ const Header = ({ initialCategories = [] }: { initialCategories?: any[] }) => {
                         id="search"
                         placeholder="Seragam..."
                         autoComplete="off"
-                        className="w-full bg-transparent border-none py-2.5 pl-3 sm:pl-4 pr-10 outline-none ease-in duration-200 text-base placeholder:text-base text-dark"
+                        className="w-full bg-transparent border-none py-2.5 pl-3 sm:pl-4 pr-10 outline-none ease-in duration-200 text-base font-medium placeholder:text-base placeholder:font-medium placeholder:text-[#212121] placeholder:opacity-100 text-[#212121]"
                       />
 
                       <button

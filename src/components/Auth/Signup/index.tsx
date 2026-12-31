@@ -146,7 +146,7 @@ const Signup = () => {
               <h2 className="font-bold text-2xl sm:text-3xl text-dark mb-2 tracking-tight">
                 Buat Akun Baru
               </h2>
-              <p className="text-dark-4 text-base sm:text-lg">
+              <p className="text-[#212121] text-base sm:text-lg">
                 Silakan lengkapi data Anda untuk mulai berbelanja.
               </p>
             </div>

@@ -122,7 +122,7 @@ const Signin = () => {
               <h2 className="font-bold text-2xl sm:text-3xl text-dark mb-2 tracking-tight">
                 Selamat Datang!
               </h2>
-              <p className="text-dark-4 text-base sm:text-lg">
+              <p className="text-[#212121] text-base sm:text-lg">
                 Gunakan nomor WhatsApp dan kata sandi Anda
               </p>
             </div>
@@ -180,7 +180,7 @@ const Signin = () => {
                 <button
                   type="button"
                   onClick={() => setShowForgotModal(true)}
-                  className="block w-full text-center text-dark-4 mt-4.5 ease-out duration-200 hover:text-dark"
+                  className="block w-full text-center text-[#212121] mt-4.5 ease-out duration-200 hover:text-blue"
                 >
                   Lupa kata sandi Anda?
                 </button>
@@ -265,7 +265,7 @@ const Signin = () => {
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="bg-white rounded-xl shadow-lg max-w-md w-full p-6 sm:p-8 text-center animate-fade-in-up my-auto">
             <h3 className="text-2xl font-bold text-dark mb-4">Lupa Kata Sandi?</h3>
-            <p className="text-dark-4 mb-6 text-sm">
+            <p className="text-[#212121] mb-6 text-sm">
               Masukkan Alamat Email Anda yang terdaftar. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi Anda.
             </p>
             <input
