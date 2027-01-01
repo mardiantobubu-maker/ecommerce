@@ -4,7 +4,7 @@ import { domain } from '@/lib/seo'
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
-      userAgent: '*',
+      userAgent: 'OAI-SearchBot',
       allow: '/',
       disallow: [
         '/api/',
