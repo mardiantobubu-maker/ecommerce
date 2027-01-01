@@ -27,6 +27,16 @@ export default function robots(): MetadataRoute.Robots {
         allow: '/',
         disallow: disallowPaths,
       },
+      {
+        userAgent: 'Googlebot',
+        allow: '/',
+        disallow: disallowPaths,
+      },
+      {
+        userAgent: 'Google-Extended',
+        allow: '/',
+        disallow: disallowPaths,
+      },
     ],
     sitemap: `${domain}/sitemap.xml`,
   }
